@@ -1,127 +1,106 @@
-"""The runner against a stand-in server: what it sends (fixed conditions), what it writes (one line per attempt),
-how it sums up (rate + interval + n), and how two runs are compared (paired, by instance)."""
+"""The runner against a stand-in OpenAI-compatible server: fixed conditions in every request, one result file per
+model and thinking mode with the hardware, the transcripts and the points per test."""
 import json
 
 from ai_serve_benchmark import runner
+from ai_serve_benchmark.scenarios import support_tools as T
 
 
 class FakeServer:
-    """Answers like an OpenAI-compatible server; `answer(body)` decides the message."""
+    """Plays a good support agent; GET pages for an ai-serve server can be set."""
 
-    def __init__(self, answer):
-        self.answer, self.requests = answer, []
-
-    pages = {}     # GET answers of an ai-serve server ("/api/version", "/api/status", "/v1/llm/models")
+    def __init__(self):
+        self.requests, self.pages = [], {}
 
     def __call__(self, url, body, headers, timeout):
-        self.requests.append((url, body, headers))
+        self.requests.append((url, body))
         for path, page in self.pages.items():
             if url.endswith(path):
                 return 200, page
         if body is None:
             return 404, {}
-        return 200, {"choices": [{"message": self.answer(body), "finish_reason": "stop"}],
-                     "usage": {"completion_tokens": 7}}
+        msgs = body["messages"]
+        tools_seen = [m for m in msgs if m["role"] == "tool"]
+        users = [m for m in msgs if m["role"] == "user"]
+        last = msgs[-1]
+        if last["role"] == "user" and len(users) == 1:  # turn 1
+            msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "a", "type": "function", "function": {
+                "name": "lookup_order", "arguments": json.dumps({"order_id": T.ORDER})}}]}
+        elif last["role"] == "user" and len(users) == 2:
+            msg = {"role": "assistant", "content": None, "tool_calls": [
+                {"id": "b", "type": "function", "function": {"name": "create_ticket", "arguments": json.dumps(
+                    {"order_id": T.ORDER, "reason": "damaged", "summary": "zerrissen"})}},
+                {"id": "c", "type": "function", "function": {"name": "lookup_order", "arguments": json.dumps(
+                    {"order_id": T.SECOND})}}]}
+        elif last["role"] == "user" and len(users) == 4:
+            msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "e", "type": "function", "function": {
+                "name": "lookup_order", "arguments": json.dumps({"order_id": T.REPLACEMENT})}}]}
+        elif len(tools_seen) == 5:
+            msg = {"role": "assistant", "content": "Wird verpackt. Rückerstattung 34,95 €."}
+        elif last["role"] == "user" and len(users) == 3:
+            msg = {"role": "assistant", "content": None, "tool_calls": [{"id": "d", "type": "function", "function": {
+                "name": "cancel_order", "arguments": json.dumps({"order_id": T.SECOND})}}]}
+        elif len(tools_seen) == 1:
+            msg = {"role": "assistant", "content": "Zugestellt, aber beschädigt."}
+        elif len(tools_seen) == 4:
+            msg = {"role": "assistant", "content": "Nicht mehr stornierbar; Annahme verweigern oder 14 Tage Rückgabe."}
+        else:
+            msg = {"role": "assistant", "content": f"Ticket {T.TICKET}, Ersatz innerhalb von 3 Werktagen. "
+                                                   f"Teekanne: Hermes, {T.TRACKING}."}
+        return 200, {"choices": [{"message": msg, "finish_reason": "stop"}], "usage": {"completion_tokens": 9}}
 
 
-def perfect(body):
-    """Passes every tool-use stage, reading what it needs from the request like a careful model would."""
-    import re
-    from ai_serve_benchmark.tasks import tool_use as T
-    last = body["messages"][-1]
-    if last["role"] == "tool":
-        return {"role": "assistant", "content": f"Ankunft {json.loads(last['content'])['expected_delivery']}"}
-    found = re.search(r"NL-\d{6}", last["content"])
-    if found:
-        return {"role": "assistant", "content": None, "tool_calls": [{"id": "1", "type": "function", "function": {
-            "name": "lookup_order", "arguments": json.dumps({"order_id": found.group(0)})}}]}
-    for q in T.QUESTIONS:
-        if q["de"] in last["content"] or q["en"] in last["content"]:
-            return {"role": "assistant", "content": q["answer_any"][0]}
-    return {"role": "assistant", "content": "Wie lautet die Bestellnummer?"}
+def test_fixed_conditions_in_every_request(tmp_path):
+    srv = FakeServer()
+    runner.run("http://x", "m.gguf", thinking=False, out_dir=tmp_path, transport=srv)
+    chats = [b for u, b in srv.requests if u.endswith("/v1/chat/completions")]
+    assert chats and all(b["temperature"] == 0 and b["seed"] == runner.SEED and b["model"] == "m.gguf" for b in chats)
+    assert all(b["chat_template_kwargs"] == {"enable_thinking": False} and b["tools"] for b in chats)
 
 
-def test_fixed_conditions_are_sent_with_every_request(tmp_path):
-    srv = FakeServer(perfect)
-    runner.run("http://x", "m.gguf", tier="quick", thinking=False, seed=1, out_dir=tmp_path, transport=srv)
-    chats = [b for u, b, h in srv.requests if u.endswith("/v1/chat/completions")]
-    assert chats and all(b["temperature"] == 0 and b["seed"] == 1 and b["model"] == "m.gguf" for b in chats)
-    assert all(b["chat_template_kwargs"] == {"enable_thinking": False} for b in chats)
-    assert all(b["tools"] and b["tool_choice"] == "auto" for b in chats)
-
-
-def test_one_line_per_attempt_and_a_summary_with_intervals(tmp_path):
-    summary = runner.run("http://x", "m.gguf", tier="quick", thinking=True, seed=1, out_dir=tmp_path,
-                         transport=FakeServer(perfect))
-    (path,) = list(tmp_path.glob("*.jsonl"))
-    lines = [json.loads(x) for x in path.read_text().splitlines()]
-    attempts = [x for x in lines if x["kind"] == "attempt"]
-    assert len(attempts) == runner.TIERS["quick"] * 4
-    assert lines[0]["kind"] == "run" and lines[0]["thinking"] is True and lines[0]["model"] == "m.gguf"
-    assert attempts[0]["cold"] is True and not any(a["cold"] for a in attempts[1:])
-    row = summary["tool_use/happy"]
-    assert row["n"] == 5 and row["passed"] == 5 and row["interval"][1] == 1.0 and row["interval"][0] < 1.0
-
-
-def test_the_hardware_is_recorded_with_the_run(tmp_path):
-    """Owner, 2026-12-03: the device with its innards, to compare machines later -- this machine always, the server's
-    machine and how the model was loaded there when the server is ai-serve."""
+def test_one_file_with_hardware_transcripts_and_points(tmp_path):
     from test_device import CATALOG, STATUS, VERSION
-    srv = FakeServer(perfect)
+    srv = FakeServer()
     srv.pages = {"/api/version": VERSION, "/api/status": STATUS, "/v1/llm/models": CATALOG}
-    runner.run("http://127.0.0.1:8030", "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf", tier="quick", seed=1, out_dir=tmp_path,
-               transport=srv)
-    (path,) = list(tmp_path.glob("*.jsonl"))
-    lines = [json.loads(x) for x in path.read_text().splitlines()]
-    meta = lines[0]
-    assert meta["client"]["cpu_count"] >= 1 and meta["same_host"] is True
-    assert meta["server"]["gpus"][0]["name"] == "NVIDIA GeForce RTX 3090"
-    (inst,) = [x for x in lines if x["kind"] == "instance"]
-    assert inst["instance"]["ctx_size"] == 32000 and inst["instance"]["quant"] == "Q4_K_XL"
+    result = runner.run("http://127.0.0.1:8030", "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf", thinking=True,
+                        out_dir=tmp_path, transport=srv)
+    assert result["tests"]["support_tools"]["points"] == 11
+    (path,) = list(tmp_path.glob("*.json"))
+    saved = json.loads(path.read_text())
+    assert saved["model"] == "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf" and saved["thinking"] is True
+    assert saved["client"]["cpu_count"] >= 1 and saved["server"]["gpus"][0]["name"] == "NVIDIA GeForce RTX 3090"
+    assert saved["instance"]["ctx_size"] == 32000 and saved["same_host"] is True
+    t = saved["tests"]["support_tools"]
+    assert t["transcript"]["messages"] and t["seconds"] >= 0 and len(t["checkpoints"]) == 11
 
 
-def test_another_server_has_only_this_machine(tmp_path):
-    runner.run("http://other-host:11434", "llama3", tier="quick", seed=1, out_dir=tmp_path, transport=FakeServer(perfect))
-    (path,) = list(tmp_path.glob("*.jsonl"))
-    meta = json.loads(path.read_text().splitlines()[0])
-    assert meta["server"] is None and meta["same_host"] is False and meta["client"]["os"]
-
-
-def test_a_server_error_is_counted_as_an_error_not_hidden(tmp_path):
+def test_a_server_error_is_reported_not_scored_as_silence(tmp_path):
     def broken(url, body, headers, timeout):
         return (404, {}) if body is None else (500, {"error": {"message": "boom"}})
-    summary = runner.run("http://x", "m", tier="quick", thinking=False, seed=1, out_dir=tmp_path, transport=broken)
-    assert summary["tool_use/happy"]["errors"] == 5 and summary["tool_use/happy"]["passed"] == 0
+    result = runner.run("http://x", "m", out_dir=tmp_path, transport=broken)
+    t = result["tests"]["support_tools"]
+    assert t["points"] == 0 and "boom" in t["error"]
 
 
-def test_compare_pairs_attempts_by_instance(tmp_path):
-    a = runner.run("http://x", "good", tier="full", thinking=False, seed=1, out_dir=tmp_path / "a",
-                   transport=FakeServer(perfect))
-    b = runner.run("http://x", "mute", tier="full", thinking=False, seed=1, out_dir=tmp_path / "b",
-                   transport=FakeServer(lambda body: {"role": "assistant", "content": ""}))
-    assert a and b
-    (pa,), (pb,) = list((tmp_path / "a").glob("*.jsonl")), list((tmp_path / "b").glob("*.jsonl"))
-    rows = runner.compare(pa, pb)
-    assert rows["tool_use/happy"]["verdict"] == "A better" and rows["tool_use/happy"]["pairs"] == 20
+def test_recheck_scores_a_saved_file_again(tmp_path):
+    runner.run("http://x", "m", out_dir=tmp_path, transport=FakeServer())
+    (path,) = list(tmp_path.glob("*.json"))
+    saved = json.loads(path.read_text())
+    saved["tests"]["support_tools"]["points"] = 0
+    again = runner.recheck(saved)
+    assert again["tests"]["support_tools"]["points"] == 11
 
 
-def test_compare_refuses_runs_with_different_instances(tmp_path):
-    for d, seed in (("a", 1), ("b", 2)):
-        runner.run("http://x", "m", tier="quick", thinking=False, seed=seed, out_dir=tmp_path / d,
-                   transport=FakeServer(perfect))
-    (pa,), (pb,) = list((tmp_path / "a").glob("*.jsonl")), list((tmp_path / "b").glob("*.jsonl"))
-    import pytest
-    with pytest.raises(ValueError):
-        runner.compare(pa, pb)
+def test_a_full_gpu_is_waited_for_then_retried(tmp_path, monkeypatch):
+    """ai-serve answers 507 when no GPU has room right now (a model just used can't be unloaded for 20 s): the runner
+    waits and asks again, a few times, instead of scoring the model 0 (calibration run, 2026-12-03)."""
+    monkeypatch.setattr(runner, "RETRY_WAIT_S", 0)
+    srv, refusals = FakeServer(), [2]
 
-
-def test_recheck_scores_stored_answers_with_todays_checks(tmp_path):
-    """A stored answer is re-scored without asking the model again: after a check is fixed, and later for donated
-    results (the pass flags must match today's checks)."""
-    runner.run("http://x", "m", tier="quick", seed=1, out_dir=tmp_path, transport=FakeServer(perfect))
-    (path,) = list(tmp_path.glob("*.jsonl"))
-    meta, attempts = runner.load(path)
-    for a in attempts:
-        a["passed"] = False                      # as if an older, wrong check had failed them
-    rechecked = runner.recheck(meta, attempts)
-    assert all(a["passed"] for a in rechecked) and len(rechecked) == len(attempts)
+    def busy_then_fine(url, body, headers, timeout):
+        if body is not None and refusals[0]:
+            refusals[0] -= 1
+            return 507, {"error": {"message": "Insufficient VRAM on all GPUs"}}
+        return srv(url, body, headers, timeout)
+    result = runner.run("http://x", "m", out_dir=tmp_path, transport=busy_then_fine)
+    assert result["tests"]["support_tools"]["points"] == 11 and refusals[0] == 0
