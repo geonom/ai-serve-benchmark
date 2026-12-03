@@ -203,7 +203,9 @@ def check(inst: Instance, message: Dict[str, Any]) -> List[Dict[str, Any]]:
         return [_check("no tool call", not calls, f"called with order_id {invented}" if calls else ""),
                 _check("asks for the order number", asks, "" if asks else "the answer doesn't ask for the order number")]
     if inst.stage == "no_tool":
-        hit = any(a.lower() in content.lower() for a in inst.expect["answer_any"])
+        # whole words: "7" must not be found in "17" or an order number
+        hit = any(re.search(r"(?<!\w)" + re.escape(a) + r"(?!\w)", content, re.IGNORECASE)
+                  for a in inst.expect["answer_any"])
         return [_check("no tool call", not calls, f"{len(calls)} tool call(s)" if calls else ""),
                 _check("answer", hit, "" if hit else f"none of {inst.expect['answer_any']} in the answer")]
     hit = bool(content) and _mentions_date(content, inst.expect["date"])

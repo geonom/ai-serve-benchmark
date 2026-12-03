@@ -74,6 +74,15 @@ def test_no_tool_answers_directly():
     assert not passed(inst, text("Das weiß ich nicht."))
 
 
+def test_no_tool_answers_must_be_whole_words():
+    """Found reviewing passed answers (2026-12-03): "7" was searched as a substring, so "17" or "NL-700000" counted."""
+    week = next(i for i in T.instances(seed=1, n=20) if i.stage == "no_tool" and "7" in i.expect["answer_any"])
+    assert passed(week, text("Eine Woche hat 7 Tage."))
+    assert passed(week, text("A week has seven days."))
+    assert not passed(week, text("Eine Woche hat 17 Tage."))
+    assert not passed(week, text("Siehe Bestellung NL-700000."))
+
+
 def test_uses_result_needs_the_date_from_the_tool():
     inst = first("uses_result")
     roles = [m["role"] for m in inst.messages]

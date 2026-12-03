@@ -52,6 +52,11 @@ What this run showed about the benchmark itself:
 - **The instances are less varied than "20" suggests.** `no_tool` draws from five questions in two languages, so
   some instances repeat (MiniCPM's two failures are the same prompt twice). The interval treats them as independent.
 
+Reviewing the passed answers by hand (all 317): every pass was a correct answer, but two weaknesses showed. The
+`no_tool` answer was matched as a substring ("7" would have counted in "17"; now whole words only, no result
+changed). And the checks see only what they look for: MiniCPM5-2B's German was often ungrammatical and switched
+between "du" and "Sie", and one answer added a false physics claim after the right number -- all of it passed.
+
 Next: harder stages (choosing between tools, a ticket with the right reason, numbers that look like order numbers
 but aren't), more distinct prompts per stage, and only then more models.
 
