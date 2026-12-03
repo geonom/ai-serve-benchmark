@@ -1,0 +1,6 @@
+results/
+tasks.local/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

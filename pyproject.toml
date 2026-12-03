@@ -1,0 +1,13 @@
+[project]
+name = "ai-serve-benchmark"
+version = "0.1.0"
+description = "Everyday tasks for local models, checked by programs: tool use, rules in a chat, receipts, small web pages"
+license = { text = "AGPL-3.0-or-later" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
