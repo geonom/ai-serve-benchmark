@@ -1,0 +1,109 @@
+"""An item: one short task whose answer is structured by nature. The model answers in JSON (the item's schema); each
+expected field is compared exactly. No prose is judged, no pattern is matched against free text.
+
+Comparison rules, all of them: strings ignore case and whitespace; numbers allow half a cent (and are never strings
+or booleans); null, true and false exactly; lists without order; objects by the expected keys."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+MISSING = "<missing>"
+
+
+@dataclass
+class Item:
+    id: str                 # "<dimension>/<name>"
+    dimension: str
+    title: str
+    system: str
+    user: str
+    schema: Dict[str, Any]
+    expected: Dict[str, Any]
+
+
+def _is_number(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def same(expected: Any, got: Any) -> bool:
+    if expected is None or isinstance(expected, bool):
+        return got is expected
+    if _is_number(expected):
+        return _is_number(got) and abs(expected - got) < 0.005
+    if isinstance(expected, str):
+        squeeze = lambda s: re.sub(r"\s+", "", s).casefold()   # noqa: E731
+        return isinstance(got, str) and squeeze(expected) == squeeze(got)
+    if isinstance(expected, list):
+        if not isinstance(got, list) or len(got) != len(expected):
+            return False
+        left = list(got)
+        for e in expected:
+            hit = next((i for i, g in enumerate(left) if same(e, g)), None)
+            if hit is None:
+                return False
+            left.pop(hit)
+        return True
+    if isinstance(expected, dict):
+        return isinstance(got, dict) and all(k in got and same(v, got[k]) for k, v in expected.items())
+    return False
+
+
+def parse(raw: Optional[str]) -> Optional[Dict[str, Any]]:
+    """The JSON object of an answer; a Markdown code fence around it is tolerated, anything else is not."""
+    text = (raw or "").strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1)
+    try:
+        val = json.loads(text)
+    except ValueError:
+        return None
+    return val if isinstance(val, dict) else None
+
+
+def check(item: Item, raw: Optional[str]) -> Dict[str, Any]:
+    answer = parse(raw)
+    if answer is None:
+        return {"passed": False, "invalid_json": True, "fields": []}
+    fields = [{"field": k, "ok": k in answer and same(v, answer[k]), "expected": v, "got": answer.get(k, MISSING)}
+              for k, v in item.expected.items()]
+    return {"passed": all(f["ok"] for f in fields), "invalid_json": False, "fields": fields,
+            "schema_error": schema_error(item.schema, answer)}
+
+
+_TYPES = {"string": lambda v: isinstance(v, str), "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+          "number": _is_number, "boolean": lambda v: isinstance(v, bool), "null": lambda v: v is None,
+          "array": lambda v: isinstance(v, list), "object": lambda v: isinstance(v, dict)}
+
+
+def schema_error(schema: Dict[str, Any], value: Any, path: str = "") -> Optional[str]:
+    """What breaks the schema (the subset the items use: type, enum, properties, required, items,
+    additionalProperties: false), or None."""
+    types = schema.get("type")
+    if types is not None:
+        allowed: List[str] = [types] if isinstance(types, str) else list(types)
+        if not any(_TYPES[t](value) for t in allowed):
+            return f"{path or 'value'} must be {' or '.join(allowed)}"
+    if "enum" in schema and value not in schema["enum"]:
+        return f"{path or 'value'} must be one of {schema['enum']}"
+    if isinstance(value, dict):
+        props = schema.get("properties", {})
+        for k in schema.get("required", []):
+            if k not in value:
+                return f"{path}{k} is required"
+        for k, v in value.items():
+            if k in props:
+                err = schema_error(props[k], v, f"{path}{k}")
+                if err:
+                    return err
+            elif schema.get("additionalProperties") is False:
+                return f"{path}{k} is not a field of the schema"
+    if isinstance(value, list) and "items" in schema:
+        for i, v in enumerate(value):
+            err = schema_error(schema["items"], v, f"{path}[{i}].")
+            if err:
+                return err
+    return None

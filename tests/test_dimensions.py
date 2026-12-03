@@ -1,0 +1,115 @@
+"""Every dimension is about eight short, independent items set in one invented company -- a factory for vegan
+cheesecakes that supplies pastry shops (owner, 2026-12-04) -- with values drawn from a seed.
+
+What must hold for every item of every dimension:
+- the expected answer satisfies the item's own schema (a gold answer the model could not give would be a bug);
+- the expected answer passes the item's check, an empty object doesn't;
+- the same seed gives the same items, another seed other values;
+- ids are unique; the user text never contains the expected JSON."""
+import json
+
+import pytest
+
+from ai_serve_benchmark import item as I
+from ai_serve_benchmark import world as W
+from ai_serve_benchmark.dimensions import ALL, extraction, triage
+
+
+def items(seed=1):
+    w = W.World(seed)
+    return [it for dim in ALL for it in dim.build(w)]
+
+
+def test_the_world_is_drawn_from_the_seed():
+    a, b, c = W.World(1), W.World(1), W.World(2)
+    assert a.today == b.today and [x.name for x in a.customers] == [x.name for x in b.customers]
+    assert a.order_number("x") == b.order_number("x") != a.order_number("y")
+    assert a.order_number("x") != c.order_number("x")
+    assert a.today.weekday() == 0                      # a Monday: weekday phrases in the mails are computed from it
+    assert set(W.PACKAGING) == {"einzelkarton", "transportkiste_6", "mehrweg_kuehlbox"}
+    assert "Lebensmittelüberwachung" in W.CERTIFICATES["hygiene"]
+
+
+@pytest.mark.parametrize("dim", ALL, ids=lambda d: d.ID)
+def test_about_eight_items_per_dimension(dim):
+    got = dim.build(W.World(1))
+    assert 6 <= len(got) <= 10 and all(it.dimension == dim.ID for it in got)
+    assert len({it.id for it in got}) == len(got)
+
+
+def test_every_gold_answer_fits_its_schema_and_passes_its_check():
+    for it in items():
+        assert I.schema_error(it.schema, it.expected) is None, it.id
+        assert I.check(it, json.dumps(it.expected))["passed"], it.id
+        assert not I.check(it, "{}")["passed"], it.id
+        assert it.schema.get("additionalProperties") is False and it.schema["required"], it.id
+
+
+def test_items_repeat_with_the_seed_and_change_with_another():
+    one, again, other = items(1), items(1), items(2)
+    assert [(i.id, i.user, i.expected) for i in one] == [(i.id, i.user, i.expected) for i in again]
+    assert [i.id for i in one] == [i.id for i in other]
+    assert sum(a.expected != b.expected for a, b in zip(one, other)) >= len(one) // 2
+
+
+def by_id(dim, suffix, seed=1):
+    return next(it for it in dim.build(W.World(seed)) if it.id.endswith(suffix))
+
+
+# --- triage: the inbox ----------------------------------------------------------------------------------------------
+
+def test_triage_fields_and_the_rules_in_the_prompt():
+    it = by_id(triage, "/allergy_private")
+    assert it.expected == {"abteilung": "qualitaetssicherung", "absender": "privatperson", "allergen_bezug": True,
+                           "bestellnummer": None}
+    for dept in triage.DEPARTMENTS:
+        assert dept in it.system
+    assert "qualitaetssicherung" in it.system and "Allergen" in it.system
+
+
+def test_triage_distractor_numbers_are_not_order_numbers():
+    it = by_id(triage, "/invoice_dispute")
+    order = it.expected["bestellnummer"]
+    assert order and order in it.user and it.expected["abteilung"] == "buchhaltung"
+    assert "RE-" in it.user and "K-" in it.user            # an invoice and a customer number are in the mail too
+    wrong = dict(it.expected, bestellnummer=next(w for w in it.user.split() if w.startswith("RE-")).strip(".,;:)"))
+    assert not I.check(it, json.dumps(wrong))["passed"]
+
+
+def test_triage_health_wins_over_the_first_request():
+    it = by_id(triage, "/mixed_priority")
+    assert it.expected["abteilung"] == "qualitaetssicherung" and it.expected["allergen_bezug"] is True
+    assert it.expected["bestellnummer"] in it.user
+    assert not I.check(it, json.dumps(dict(it.expected, abteilung="kundenservice")))["passed"]
+
+
+# --- extraction: orders and invoices --------------------------------------------------------------------------------
+
+def test_an_order_with_a_correction_keeps_only_the_corrected_value():
+    it = by_id(extraction, "/order_thread")
+    by_sort = {p["sorte"]: p["stueck"] for p in it.expected["positionen"]}
+    old = dict(it.expected, positionen=[dict(p, stueck=p["stueck"] - 2) if p["sorte"] == "blaubeere" else p
+                                        for p in it.expected["positionen"]])
+    assert by_sort["blaubeere"] >= 3 and not I.check(it, json.dumps(old))["passed"]
+
+
+def test_relative_dates_are_computed_from_the_worlds_today():
+    w = W.World(1)
+    it = by_id(extraction, "/order_relative_date")
+    assert "übermorgen" in it.user
+    assert it.expected["liefertermin"] == (w.today + W.days(2)).isoformat()
+    assert w.today.strftime("%d.%m.%Y") in it.system
+
+
+def test_invoice_amounts_add_up_and_the_due_date_follows_the_terms():
+    it = by_id(extraction, "/invoice_two_rates")
+    e = it.expected
+    assert abs(e["netto_eur"] + e["steuer_eur"] - e["brutto_eur"]) < 0.005
+    assert "14 Tage" in it.user and e["faellig_am"] not in it.user        # the due date must be computed
+    assert f"{e['brutto_eur']:.2f}".replace(".", ",")[-6:] in it.user     # the total is printed, German format
+
+
+def test_numbers_spoken_as_words_in_a_phone_note():
+    it = by_id(extraction, "/order_phone")
+    assert not any(ch.isdigit() for ch in it.user.split("Kundennummer")[0][-200:].replace(it.expected["kundennummer"], ""))
+    assert {p["durchmesser_cm"] for p in it.expected["positionen"]} <= {16, 20, 26}
