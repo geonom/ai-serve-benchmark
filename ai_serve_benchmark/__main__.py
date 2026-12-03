@@ -25,7 +25,7 @@ def _report(result) -> str:
         st, sp, rel = d["stability"], d["speed"], d["reliability"]
         lines.append(f"  {d['title']} ({did}): {d['score']:g} / {d['max']}   always {st['always']}, sometimes "
                      f"{st['mixed']}, never {st['never']}")
-        speed = [f"{sp['seconds']:.0f} s"]
+        speed = [f"{sp['seconds']:.0f} s"] if sp.get("seconds") is not None else []
         if sp.get("seconds_per_request") is not None:
             speed.append(f"{sp['seconds_per_request']:.2f} s per request")
         if sp.get("tokens_per_s_overall") and not sp.get("generation_tokens_per_s"):
@@ -66,6 +66,8 @@ def main(argv=None) -> int:
                    help=f"{runner.QUICK_RUNS} runs per item instead of {runner.RUNS}")
     r.add_argument("--thinking", choices=("off", "on", "both"), default="off")
     r.add_argument("--only", action="append", default=[], help="run only this dimension (repeatable)")
+    r.add_argument("--parallel", type=int, default=4,
+                   help="runs of an item sent side by side after the first, timed one (1 = one after another)")
     r.add_argument("--out", default="results")
     s = sub.add_parser("show", help="the report of a saved result")
     s.add_argument("result")
@@ -77,7 +79,8 @@ def main(argv=None) -> int:
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
         for model in a.model:
             for thinking in {"off": [False], "on": [True], "both": [False, True]}[a.thinking]:
-                result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only)
+                result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
+                                    parallel=a.parallel)
                 print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
         return 0
     saved = json.loads(Path(a.result).read_text(encoding="utf-8"))

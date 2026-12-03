@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 MISSING = "<missing>"
 
@@ -22,6 +22,12 @@ class Item:
     user: str
     schema: Dict[str, Any]
     expected: Dict[str, Any]
+    # --- an episode with tools (episode.py): the state of the simulated system afterwards is compared with
+    # `expected`; `schema` is unused. `reference` is a solution for the tests, never sent to a model.
+    tools: Optional[List[Dict[str, Any]]] = None
+    new_world: Optional[Callable[[], Any]] = None
+    reference: Optional[List[Any]] = None
+    other_order: Optional[str] = None
 
 
 def _is_number(v: Any) -> bool:
@@ -72,6 +78,13 @@ def check(item: Item, raw: Optional[str]) -> Dict[str, Any]:
               for k, v in item.expected.items()]
     return {"passed": all(f["ok"] for f in fields), "invalid_json": False, "fields": fields,
             "schema_error": schema_error(item.schema, answer)}
+
+
+def check_observed(item: Item, observed: Dict[str, Any]) -> Dict[str, Any]:
+    """An episode's result: every expected part of the system's state, compared exactly."""
+    fields = [{"field": k, "ok": k in observed and same(v, observed[k]), "expected": v,
+               "got": observed.get(k, MISSING)} for k, v in item.expected.items()]
+    return {"passed": all(f["ok"] for f in fields), "invalid_json": False, "fields": fields}
 
 
 _TYPES = {"string": lambda v: isinstance(v, str), "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),

@@ -199,4 +199,38 @@ def build(w: World) -> List[Item]:
         INVOICE_SCHEMA,
         {"rechnungsnummer": number, "netto_eur": net / 100, "steuer_eur": tax / 100, "brutto_eur": (net + tax) / 100,
          "faellig_am": (inv_date + days(14)).isoformat(), "iban": iban}))
+    # --- harder: meant to be missed now and then even by large local models ---------------------------------------
+
+    # 9 -- "like last week, but ...": one line dropped, one doubled
+    r, c = w.rng("ex_changes"), w.customer("ex_changes")
+    fa, fb, fc = r.sample(list(FLAVOURS), 3)
+    na, nb, nc, d = r.choice((3, 4, 5)), r.choice((2, 3)), r.choice((4, 6)), w.today + days(r.randrange(7, 12))
+    order("order_changes", "„Wie letzte Woche, aber …“: eine Position fällt weg, eine verdoppelt sich",
+          f"Hallo,\n\nbitte für {w.date_weekday(d)} wieder die Bestellung von letzter Woche, also:\n"
+          f"{na} × {FLAVOURS[fa]} 26 cm, {nb} × {FLAVOURS[fb]} 20 cm, {nc} × {FLAVOURS[fc]} 16 cm – alles "
+          f"{PACK_PHRASE['einzelkarton']}.\n\nAllerdings: Den {FLAVOURS[fb]} streichen wir diesmal, und vom "
+          f"{FLAVOURS[fa]} bitte doppelt so viele.\n\nDanke!\n{c.contact}, {c.name} ({c.number})",
+          c.number, d, [_pos(fa, 26, 2 * na, "einzelkarton"), _pos(fc, 16, nc, "einzelkarton")])
+
+    # 10 -- a discount on the goods, freight at another rate; only the amount to pay is printed
+    r = w.rng("ex_inv3")
+    goods = r.choice((60000, 80000, 120000))             # cents; 5 % off stays a round amount
+    freight = r.choice((4000, 5000, 6000))
+    disc = goods * 5 // 100
+    net7, tax7, tax19 = goods - disc, (goods - disc) * 7 // 100, freight * 19 // 100
+    net, tax = net7 + freight, tax7 + tax19
+    inv_date, iban, number = w.today - days(r.randrange(3, 8)), _iban(r), f"NN-{r.randrange(10000, 100000)}"
+    kg = goods // 800
+    items.append(Item(
+        f"{ID}/invoice_discount", ID, "Rabatt auf den Warenwert, Summen nicht gedruckt", invoice_system(w),
+        f"Nordkap Nuts Trading – Rechnung {number}, Datum {w.date_long(inv_date)}\n\n"
+        f"Bio-Cashewkerne, {kg} kg à 8,00 €                  {euro(goods)} €\n"
+        f"abzüglich 5 % Rabatt auf den Warenwert\n"
+        f"Fracht                                          {euro(freight)} €\n\n"
+        f"Umsatzsteuer: Ware 7 %, Fracht 19 %.\n"
+        f"Zu zahlen: {euro(net + tax)} €\n\n"
+        f"Zahlbar innerhalb von 30 Tagen ab Rechnungsdatum.\nIBAN {_spaced(iban)}",
+        INVOICE_SCHEMA,
+        {"rechnungsnummer": number, "netto_eur": net / 100, "steuer_eur": tax / 100, "brutto_eur": (net + tax) / 100,
+         "faellig_am": (inv_date + days(30)).isoformat(), "iban": iban}))
     return items

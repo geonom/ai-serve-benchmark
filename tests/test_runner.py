@@ -25,6 +25,17 @@ class FakeServer:
                 return 200, page
         if body is None:
             return 404, {}
+        if "tools" in body:         # an episode: play the item's reference solution, one call per request
+            item = GOLD[body["messages"][1]["content"]]
+            done = sum(m["role"] == "tool" for m in body["messages"])
+            if done < len(item.reference):
+                name, args = item.reference[done]
+                msg = {"role": "assistant", "content": None, "tool_calls": [{"id": f"c{done}", "type": "function",
+                       "function": {"name": name, "arguments": json.dumps(args)}}]}
+            else:
+                msg = {"role": "assistant", "content": "Erledigt."}
+            return 200, {"choices": [{"message": msg, "finish_reason": self.finish}],
+                         "usage": {"completion_tokens": 12}}
         item = GOLD[body["messages"][-1]["content"]]
         content = self.spoil(item, body["seed"])
         if content is None:
@@ -35,17 +46,21 @@ class FakeServer:
                      "timings": {"prompt_per_second": 2000.0, "predicted_per_second": 100.0}}
 
 
-def chats(srv):
-    return [b for u, b in srv.requests if u.endswith("/v1/chat/completions")]
+def chats(srv, tools=False):
+    """The requests for plain items (or, with tools=True, every chat request)."""
+    return [b for u, b in srv.requests if u.endswith("/v1/chat/completions") and (tools or "tools" not in b)]
+
+
+N_PLAIN = sum(1 for it in GOLD.values() if not it.tools)
 
 
 def test_twelve_runs_per_item_five_in_quick_mode(tmp_path):
     srv = FakeServer()
     result = runner.run("http://x", "m.gguf", out_dir=tmp_path, transport=srv)
-    assert len(chats(srv)) == 12 * N_ITEMS and result["runs"] == 12
+    assert len(chats(srv)) == 12 * N_PLAIN and result["runs"] == 12
     srv = FakeServer()
     assert runner.run("http://x", "m.gguf", quick=True, out_dir=tmp_path, transport=srv)["runs"] == 5
-    assert len(chats(srv)) == 5 * N_ITEMS
+    assert len(chats(srv)) == 5 * N_PLAIN
 
 
 def test_every_run_has_its_own_seed_the_schema_and_explicit_thinking(tmp_path):
@@ -135,3 +150,49 @@ def test_recheck_scores_the_stored_answers_again(tmp_path):
         it["passed"] = 0
     again = runner.recheck(saved)
     assert again["dimensions"]["triage"]["score"] == again["dimensions"]["triage"]["max"]
+
+
+def test_the_first_run_is_timed_alone_the_rest_run_side_by_side(tmp_path):
+    """Owner, 2026-12-04: "und schnell halt". Seed 1 of every item runs alone and gives the speed figures; the other
+    runs go out four at a time (ai-serve gets `parallel: 4`, so the model is loaded with four slots)."""
+    import threading
+    active, peak, lock = [0], [0], threading.Lock()
+    inner = FakeServer()
+
+    def counting(url, body, headers, timeout):
+        if body is None:
+            return inner(url, body, headers, timeout)
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        try:
+            import time
+            time.sleep(0.002)
+            return inner(url, body, headers, timeout)
+        finally:
+            with lock:
+                active[0] -= 1
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=counting, only=["triage"])
+    tri = r["dimensions"]["triage"]
+    assert 2 <= peak[0] <= 4 and all(b["parallel"] == 4 for b in chats(inner))
+    # one timed run per item -- and two more for the very first item (a dead server is noticed after three)
+    assert tri["speed"]["timed_requests"] == len(tri["items"]) + runner.GIVE_UP_AFTER - 1
+    assert tri["speed"]["requests"] == 5 * len(tri["items"])
+    assert all(sorted(a["seed"] for a in it["attempts"]) == [1, 2, 3, 4, 5] for it in tri["items"].values())
+    assert tri["score"] == tri["max"]
+    seq = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=FakeServer(), only=["triage"], parallel=1)
+    assert seq["dimensions"]["triage"]["speed"]["timed_requests"] == 5 * len(tri["items"])
+
+
+def test_an_episode_is_scored_by_the_systems_state(tmp_path):
+    srv = FakeServer()
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["tools"])
+    tools = r["dimensions"]["tools"]
+    assert tools["score"] == tools["max"] and tools["reliability"]["bad_calls"] == 0
+    a = tools["items"]["tools/too_soon"]["attempts"][0]
+    assert a["requests"] == 3 and len(a["calls"]) == 2 and "frühestens" in json.dumps(a["calls"][0]["result"],
+                                                                                      ensure_ascii=False)
+    assert all("response_format" not in b for b in chats(srv, tools=True) if "tools" in b)
+    (path,) = list(tmp_path.glob("*.json"))
+    again = runner.recheck(json.loads(path.read_text()))
+    assert again["dimensions"]["tools"]["score"] == tools["max"]

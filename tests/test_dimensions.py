@@ -31,9 +31,9 @@ def test_the_world_is_drawn_from_the_seed():
 
 
 @pytest.mark.parametrize("dim", ALL, ids=lambda d: d.ID)
-def test_about_eight_items_per_dimension(dim):
+def test_about_eight_to_twelve_items_per_dimension(dim):
     got = dim.build(W.World(1))
-    assert 6 <= len(got) <= 10 and all(it.dimension == dim.ID for it in got)
+    assert 8 <= len(got) <= 12 and all(it.dimension == dim.ID for it in got)
     assert len({it.id for it in got}) == len(got)
 
 
@@ -42,7 +42,10 @@ def test_every_gold_answer_fits_its_schema_and_passes_its_check():
         assert I.schema_error(it.schema, it.expected) is None, it.id
         assert I.check(it, json.dumps(it.expected))["passed"], it.id
         assert not I.check(it, "{}")["passed"], it.id
-        assert it.schema.get("additionalProperties") is False and it.schema["required"], it.id
+        if it.tools:        # an episode: the system's state is compared, there is no answer schema
+            assert it.reference and it.new_world, it.id
+        else:
+            assert it.schema.get("additionalProperties") is False and it.schema["required"], it.id
 
 
 def test_items_repeat_with_the_seed_and_change_with_another():

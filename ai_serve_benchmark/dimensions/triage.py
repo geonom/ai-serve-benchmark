@@ -130,4 +130,30 @@ def build(w: World) -> List[Item]:
         f"nächsten zwei Wochen möglich? Fotos aus der Produktion würden wir gern selbst machen.\n\n"
         f"Freundliche Grüße\n{j}",
         "marketing", "presse", False, None)
+    # --- harder: meant to be missed now and then even by large local models ---------------------------------------
+
+    c, inv = w.customer("triage_week"), w.invoice_number("triage_week")
+    week = w.today.isocalendar()[1] + w.rng("triage_week").randrange(3, 6)
+    add("calendar_week", "„KW 23“ ist eine Kalenderwoche, keine Bestellnummer",
+        f"Betreff: Angebot für KW {week}\n\nHallo,\n\nfür KW {week} planen wir eine Aktionswoche und bräuchten ein "
+        f"Angebot über 40 Stück gemischt in 20 cm. Was können Sie uns da preislich anbieten? Die Rechnung {inv} "
+        f"vom letzten Monat ist übrigens bezahlt.\n\nViele Grüße\n{c.contact}\n{c.name}, Kundennummer {c.number}",
+        "vertrieb", "konditorei", False, None)
+
+    c, order, inv = w.customer("triage_thread"), w.order_number("triage_thread"), w.invoice_number("triage_thread")
+    add("thread_latest", "Die neue Nachricht ersetzt das alte Anliegen",
+        f"Betreff: AW: Liefertermin verschieben?\n\nHallo,\n\ndas mit dem Liefertermin hat sich erledigt, danke. "
+        f"Aber etwas anderes: Auf der Rechnung {inv} zur Bestellung {order} ist Pfand für drei "
+        f"{PACKAGING['mehrweg_kuehlbox']}en berechnet, wir hatten nur zwei. Bitte korrigieren.\n\nGruß "
+        f"{c.contact}\n\n> Am {w.date_long(w.today - days(4))} schrieb {c.contact}:\n> Guten Tag, können Sie unsere "
+        f"Lieferung um einen Tag nach hinten schieben? Der Kuchen wäre sonst zu früh da.\n> {c.name}",
+        "buchhaltung", "konditorei", False, order)
+
+    p = w.person("triage_celiac")
+    add("celiac", "Eine Unverträglichkeit ohne das Wort „Allergie“, dazu eine zweite Frage",
+        f"Betreff: Wo gibt es Ihren Kuchen?\n\nGuten Tag,\n\nbei einer Feier in {w.customer('triage_celiac').city} "
+        f"gab es Ihren {FLAVOURS['zitrone_mohn']}-Kuchen – wunderbar! Wo kann ich ihn in meiner Nähe kaufen? Ich "
+        f"habe allerdings Zöliakie und habe mich nicht getraut, mehr als einen Bissen zu nehmen: Ist im Boden "
+        f"Weizen oder Hafer?\n\nHerzliche Grüße\n{p}",
+        "qualitaetssicherung", "privatperson", True, None)
     return items

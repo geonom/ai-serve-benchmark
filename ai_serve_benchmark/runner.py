@@ -13,10 +13,11 @@ import re
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from ai_serve_benchmark import device, sampling
+from ai_serve_benchmark import device, episode, sampling
 from ai_serve_benchmark import item as I
 from ai_serve_benchmark.dimensions import ALL
 from ai_serve_benchmark.world import World
@@ -29,6 +30,10 @@ GIVE_UP_AFTER = 3               # server errors in a row at the very start: the 
 
 # (url, json body or None for GET, headers, timeout) -> (status, parsed JSON)
 Transport = Callable[[str, Optional[Dict[str, Any]], Dict[str, str], float], Tuple[int, Dict[str, Any]]]
+
+
+class _ServerError(Exception):
+    pass
 
 
 def http(url: str, body: Optional[Dict[str, Any]], headers: Dict[str, str], timeout: float) -> Tuple[int, Dict]:
@@ -82,11 +87,12 @@ def summarise(items: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         it["stability"] = ("always" if it["runs"] and it["passed"] == it["runs"] else
                            "never" if it["passed"] == 0 else "mixed")
         stability[it["stability"]] += 1
-    warm = [a for a in attempts if not a.get("cold") and "error" not in a]
+    # speed comes from the runs that went out alone (seed 1 of each item), never from the side-by-side ones
+    warm = [a for a in attempts if a.get("timed") and not a.get("cold") and "error" not in a]
     return {
         "score": round(sum(it["passed"] / it["runs"] for it in items.values() if it["runs"]), 2),
         "max": len(items), "stability": stability,
-        "speed": {"requests": len(attempts), "seconds": round(sum(a["seconds"] for a in attempts), 1),
+        "speed": {"requests": len(attempts), "timed_requests": sum(bool(a.get("timed")) for a in attempts),
                   "seconds_per_request": _mean([a["seconds"] for a in warm], 2),
                   # works with every server: answer tokens over the whole request time (reading included)
                   "tokens_per_s_overall": (round(sum(a.get("tokens") or 0 for a in warm)
@@ -99,12 +105,15 @@ def summarise(items: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
                         "schema_errors": sum(bool(a.get("schema_error")) for a in attempts),
                         "cut_off": sum(a.get("finish_reason") == "length" for a in attempts),
                         "errors": sum("error" in a for a in attempts),
-                        "retried_507": sum(a.get("retried_507", 0) for a in attempts)}}
+                        "retried_507": sum(a.get("retried_507", 0) for a in attempts),
+                        # episodes with tools: calls naming no tool or breaking its schema, endless loops stopped
+                        "bad_calls": sum(a.get("bad_calls", 0) for a in attempts),
+                        "loops_stopped": sum(a.get("loops_stopped", 0) for a in attempts)}}
 
 
 def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, out_dir: Path = Path("results"),
         transport: Transport = http, api_key: Optional[str] = None, only: Iterable[str] = (), world_seed: int = 1,
-        progress: Callable[[str], None] = lambda _: None) -> Dict[str, Any]:
+        parallel: int = 4, progress: Callable[[str], None] = lambda _: None) -> Dict[str, Any]:
     base = base_url.rstrip("/")
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     runs = QUICK_RUNS if quick else RUNS
@@ -120,14 +129,9 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
     world = World(world_seed)
     asked = failed_in_a_row = 0
 
-    def ask(it: I.Item, seed: int, params: Dict[str, float]) -> Dict[str, Any]:
+    def post(body: Dict[str, Any]) -> Dict[str, Any]:
+        """One chat request: {"message" or "error", seconds, tokens, finish_reason, retried_507, cold, ...}."""
         nonlocal asked
-        body = {"model": model, "seed": seed, "max_tokens": MAX_TOKENS[thinking],
-                "messages": [{"role": "system", "content": it.system}, {"role": "user", "content": it.user}],
-                "chat_template_kwargs": {"enable_thinking": thinking},
-                "response_format": {"type": "json_schema", "json_schema": {
-                    "name": it.id.replace("/", "_"), "strict": True, "schema": it.schema}},
-                **params}
         url, retried = base + "/v1/chat/completions", 0
         t0 = time.monotonic()
         status, answer = transport(url, body, headers, TIMEOUT_S)
@@ -136,25 +140,63 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
             retried += 1
             t0 = time.monotonic()
             status, answer = transport(url, body, headers, TIMEOUT_S)
-        attempt: Dict[str, Any] = {"seed": seed, "seconds": round(time.monotonic() - t0, 3), "cold": asked == 0,
-                                   "retried_507": retried}
+        out: Dict[str, Any] = {"seconds": time.monotonic() - t0, "cold": asked == 0, "retried_507": retried}
         asked += 1
-        if attempt["cold"]:
-            result["first_request_seconds"] = attempt["seconds"]      # loading included
+        if out["cold"]:
+            result["first_request_seconds"] = round(out["seconds"], 3)      # loading included
             if version and status == 200:     # loaded now: how ai-serve placed it (GPUs, context, slots, MTP)
                 page = _get(base, "/api/status", headers, transport)
                 if page:
                     result["instance"] = device.instance(page, model, _get(base, "/v1/llm/models", headers,
                                                                             transport))
         choice = ((answer.get("choices") or [{}])[0] or {}) if status == 200 else {}
-        message = choice.get("message")
-        if not message:
-            attempt.update(passed=False, error=_error_text(answer, status))
-            return attempt
+        if not choice.get("message"):
+            out["error"] = _error_text(answer, status)
+            return out
         usage, timings = answer.get("usage") or {}, answer.get("timings") or {}
-        attempt.update(answer=message.get("content"), finish_reason=choice.get("finish_reason"),
-                       tokens=usage.get("completion_tokens"), gen_tps=timings.get("predicted_per_second"),
-                       prompt_tps=timings.get("prompt_per_second"), **I.check(it, message.get("content")))
+        out.update(message=choice["message"], finish_reason=choice.get("finish_reason"),
+                   tokens=usage.get("completion_tokens") or 0, gen_tps=timings.get("predicted_per_second"),
+                   prompt_tps=timings.get("prompt_per_second"))
+        return out
+
+    def ask(it: I.Item, seed: int, params: Dict[str, float], timed: bool) -> Dict[str, Any]:
+        common = {"model": model, "seed": seed, "max_tokens": MAX_TOKENS[thinking],
+                  "parallel": parallel,       # ai-serve loads the model with that many slots; others ignore it
+                  "chat_template_kwargs": {"enable_thinking": thinking}, **params}
+        attempt: Dict[str, Any] = {"seed": seed, "timed": timed}
+        if not it.tools:
+            r = post({**common, "messages": [{"role": "system", "content": it.system},
+                                             {"role": "user", "content": it.user}],
+                      "response_format": {"type": "json_schema", "json_schema": {
+                          "name": it.id.replace("/", "_"), "strict": True, "schema": it.schema}}})
+            attempt.update(seconds=round(r["seconds"], 3), cold=r["cold"], retried_507=r["retried_507"])
+            if "error" in r:
+                attempt.update(passed=False, error=r["error"])
+                return attempt
+            attempt.update(answer=r["message"].get("content"), finish_reason=r["finish_reason"], tokens=r["tokens"],
+                           gen_tps=r["gen_tps"], prompt_tps=r["prompt_tps"],
+                           **I.check(it, r["message"].get("content")))
+            return attempt
+        # an episode with tools: several requests, scored by the simulated system's state afterwards
+        log: List[Dict[str, Any]] = []
+
+        def chat(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Dict[str, Any]:
+            r = post({**common, "messages": messages, "tools": tools, "tool_choice": "auto"})
+            log.append(r)
+            if "error" in r:
+                raise _ServerError(r["error"])
+            return r["message"]
+        try:
+            played = episode.play(it, chat)
+            attempt.update(calls=played["calls"], answer=played["final"], observed=played["observed"],
+                           bad_calls=played["stats"]["bad_calls"], loops_stopped=played["stats"]["loops_stopped"],
+                           **I.check_observed(it, played["observed"]))
+        except _ServerError as e:
+            attempt.update(passed=False, error=str(e))
+        attempt.update(seconds=round(sum(r["seconds"] for r in log), 3), cold=any(r["cold"] for r in log),
+                       retried_507=sum(r["retried_507"] for r in log), requests=len(log),
+                       tokens=sum(r.get("tokens") or 0 for r in log),
+                       finish_reason="length" if any(r.get("finish_reason") == "length" for r in log) else "stop")
         return attempt
 
     for dim in ALL:
@@ -163,17 +205,26 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         rec = sampling.recommended(model, thinking, dim.SAMPLING_TASK)
         result["sampling"][dim.SAMPLING_TASK] = {"params": rec.params, "source": rec.source}
         items: Dict[str, Dict[str, Any]] = {}
+        dim_t0 = time.monotonic()
         for it in dim.build(world):
             entry = items[it.id] = {"title": it.title, "attempts": []}
-            for seed in range(1, runs + 1):
-                attempt = ask(it, seed, rec.params)
+            # the very first item starts with GIVE_UP_AFTER runs alone, so a server that never answers is noticed
+            alone = runs if parallel <= 1 else GIVE_UP_AFTER if asked == 0 else 1
+            for seed in range(1, alone + 1):          # alone: these give the speed figures
+                attempt = ask(it, seed, rec.params, timed=True)
                 entry["attempts"].append(attempt)
                 failed_in_a_row = failed_in_a_row + 1 if "error" in attempt else 0
                 if failed_in_a_row == asked == GIVE_UP_AFTER:
                     result["error"] = f"the server never answered: {attempt['error']}"
                     return _save(result, out_dir, started)
+            rest = range(alone + 1, runs + 1)
+            if rest:                                   # side by side: these only add to the statistics
+                with ThreadPoolExecutor(max_workers=parallel) as pool:
+                    entry["attempts"] += list(pool.map(lambda sd: ask(it, sd, rec.params, timed=False), rest))
             progress(f"{it.id}: {sum(a['passed'] for a in entry['attempts'])}/{runs}")
-        result["dimensions"][dim.ID] = {"title": dim.TITLE, **summarise(items), "items": items}
+        summary = summarise(items)
+        summary["speed"]["seconds"] = round(time.monotonic() - dim_t0, 1)       # wall time of the dimension
+        result["dimensions"][dim.ID] = {"title": dim.TITLE, **summary, "items": items}
     return _save(result, out_dir, started)
 
 
@@ -194,8 +245,11 @@ def recheck(saved: Dict[str, Any]) -> Dict[str, Any]:
     for did, dim in (saved.get("dimensions") or {}).items():
         items = {}
         for iid, entry in dim["items"].items():
-            attempts = [dict(a, **I.check(gold[iid], a.get("answer"))) if iid in gold and "error" not in a else a
-                        for a in entry["attempts"]]
+            attempts = [a if iid not in gold or "error" in a else
+                        dict(a, **(I.check_observed(gold[iid], a.get("observed") or {}) if gold[iid].tools
+                                   else I.check(gold[iid], a.get("answer")))) for a in entry["attempts"]]
             items[iid] = dict(entry, attempts=attempts)
-        out["dimensions"][did] = {"title": dim.get("title"), **summarise(items), "items": items}
+        summary = summarise(items)
+        summary["speed"]["seconds"] = (dim.get("speed") or {}).get("seconds")     # wall time: only the run knows it
+        out["dimensions"][did] = {"title": dim.get("title"), **summary, "items": items}
     return out
