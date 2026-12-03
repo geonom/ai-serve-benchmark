@@ -44,27 +44,35 @@ def same(expected: Any, got: Any) -> bool:
     if _is_number(expected):
         return _is_number(got) and abs(expected - got) < 0.005
     if isinstance(expected, str):
-        squeeze = lambda s: re.sub(r"\s+", "", s).casefold()   # noqa: E731
+        # quotation marks around the whole text are not part of it ("Alles Gute" copied with its „…“)
+        squeeze = lambda s: re.sub(r"\s+", "", s.strip().strip(QUOTES)).casefold()   # noqa: E731
         return isinstance(got, str) and squeeze(expected) == squeeze(got)
     if isinstance(expected, list):
         if not isinstance(got, list) or len(got) != len(expected):
             return False
-        left = list(got)
-        for e in expected:
-            hit = next((i for i, g in enumerate(left) if same(e, g)), None)
-            if hit is None:
-                return False
-            left.pop(hit)
-        return True
+        return _pair_up(expected, list(got))
     if isinstance(expected, dict):
         return isinstance(got, dict) and all(k in got and same(v, got[k]) for k, v in expected.items())
+    return False
+
+
+QUOTES = "\"'„“”‚‘’«»"
+
+
+def _pair_up(expected: List[Any], left: List[Any]) -> bool:
+    """Every expected element finds its own partner; tries other partners when the first fit blocks a later one."""
+    if not expected:
+        return True
+    for i, g in enumerate(left):
+        if same(expected[0], g) and _pair_up(expected[1:], left[:i] + left[i + 1:]):
+            return True
     return False
 
 
 def parse(raw: Optional[str]) -> Optional[Dict[str, Any]]:
     """The JSON object of an answer; a Markdown code fence around it is tolerated, anything else is not."""
     text = (raw or "").strip()
-    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL)
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.DOTALL | re.IGNORECASE)
     if fenced:
         text = fenced.group(1)
     try:
@@ -91,7 +99,10 @@ def check_observed(item: Item, observed: Dict[str, Any]) -> Dict[str, Any]:
     return {"passed": all(f["ok"] for f in fields), "invalid_json": False, "fields": fields}
 
 
-_TYPES = {"string": lambda v: isinstance(v, str), "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+_TYPES = {"string": lambda v: isinstance(v, str),
+          # JSON Schema counts 3.0 as an integer
+          "integer": lambda v: (isinstance(v, int) and not isinstance(v, bool)) or (isinstance(v, float)
+                                                                                     and v.is_integer()),
           "number": _is_number, "boolean": lambda v: isinstance(v, bool), "null": lambda v: v is None,
           "array": lambda v: isinstance(v, list), "object": lambda v: isinstance(v, dict)}
 

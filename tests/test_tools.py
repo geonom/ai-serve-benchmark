@@ -73,15 +73,20 @@ def test_the_right_order_must_be_found_through_the_customer_number():
 def test_a_refused_cancellation_needs_the_attempt_and_nothing_else():
     it = by("cancel_refused")
     assert score(it, it.reference)[0]["passed"]
-    extra = it.reference + [("create_complaint", {"order_id": it.reference[-1][1]["order_id"], "reason": "late",
-                                                  "quantity": 1})]
-    assert not score(it, extra)[0]["passed"]              # inventing a complaint instead is wrong
+    # audit 2026-12-04: looking the order up, seeing "in production" and not trying at all is right too
+    oid = it.reference[-1][1]["order_id"]
+    assert score(it, [("lookup_order", {"order_id": oid})])[0]["passed"]
+    # a complaint instead is refused by the system (the order isn't delivered), so nothing wrong is on record
+    extra = it.reference + [("create_complaint", {"order_id": oid, "reason": "late", "quantity": 1})]
+    result, played = score(it, extra)
+    assert result["passed"] and "error" in played["calls"][-1]["result"]
+    assert not score(it, [("list_orders", {"customer_number": "K-0000"})])[0]["passed"]     # neither tried nor looked
 
 
 def test_no_complaint_when_the_customer_says_none_is_needed():
     it = by("no_complaint")
-    over = it.reference + [("create_complaint", {"order_id": it.reference[-1][1]["order_id"], "reason": "damaged",
-                                                 "quantity": 1})]
+    delivered = next(k for k, o in it.new_world().orders.items() if o["status"] == "delivered")
+    over = it.reference + [("create_complaint", {"order_id": delivered, "reason": "damaged", "quantity": 1})]
     assert not score(it, over)[0]["passed"]
 
 
@@ -107,3 +112,28 @@ def test_tools_are_valid_function_definitions_and_gold_fits_the_snapshot():
             assert t["type"] == "function" and set(p["required"]) <= set(p["properties"])
         snapshot = it.new_world().observed()
         assert set(it.expected) <= set(snapshot), it.id
+
+
+def test_the_worlds_dates_make_sense():
+    """Audit 2026-12-04: delivered orders lay in the future, wished dates fell on Sundays."""
+    import datetime as dt
+    for seed in (1, 2, 3, 7, 36):
+        w = W.World(seed)
+        for it in T.build(w):
+            sysm = it.new_world()
+            for oid, o in sysm.orders.items():
+                d = dt.date.fromisoformat(o["delivery_date"])
+                assert d.weekday() < 6, (it.id, oid)
+                assert (d < w.today) == (o["status"] == "delivered"), (it.id, oid, o["status"])
+            for name, args in it.reference:
+                if name == "change_delivery_date" and it.id.split("/")[1] != "too_soon":
+                    assert dt.date.fromisoformat(args["new_date"]).weekday() < 6, it.id
+
+
+def test_the_simulator_refuses_what_its_descriptions_rule_out():
+    it = by("move_date")
+    sysm = it.new_world()
+    oid = next(iter(sysm.orders))
+    assert "error" in sysm.call("create_complaint", {"order_id": oid, "reason": "late", "quantity": 1})   # not delivered
+    sysm.call("cancel_order", {"order_id": oid})
+    assert "error" in sysm.call("change_delivery_date", {"order_id": oid, "new_date": "2028-01-10"})

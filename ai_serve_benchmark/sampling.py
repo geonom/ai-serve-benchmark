@@ -16,7 +16,8 @@ NONE_FOUND = "server default (the model file's own settings, where it carries th
 
 @dataclass(frozen=True)
 class Entry:
-    family: str                      # regex on the model's file name (lower case, without the path)
+    family: str                      # regex searched in the model's name (lower case, without the path);
+                                     # "Qwen_Qwen3-8B" (a prefix) and "qwen3:8b" (Ollama) are the same family
     thinking: Optional[bool]         # None: both modes
     tasks: Tuple[str, ...]           # "general", "coding", "reasoning"
     params: Dict[str, float]
@@ -34,19 +35,19 @@ _QWEN3 = "https://huggingface.co/Qwen/Qwen3-0.6B#best-practices"
 _QWEN35 = "https://huggingface.co/Qwen/Qwen3.5-4B"
 TABLE = (
     # Qwen3 (the card of every size carries the same two sets)
-    Entry(r"qwen3-", False, ("general", "coding", "reasoning"),
+    Entry(r"(?:^|[_/])qwen3[-:]", False, ("general", "coding", "reasoning"),
           {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}, _QWEN3, "2026-12-04"),
-    Entry(r"qwen3-", True, ("general", "coding", "reasoning"),
+    Entry(r"(?:^|[_/])qwen3[-:]", True, ("general", "coding", "reasoning"),
           {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0}, _QWEN3, "2026-12-04"),
     # Qwen3.5: by mode and task. Without thinking the card names "general" and "reasoning" sets but gives two
     # different "reasoning" sets in two places; only "general" is used, also for coding.
-    Entry(r"qwen3\.5-", False, ("general", "coding", "reasoning"),
+    Entry(r"(?:^|[_/])qwen3\.5[-:]", False, ("general", "coding", "reasoning"),
           {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, _QWEN35,
           "2026-12-04"),
-    Entry(r"qwen3\.5-", True, ("general", "reasoning"),
+    Entry(r"(?:^|[_/])qwen3\.5[-:]", True, ("general", "reasoning"),
           {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, _QWEN35,
           "2026-12-04"),
-    Entry(r"qwen3\.5-", True, ("coding",),
+    Entry(r"(?:^|[_/])qwen3\.5[-:]", True, ("coding",),
           {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0}, _QWEN35,
           "2026-12-04"),
 )
@@ -55,6 +56,6 @@ TABLE = (
 def recommended(model: str, thinking: bool, task: str) -> Recommendation:
     name = re.split(r"[\\/]", model)[-1].lower()
     for e in TABLE:
-        if re.match(e.family, name) and e.thinking in (None, thinking) and task in e.tasks:
+        if re.search(e.family, name) and e.thinking in (None, thinking) and task in e.tasks:
             return Recommendation(dict(e.params), f"{e.source} (read {e.read_on})")
     return Recommendation({}, NONE_FOUND)

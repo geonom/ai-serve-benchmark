@@ -18,6 +18,8 @@ def _report(result) -> str:
     lines = [head]
     if result.get("error"):
         lines.append(f"  error: {result['error']}")
+    if result.get("incomplete"):
+        lines.append("  incomplete: some runs got no answer from the server and are left out of the scores")
     for task, s in (result.get("sampling") or {}).items():
         params = ", ".join(f"{k} {v}" for k, v in s["params"].items()) or "none sent"
         lines.append(f"  sampling ({task}): {params} -- {s['source']}")

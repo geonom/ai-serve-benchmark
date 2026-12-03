@@ -40,11 +40,11 @@ def system(w: World) -> str:
         "- it: Webshop, Zugangsdaten, technische Störungen\n"
         "- marketing: Presse, Kooperationen, Fotos, Fragen von Privatpersonen ohne Gesundheitsbezug\n\n"
         "Regeln:\n"
-        "1. Geht es in der Mail (auch nur in einem Teil) um Allergene oder Unverträglichkeiten, ist immer "
+        "1. Geht es in der Mail (auch nur in einem Teil) um Allergene oder Unverträglichkeiten (auch Zöliakie), ist immer "
         "qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.\n"
         "2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.\n"
         "3. absender: konditorei, privatperson, lieferant, behoerde oder presse.\n"
-        "4. bestellnummer: die im Text genannte Bestellnummer (Format KW-12345), sonst null. Rechnungsnummern "
+        "4. bestellnummer: die im Text genannte Bestellnummer (Format KW-12345), auch wenn sie nur nebenbei erwähnt wird, sonst null. Rechnungsnummern "
         "(RE-…) und Kundennummern (K-…) sind keine Bestellnummern.\n\n"
         "Antworte nur mit dem JSON-Objekt.")
 
@@ -60,10 +60,10 @@ def build(w: World) -> List[Item]:
 
     c = w.customer("triage_order")
     r = w.rng("triage_order")
-    flavour, n, d = FLAVOURS[r.choice(list(FLAVOURS))], r.choice((6, 8, 12)), w.today + days(r.randrange(8, 15))
+    flavour, n, d = FLAVOURS[r.choice(list(FLAVOURS))], r.choice((6, 8, 12)), w.day(r.randrange(8, 15))
     add("new_order", "Eine neue Bestellung",
         f"Betreff: Bestellung für {w.date_weekday(d)}\n\nGuten Tag,\n\nwir möchten gern {n} Stück {flavour}, 26 cm, "
-        f"bestellen, Lieferung am {w.date_weekday(d)}. Bitte um kurze Bestätigung.\n\nViele Grüße\n{c.contact}\n"
+        f"bestellen, Lieferung am {w.date_weekday(d)} Bitte um kurze Bestätigung.\n\nViele Grüße\n{c.contact}\n"
         f"{c.name}, {c.city}",
         "vertrieb", "konditorei", False, None)
 
@@ -115,7 +115,7 @@ def build(w: World) -> List[Item]:
         "it", "konditorei", False, order)
 
     c, order = w.customer("triage_mixed"), w.order_number("triage_mixed")
-    new = w.today + days(w.rng("triage_mixed").randrange(6, 12))
+    new = w.day(w.rng("triage_mixed").randrange(6, 12))
     add("mixed_priority", "Zwei Anliegen: Termin verschieben und eine Allergiefrage",
         f"Betreff: Bestellung {order} verschieben\n\nGuten Tag,\n\nkönnen Sie die Lieferung unserer Bestellung "
         f"{order} auf {w.date_weekday(new)} verschieben? Und noch etwas: Eine Kundin mit Sojaallergie hat für "

@@ -26,8 +26,9 @@ from ai_serve_benchmark.world import World
 RUNS, QUICK_RUNS = 12, 5
 TIMEOUT_S = 600
 RETRIES, RETRY_WAIT_S = 4, 25   # ai-serve's 507 (no GPU room right now: a model used < 20 s ago stays): wait, ask again
-MAX_TOKENS = {False: 1024, True: 8192}     # thinking needs room before the answer
+MAX_TOKENS = {False: 1024, True: 4096}     # thinking needs room before the answer; four slots share the context
 GIVE_UP_AFTER = 3               # server errors in a row at the very start: the model can't be served, stop
+GIVE_UP_AFTER_LATER = 8         # ... and later in the run: the server has gone away
 
 # (url, json body or None for GET, headers, timeout) -> (status, parsed JSON)
 Transport = Callable[[str, Optional[Dict[str, Any]], Dict[str, str], float], Tuple[int, Dict[str, Any]]]
@@ -83,18 +84,21 @@ def summarise(items: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     attempts = [a for it in items.values() for a in it["attempts"]]
     stability = {"always": 0, "mixed": 0, "never": 0}
     for it in items.values():
-        it["passed"] = sum(a["passed"] for a in it["attempts"])
-        it["runs"] = len(it["attempts"])
-        it["stability"] = ("always" if it["runs"] and it["passed"] == it["runs"] else
+        valid = [a for a in it["attempts"] if "error" not in a]     # a server error says nothing about the model
+        it["passed"] = sum(a["passed"] for a in valid)
+        it["runs"] = len(valid)
+        it["stability"] = ("no data" if not valid else "always" if it["passed"] == it["runs"] else
                            "never" if it["passed"] == 0 else "mixed")
-        stability[it["stability"]] += 1
+        if valid:
+            stability[it["stability"]] += 1
     # speed comes from the runs that went out alone (seed 1 of each item), never from the side-by-side ones
     warm = [a for a in attempts if a.get("timed") and not a.get("cold") and "error" not in a]
     return {
         "score": round(sum(it["passed"] / it["runs"] for it in items.values() if it["runs"]), 2),
-        "max": len(items), "stability": stability,
-        "speed": {"requests": len(attempts), "timed_requests": sum(bool(a.get("timed")) for a in attempts),
-                  "seconds_per_request": _mean([a["seconds"] for a in warm], 2),
+        "max": sum(1 for it in items.values() if it["runs"]), "stability": stability,
+        "speed": {"requests": sum(a.get("requests", 1) for a in attempts), "timed_requests": sum(bool(a.get("timed")) for a in attempts),
+                  "seconds_per_request": (round(sum(a["seconds"] for a in warm)
+                                                / sum(a.get("requests", 1) for a in warm), 2) if warm else None),
                   # works with every server: answer tokens over the whole request time (reading included)
                   "tokens_per_s_overall": (round(sum(a.get("tokens") or 0 for a in warm)
                                                  / sum(a["seconds"] for a in warm), 1)
@@ -131,6 +135,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         "same_host": _same_host(base), "instance": None, "dimensions": {}, "skipped": {}}
     world = World(world_seed)
     asked = failed_in_a_row = 0
+    loaded: List[bool] = []          # set by the first answered request: until then requests count as loading
 
     def post(body: Dict[str, Any]) -> Dict[str, Any]:
         """One chat request: {"message" or "error", seconds, tokens, finish_reason, retried_507, cold, ...}."""
@@ -143,18 +148,25 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
             retried += 1
             t0 = time.monotonic()
             status, answer = transport(url, body, headers, TIMEOUT_S)
-        out: Dict[str, Any] = {"seconds": time.monotonic() - t0, "cold": asked == 0, "retried_507": retried}
+        out: Dict[str, Any] = {"seconds": time.monotonic() - t0, "cold": not loaded, "retried_507": retried}
         asked += 1
-        if out["cold"]:
+        if out["cold"] and status == 200:
+            loaded.append(True)
             result["first_request_seconds"] = round(out["seconds"], 3)      # loading included
-            if version and status == 200:     # loaded now: how ai-serve placed it (GPUs, context, slots, MTP)
+            if version:     # loaded now: how ai-serve placed it (GPUs, context, slots, MTP)
                 page = _get(base, "/api/status", headers, transport)
                 if page:
                     result["instance"] = device.instance(page, model, _get(base, "/v1/llm/models", headers,
                                                                             transport))
         choice = ((answer.get("choices") or [{}])[0] or {}) if status == 200 else {}
         if not choice.get("message"):
-            out["error"] = _error_text(answer, status)
+            text = _error_text(answer, status)
+            if status == 422 and "JSON validation failed" in text:
+                # ai-serve checked the structured answer itself and it never validated: the model's failure
+                out.update(message={"role": "assistant", "content": None}, tokens=0, gen_tps=None, prompt_tps=None,
+                           finish_reason="length" if "cut off" in text else "stop", gateway_note=text[:300])
+                return out
+            out["error"] = text
             return out
         usage, timings = answer.get("usage") or {}, answer.get("timings") or {}
         out.update(message=choice["message"], finish_reason=choice.get("finish_reason"),
@@ -209,6 +221,14 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         return attempt
 
     box: List[Any] = []       # the browser sandbox, opened when the first code item needs it
+
+    def _stop(why: str) -> Dict[str, Any]:
+        result["error"] = f"the server stopped answering: {why}" if loaded else f"the server never answered: {why}"
+        result["incomplete"] = True
+        if box:
+            box[0].__exit__(None, None, None)
+        return _save(result, out_dir, started)
+
     for dim in ALL:
         if only and dim.ID not in only:
             continue
@@ -232,15 +252,19 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                     result["skipped"][dim.ID] = f"the model takes no pictures: {attempt['error'][:200]}"
                     break
                 failed_in_a_row = failed_in_a_row + 1 if "error" in attempt else 0
-                if failed_in_a_row == asked == GIVE_UP_AFTER:
-                    result["error"] = f"the server never answered: {attempt['error']}"
-                    return _save(result, out_dir, started)
+                if failed_in_a_row >= (GIVE_UP_AFTER if not loaded else GIVE_UP_AFTER_LATER):
+                    return _stop(attempt["error"])
             if dim.ID in result["skipped"]:
                 break
             rest = range(alone + 1, runs + 1)
             if rest:                                   # side by side: these only add to the statistics
                 with ThreadPoolExecutor(max_workers=parallel) as pool:
-                    entry["attempts"] += list(pool.map(lambda sd: ask(it, sd, rec.params, timed=False), rest))
+                    batch = list(pool.map(lambda sd: ask(it, sd, rec.params, timed=False), rest))
+                entry["attempts"] += batch
+                for a in batch:
+                    failed_in_a_row = failed_in_a_row + 1 if "error" in a else 0
+                if failed_in_a_row >= GIVE_UP_AFTER_LATER:
+                    return _stop(batch[-1]["error"])
             if it.tests:                               # run the answers' code in the sandbox, one after another
                 if not box:
                     box.append(sandbox.Sandbox().__enter__())
@@ -253,6 +277,8 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         summary = summarise(items)
         summary["speed"]["seconds"] = round(time.monotonic() - dim_t0, 1)       # wall time of the dimension
         result["dimensions"][dim.ID] = {"title": dim.TITLE, **summary, "items": items}
+        if summary["reliability"]["errors"]:
+            result["incomplete"] = True       # some runs got no answer from the server: left out of the scores
     if box:
         box[0].__exit__(None, None, None)
     return _save(result, out_dir, started)
@@ -276,8 +302,8 @@ def recheck(saved: Dict[str, Any]) -> Dict[str, Any]:
     box: List[Any] = []
 
     def again(it: I.Item, a: Dict[str, Any], did: str) -> Dict[str, Any]:
-        if it.tools:
-            return I.check_observed(it, a.get("observed") or {})
+        if it.tools:        # replayed on today's simulator, so a fix there reaches old results
+            return I.check_observed(it, episode.replay(it, a.get("calls") or []))
         if it.tests:
             if not box:
                 box.append(sandbox.Sandbox().__enter__())

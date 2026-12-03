@@ -232,3 +232,75 @@ def test_code_answers_are_run_in_the_sandbox_and_scored_by_their_tests(tmp_path)
     assert code["reliability"]["code_errors"] == 1
     again = runner.recheck(json.loads(open(r["file"]).read()))
     assert again["dimensions"]["code"]["score"] == code["score"]
+
+
+# --- found by the independent audit (2026-12-04) ---------------------------------------------------------------
+
+def test_server_errors_are_not_wrong_answers(tmp_path):
+    """A timeout or a 500 says nothing about the model: such runs are left out of the item's score, the result is
+    marked incomplete, and many errors in a row end the run wherever they happen."""
+    srv, n = FakeServer(), [0]
+
+    def flaky(url, body, headers, timeout):
+        if body is not None:
+            n[0] += 1
+            if n[0] % 7 == 0:
+                return 500, {"error": {"message": "upstream reset"}}
+        return srv(url, body, headers, timeout)
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=flaky, only=["triage"], parallel=1)
+    tri = r["dimensions"]["triage"]
+    assert tri["score"] == tri["max"] and tri["reliability"]["errors"] > 0 and r["incomplete"] is True
+    some = next(it for it in tri["items"].values() if any("error" in a for a in it["attempts"]))
+    assert some["runs"] < 5 and some["passed"] == some["runs"]
+
+    calls = [0]
+
+    def dies(url, body, headers, timeout):
+        if body is not None:
+            calls[0] += 1
+            if calls[0] > 20:
+                return 0, {"error": {"message": "connection refused"}}
+        return srv(url, body, headers, timeout)
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=dies, only=["triage"], parallel=1)
+    assert "connection refused" in r["error"] and calls[0] <= 20 + runner.GIVE_UP_AFTER_LATER
+
+
+def test_a_cut_off_answer_reported_by_the_gateway_is_the_models_failure(tmp_path):
+    """ai-serve validates structured answers itself and answers 422 when the reply was cut off by max_tokens: that
+    is a failed run of the model (cut off), not a server error."""
+    srv = FakeServer()
+
+    def cut(url, body, headers, timeout):
+        if body is not None and body["seed"] == 2:
+            return 422, {"error": {"message": "JSON validation failed after 1 attempt in 2.9 s: Unterminated string. "
+                                              "the reply was cut off by max_tokens (finish_reason 'length')"}}
+        return srv(url, body, headers, timeout)
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=cut, only=["triage"])
+    tri = r["dimensions"]["triage"]
+    assert tri["reliability"]["cut_off"] == len(tri["items"]) and tri["reliability"]["errors"] == 0
+    assert all(it["passed"] == 4 and it["runs"] == 5 for it in tri["items"].values()) and not r.get("incomplete")
+
+
+def test_loading_time_is_the_first_answered_request(tmp_path):
+    srv, first = FakeServer(), [True]
+
+    def first_fails(url, body, headers, timeout):
+        if body is not None and first[0]:
+            first[0] = False
+            return 500, {"error": {"message": "warming up"}}
+        return srv(url, body, headers, timeout)
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=first_fails, only=["triage"])
+    attempts = r["dimensions"]["triage"]["items"]["triage/new_order"]["attempts"]
+    assert "error" in attempts[0] and attempts[0]["cold"] is True and attempts[1]["cold"] is True
+    assert attempts[2]["cold"] is False
+
+
+def test_episodes_count_their_real_requests_and_are_rescored_from_their_calls(tmp_path):
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=FakeServer(), only=["tools"])
+    tools = r["dimensions"]["tools"]
+    assert tools["speed"]["requests"] > 5 * len(tools["items"])        # every episode is at least two requests
+    saved = json.loads(open(r["file"]).read())
+    for it in saved["dimensions"]["tools"]["items"].values():
+        for a in it["attempts"]:
+            a["observed"] = {}                                         # as if the simulator had changed since
+    assert runner.recheck(saved)["dimensions"]["tools"]["score"] == tools["max"]

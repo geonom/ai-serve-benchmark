@@ -39,3 +39,12 @@ def test_a_model_without_an_entry_gets_nothing_and_says_so():
 def test_no_entry_ever_uses_greedy_decoding():
     for e in S.TABLE:
         assert e.params.get("temperature", 1) > 0 and e.source.startswith("https://")
+
+
+def test_names_with_a_prefix_or_an_ollama_tag_are_recognised():
+    """Audit 2026-12-04: bartowski's and Ollama's names start differently and silently got no parameters."""
+    for name in ("Qwen_Qwen3-8B-Q4_K_M.gguf", "qwen3:8b", "unsloth_Qwen3.5-4B.gguf", "qwen3.5:4b"):
+        assert S.recommended(name, False, "general").params.get("top_k") == 20, name
+    assert "presence_penalty" in S.recommended("qwen3.5:4b", False, "general").params
+    assert "presence_penalty" not in S.recommended("qwen3:8b", False, "general").params
+    assert S.recommended("myqwen3-clone.gguf", False, "general").params == {}

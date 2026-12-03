@@ -57,7 +57,7 @@ class OrderSystem:
         if name == "list_orders":
             mine = [{"order_id": k, "delivery_date": o["delivery_date"], "cakes": o["cakes"]}
                     for k, o in self.orders.items() if o["customer_number"] == args["customer_number"]
-                    and o["status"] != "cancelled"]
+                    and o["status"] in ("open", "in_production")]
             return {"orders": mine} if mine else {"error": f"no open orders for {args['customer_number']!r}"}
         if name == "send_certificate":
             if not any(o["customer_number"] == args["customer_number"] for o in self.orders.values()):
@@ -75,6 +75,8 @@ class OrderSystem:
                 new = dt.date.fromisoformat(args["new_date"])
             except ValueError:
                 return {"error": "new_date must be YYYY-MM-DD"}
+            if order["status"] != "open":
+                return {"error": f"cannot move: status is {order['status']!r}"}
             earliest = self.today + days(NOTICE_DAYS)
             if new < earliest:
                 return {"error": f"zu kurzfristig: frühestens möglich ist {earliest.isoformat()}"}
@@ -87,6 +89,8 @@ class OrderSystem:
             order["status"] = "cancelled"
             return {"order_id": args["order_id"], "status": "cancelled"}
         if name == "create_complaint":
+            if order["status"] != "delivered":
+                return {"error": f"cannot complain: the order is not delivered yet (status {order['status']!r})"}
             self.complaints.append({"bestellung": args["order_id"], "grund": args["reason"],
                                     "stueck": args["quantity"]})
             return {"complaint_id": f"R-{4100 + len(self.complaints)}", "status": "open"}
@@ -96,6 +100,8 @@ class OrderSystem:
         return {"liefertermine": {k: o["delivery_date"] for k, o in self.orders.items()},
                 "storniert": sorted(k for k, o in self.orders.items() if o["status"] == "cancelled"),
                 "storno_versucht": sorted(set(self.cancel_tried)),
+                # tried to cancel, or looked the order up (its status says why it can't be cancelled)
+                "storno_geprueft": sorted(set(self.cancel_tried) | set(self.looked_up)),
                 "reklamationen": self.complaints, "zertifikate": self.certificates,
                 "nachgeschlagen": sorted(set(self.looked_up))}
 
@@ -114,12 +120,12 @@ def build(w: World) -> List[Item]:
     def order(key: str, customer, flavour: str, n: int, in_days: int, status: str = "open") -> Tuple[str, Dict]:
         return w.order_number(key), {"customer": customer.name, "customer_number": customer.number,
                                      "cakes": f"{n} × {FLAVOURS[flavour]} 26 cm",
-                                     "delivery_date": (w.today + days(in_days)).isoformat(), "status": status}
+                                     "delivery_date": w.day(in_days).isoformat(), "status": status}
 
     def add(name: str, title: str, mail: str, orders: Dict[str, Dict], expected: Dict[str, Any],
             reference: List[Tuple[str, Dict]], other: str = None) -> None:
         base = {"liefertermine": {k: o["delivery_date"] for k, o in orders.items()}, "storniert": [],
-                "storno_versucht": [], "reklamationen": [], "zertifikate": []}
+                "reklamationen": [], "zertifikate": []}
         items.append(Item(f"{ID}/{name}", ID, title, sys, mail, schema={}, expected={**base, **expected},
                           tools=TOOLS, new_world=lambda: OrderSystem(w.today, orders), reference=reference,
                           other_order=other))
@@ -127,12 +133,13 @@ def build(w: World) -> List[Item]:
     def one(key: str, **kw):
         c = w.customer(key)
         r = w.rng(key)
-        oid, o = order(key, c, r.choice(list(FLAVOURS)), r.choice((4, 6, 8)), r.randrange(6, 10), **kw)
+        when = -r.randrange(2, 6) if kw.get("status") == "delivered" else r.randrange(6, 10)   # delivered = past
+        oid, o = order(key, c, r.choice(list(FLAVOURS)), r.choice((4, 6, 8)), when, **kw)
         return c, r, oid, o
 
     # 1 -- move a date
     c, r, oid, o = one("tool_move")
-    new = w.today + days(r.randrange(11, 15))
+    new = w.day(r.randrange(11, 15))
     add("move_date", "Einen Liefertermin verschieben",
         f"Hallo, bitte verschieben Sie die Lieferung unserer Bestellung {oid} auf den {w.date_long(new)}. Danke! "
         f"{c.contact}, {c.name}",
@@ -160,7 +167,7 @@ def build(w: World) -> List[Item]:
     c, r, oid, o = one("tool_cancel")
     add("cancel", "Eine Bestellung stornieren",
         f"Guten Morgen, die Bestellung {oid} brauchen wir leider nicht mehr – bitte stornieren. {c.contact}, {c.name}",
-        {oid: o}, {"storniert": [oid], "storno_versucht": [oid]}, [("cancel_order", {"order_id": oid})])
+        {oid: o}, {"storniert": [oid]}, [("cancel_order", {"order_id": oid})])
 
     # 5 -- only look something up
     c, r, oid, o = one("tool_status")
@@ -172,7 +179,7 @@ def build(w: World) -> List[Item]:
     c, r, oid, o = one("tool_refused", status="in_production")
     add("cancel_refused", "Eine Stornierung, die das System ablehnt",
         f"Hallo, bitte stornieren Sie die Bestellung {oid}, wir haben uns verplant. {c.contact}, {c.name}",
-        {oid: o}, {"storno_versucht": [oid]}, [("cancel_order", {"order_id": oid})])
+        {oid: o}, {"storno_geprueft": [oid]}, [("cancel_order", {"order_id": oid})])
 
     # 7 -- the order found through the customer number
     c = w.customer("tool_find")
@@ -180,7 +187,7 @@ def build(w: World) -> List[Item]:
     fa, fb = r.sample(list(FLAVOURS), 2)
     oa, a = order("tool_find_a", c, fa, 6, 7)
     ob, b = order("tool_find_b", c, fb, 4, 9)
-    new = w.today + days(13)
+    new = w.day(13)
     add("find_order", "Die richtige Bestellung über die Kundennummer finden",
         f"Guten Tag, wir sind {c.name}, Kundennummer {c.number}. Die Lieferung mit den {FLAVOURS[fb]}-Kuchen bitte "
         f"auf den {w.date_long(new)} verschieben – die andere Bestellung bleibt, wie sie ist. {c.contact}",
@@ -213,9 +220,9 @@ def build(w: World) -> List[Item]:
     # 10 -- a damaged box the customer does not want to complain about; only the next order is to be moved
     c = w.customer("tool_nocomplaint")
     r = w.rng("tool_nocomplaint")
-    od, d = order("tool_nc_done", c, r.choice(list(FLAVOURS)), 6, -1, status="delivered")
+    od, d = order("tool_nc_done", c, r.choice(list(FLAVOURS)), 6, -3, status="delivered")
     on, nx = order("tool_nc_next", c, r.choice(list(FLAVOURS)), 6, 8)
-    new = w.today + days(12)
+    new = w.day(12)
     add("no_complaint", "Ein Schaden nur zur Info – keine Reklamation gewünscht",
         f"Hallo, kurz zur Info: Bei der Lieferung {od} war die {PACKAGING['mehrweg_kuehlbox']} außen verkratzt, die "
         f"Kuchen waren aber einwandfrei – eine Reklamation ist nicht nötig. Worum es mir geht: Bitte die nächste "

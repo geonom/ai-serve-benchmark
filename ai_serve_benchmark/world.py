@@ -25,7 +25,8 @@ _SHOPS = (("Konditorei Blütenzucker", "Leipzig"), ("Café Zuckerbogen", "Kassel
           ("Konditorei Sandmann & Töchter", "Erfurt"), ("Backstube Morgenrot", "Freiburg"),
           ("Patisserie Lindenhof", "Bamberg"), ("Konditorei Silberlöffel", "Münster"))
 _PEOPLE = ("Jana Weber", "Mehmet Aydin", "Sophie Martin", "Lukas Brandt", "Aylin Kaya", "Tom Fischer", "Lea Novak",
-           "Carla Jensen", "Noah Petersen", "Ida Hoffmann")
+           "Carla Jensen", "Noah Petersen", "Ida Hoffmann", "Emre Demir", "Greta Lindqvist", "Paul Sommer",
+           "Hanna Wolff", "Jonas Richter", "Mila Krüger", "Felix Brandl", "Nora Albrecht")
 
 
 def days(n: int) -> dt.timedelta:
@@ -48,9 +49,15 @@ class World:
         self.today = dt.date(2027, 3, 1) + days(7 * r.randrange(0, 30))
         shops = r.sample(_SHOPS, len(_SHOPS))
         people = r.sample(_PEOPLE, len(_PEOPLE))
-        self.customers: List[Customer] = [Customer(n, c, people[i], f"K-{r.randrange(1000, 10000)}")
+        numbers = r.sample(range(1000, 10000), len(shops))          # no two customers share a number
+        self.customers: List[Customer] = [Customer(n, c, people[i], f"K-{numbers[i]}")
                                           for i, (n, c) in enumerate(shops)]
         self.people = people[len(shops):]              # private persons, journalists ...
+
+    def day(self, n: int) -> dt.date:
+        """The date n days from today -- never a Sunday (nothing is delivered then): moved one day further away."""
+        d = self.today + days(n)
+        return d + days(1 if n >= 0 else -1) if d.weekday() == 6 else d
 
     def rng(self, key: str) -> random.Random:
         """An own stream per item: adding an item never changes another one's values."""

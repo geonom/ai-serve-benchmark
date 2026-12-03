@@ -26,6 +26,18 @@ def parse_args(raw: Any) -> Optional[Dict[str, Any]]:
     return val if isinstance(val, dict) else None
 
 
+def replay(item: I.Item, calls: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """The system's state after stored calls, on today's simulator (to score a saved episode again)."""
+    world = item.new_world()
+    tools = {t["function"]["name"]: t for t in item.tools}
+    for c in calls:
+        name, args = c.get("name"), c.get("args")
+        if name in tools and isinstance(args, dict) and not I.schema_error(tools[name]["function"]["parameters"],
+                                                                         args):
+            world.call(name, args)
+    return world.observed()
+
+
 def play(item: I.Item, chat: Chat) -> Dict[str, Any]:
     world = item.new_world()
     tools = {t["function"]["name"]: t for t in item.tools}

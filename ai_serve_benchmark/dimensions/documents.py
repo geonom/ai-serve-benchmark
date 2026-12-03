@@ -23,7 +23,7 @@ _ALLERGEN_WORDS = {"cashew": "Cashewkerne", "haselnuss": "Haselnüsse", "mandel"
 def system(w: World) -> str:
     return (f"Du arbeitest in der Qualitätssicherung von {COMPANY}, einer Manufaktur für vegane Käsekuchen. "
             f"{w.today_line()}\n\nBeantworte die Frage ausschließlich aus dem Dokument. Steht die Antwort nicht im "
-            "Dokument, ist der Wert null – rate nie. Antworte nur mit dem JSON-Objekt.")
+            "Dokument, ist der Wert null – rate nie. Daten als YYYY-MM-DD. Antworte nur mit dem JSON-Objekt.")
 
 
 def _obj(**props: Dict[str, Any]) -> Dict[str, Any]:
@@ -95,7 +95,7 @@ def build(w: World) -> List[Item]:
              f"Lieferung zurückgenommen.")
     add("delivery_fee", "Eine Regel mit Schwellen anwenden", terms,
         f"Eine Konditorei bestellt für {value} € netto. Wie hoch sind die Lieferkosten in Euro, und wie hoch wären "
-        f"sie bei einer Bestellung über {free_from + 40} € netto?",
+        f"sie bei einer Bestellung über {free_from + 40} € netto (0, wenn keine anfallen)?",
         _obj(lieferkosten_eur=dict(type=["number", "null"]), lieferkosten_grosse_bestellung_eur=dict(type=["number", "null"])),
         {"lieferkosten_eur": fee / 100, "lieferkosten_grosse_bestellung_eur": 0})
 
@@ -109,8 +109,8 @@ def build(w: World) -> List[Item]:
             f"Kontrolle am: {w.date_long(issued)}\nErgebnis: ohne Beanstandung\n"
             f"Gültig bis: {w.date_long(valid)}\n\nDie Bescheinigung ist auf Verlangen vorzulegen.")
     add("certificate_valid", "Ein Datum vergleichen, ein Wert fehlt", cert,
-        f"Eine Konditorei möchte die Bescheinigung am {w.date_long(planned)} vorlegen. Ist sie an diesem Tag noch "
-        f"gültig? Und wie heißt die Kontrolleurin oder der Kontrolleur?",
+        f"Bis wann ist die Bescheinigung gültig? Eine Konditorei möchte sie am {w.date_long(planned)} vorlegen – "
+        f"ist sie an diesem Tag noch gültig? Und wie heißt die Kontrolleurin oder der Kontrolleur?",
         _obj(gueltig_bis=dict(type=["string", "null"], description="YYYY-MM-DD"),
              am_tag_gueltig=dict(type=["boolean", "null"]), kontrolleur=dict(type=["string", "null"])),
         {"gueltig_bis": valid.isoformat(), "am_tag_gueltig": planned <= valid, "kontrolleur": None})

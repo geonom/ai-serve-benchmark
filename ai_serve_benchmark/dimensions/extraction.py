@@ -55,7 +55,7 @@ def order_system(w: World) -> str:
         f"- positionen: je Kuchensorte eine Zeile; sorte ist eine von {', '.join(FLAVOURS)}; durchmesser_cm ist "
         f"{', '.join(map(str, DIAMETERS))}; verpackung ist einzelkarton, transportkiste_6 oder mehrweg_kuehlbox – "
         "null, wenn keine genannt ist\n"
-        "- aufschrift: der gewünschte Text auf dem Kuchen, wörtlich, sonst null\n"
+        "- aufschrift: der gewünschte Text auf dem Kuchen, wörtlich und ohne Anführungszeichen, sonst null\n"
         "Es gilt der letzte Stand der Nachricht: Korrekturen ersetzen frühere Angaben.\n\n"
         "Antworte nur mit dem JSON-Objekt.")
 
@@ -64,7 +64,7 @@ def invoice_system(w: World) -> str:
     return (
         f"Du erfasst Eingangsrechnungen für die Buchhaltung von {COMPANY}. {w.today_line()}\n\n"
         "Fülle das Formular als JSON: rechnungsnummer; netto_eur, steuer_eur und brutto_eur als Zahlen (die "
-        "Summen der ganzen Rechnung); faellig_am als YYYY-MM-DD; iban ohne Leerzeichen.\n\n"
+        "Summen der ganzen Rechnung); faellig_am als YYYY-MM-DD; iban.\n\n"
         "Antworte nur mit dem JSON-Objekt.")
 
 
@@ -95,7 +95,7 @@ def build(w: World) -> List[Item]:
 
     # 1 -- one line, a full date
     r, c = w.rng("ex_simple"), w.customer("ex_simple")
-    f, cm, n, d = r.choice(list(FLAVOURS)), r.choice(DIAMETERS), r.choice((4, 6, 8)), w.today + days(r.randrange(7, 14))
+    f, cm, n, d = r.choice(list(FLAVOURS)), r.choice(DIAMETERS), r.choice((4, 6, 8)), w.day(r.randrange(7, 14))
     order("order_simple", "Eine Bestellung mit einer Position",
           f"Guten Tag,\n\nbitte liefern Sie uns am {w.date_long(d)} {n} Stück {FLAVOURS[f]} mit {cm} cm "
           f"Durchmesser, {PACK_PHRASE['einzelkarton']}.\n\nUnsere Kundennummer: {c.number}\n\nViele Grüße\n"
@@ -104,7 +104,7 @@ def build(w: World) -> List[Item]:
 
     # 2 -- two lines, different packaging, a date without the year
     r, c = w.rng("ex_two"), w.customer("ex_two")
-    (f1, f2), d = two_flavours(r), w.today + days(r.randrange(8, 13))
+    (f1, f2), d = two_flavours(r), w.day(r.randrange(8, 13))
     n1, n2 = r.choice((6, 12)), r.choice((2, 3, 4))
     order("order_two_lines", "Zwei Positionen, Datum ohne Jahr",
           f"Hallo,\n\nfür {w.date_weekday(d)} brauchen wir:\n- {n1} × {FLAVOURS[f1]}, 26 cm, "
@@ -114,7 +114,7 @@ def build(w: World) -> List[Item]:
 
     # 3 -- a correction in the PS
     r, c = w.rng("ex_ps"), w.customer("ex_ps")
-    (f1, f2), d = two_flavours(r), w.today + days(r.randrange(7, 12))
+    (f1, f2), d = two_flavours(r), w.day(r.randrange(7, 12))
     n1, n2 = r.choice((5, 6, 8)), r.choice((2, 4))
     order("order_ps", "Eine Korrektur im PS",
           f"Guten Morgen,\n\nwir bestellen für den {w.date_long(d)}: {n1} Stück {FLAVOURS[f1]} in 20 cm und {n2} "
@@ -133,7 +133,7 @@ def build(w: World) -> List[Item]:
 
     # 5 -- a reply above the quoted older mail
     r, c = w.rng("ex_thread"), w.customer("ex_thread")
-    f2, d = r.choice([x for x in FLAVOURS if x != "blaubeere"]), w.today + days(r.randrange(7, 13))
+    f2, d = r.choice([x for x in FLAVOURS if x != "blaubeere"]), w.day(r.randrange(7, 13))
     old, n2 = r.choice((6, 8)), r.choice((3, 4))
     yesterday = w.today - days(3)       # the Friday before
     order("order_thread", "Eine Antwort über der zitierten älteren Mail",
@@ -162,7 +162,7 @@ def build(w: World) -> List[Item]:
     r = w.rng("ex_inv")
     kg, price = r.choice((150, 200, 250, 300)), r.choice((684, 712, 739))        # cents per kg
     net = kg * price
-    tax = round(net * 7 / 100)
+    tax = (net * 7 + 50) // 100           # commercial rounding (round() rounds half to even)
     inv_date, due, iban, number = w.today - days(r.randrange(3, 8)), w.today + days(r.randrange(10, 25)), _iban(r), \
         f"{w.today.year}-{r.randrange(1000, 10000)}"
     items.append(Item(
@@ -183,7 +183,7 @@ def build(w: World) -> List[Item]:
     oil_kg, oil_price = r.choice((80, 120)), r.choice((512, 548))
     goods7 = oil_kg * oil_price
     goods19 = boxes * box_price + freight
-    tax7, tax19 = round(goods7 * 7 / 100), round(goods19 * 19 / 100)
+    tax7, tax19 = (goods7 * 7 + 50) // 100, (goods19 * 19 + 50) // 100
     net, tax = goods7 + goods19, tax7 + tax19
     inv_date, iban, number = w.today - days(r.randrange(3, 8)), _iban(r), f"VR-{r.randrange(100000, 1000000)}"
     items.append(Item(
@@ -204,7 +204,7 @@ def build(w: World) -> List[Item]:
     # 9 -- "like last week, but ...": one line dropped, one doubled
     r, c = w.rng("ex_changes"), w.customer("ex_changes")
     fa, fb, fc = r.sample(list(FLAVOURS), 3)
-    na, nb, nc, d = r.choice((3, 4, 5)), r.choice((2, 3)), r.choice((4, 6)), w.today + days(r.randrange(7, 12))
+    na, nb, nc, d = r.choice((3, 4, 5)), r.choice((2, 3)), r.choice((4, 6)), w.day(r.randrange(7, 12))
     order("order_changes", "„Wie letzte Woche, aber …“: eine Position fällt weg, eine verdoppelt sich",
           f"Hallo,\n\nbitte für {w.date_weekday(d)} wieder die Bestellung von letzter Woche, also:\n"
           f"{na} × {FLAVOURS[fa]} 26 cm, {nb} × {FLAVOURS[fb]} 20 cm, {nc} × {FLAVOURS[fc]} 16 cm – alles "

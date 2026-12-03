@@ -60,3 +60,22 @@ def test_schema_violations_are_named():
     assert "required" in I.schema_error(schema, {"n": 1})
     assert "extra" in I.schema_error(schema, {"n": 1, "kind": "a", "extra": 1})
     assert "q" in I.schema_error(schema, {"n": 1, "kind": "a", "rows": [{"q": "x"}]})
+
+
+# --- found by an independent audit (2026-12-04): a second agent solved all items blind, then reviewed the code ---
+
+def test_lists_match_even_when_the_first_fit_is_the_wrong_partner():
+    assert I.same([{"a": 1}, {"a": 1, "b": 2}], [{"a": 1, "b": 2}, {"a": 1}])
+    assert I.same([1.0, 1.008], [1.004, 1.0])
+
+
+def test_quotation_marks_around_a_text_are_not_part_of_it():
+    assert I.same("Alles Gute, Mira!", "„Alles Gute, Mira!“") and I.same("Alles Gute, Mira!", '"Alles Gute, Mira!"')
+    assert not I.same("Alles Gute, Mira!", "Alles Gute Mira")
+
+
+def test_an_upper_case_fence_and_whole_number_floats():
+    it = I.Item("x/1", "x", "t", "s", "u", schema={}, expected={"a": 1})
+    assert I.check(it, '```JSON\n{"a": 1}\n```')["passed"]
+    schema = {"type": "object", "properties": {"n": {"type": "integer"}}}
+    assert I.schema_error(schema, {"n": 3.0}) is None and "n" in I.schema_error(schema, {"n": 3.5})
