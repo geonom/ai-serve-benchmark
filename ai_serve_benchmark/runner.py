@@ -131,6 +131,23 @@ def load(path: Path) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     return lines[0], [x for x in lines if x.get("kind") == "attempt"]
 
 
+def recheck(meta: Dict[str, Any], attempts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The stored answers scored again with today's checks (the instances are drawn again from the run's seed)."""
+    by_id = {}
+    for name, mod in TASKS.items():
+        for inst in mod.instances(meta["seed"], meta["n"]):
+            by_id[inst.id] = (mod, inst)
+    out = []
+    for a in attempts:
+        a = dict(a)
+        mod, inst = by_id[a["id"]]
+        if a.get("message"):
+            a["checks"] = mod.check(inst, a["message"])
+            a["passed"] = all(c["ok"] for c in a["checks"])
+        out.append(a)
+    return out
+
+
 def compare(path_a: Path, path_b: Path) -> Dict[str, Dict[str, Any]]:
     """Two runs over the same instances, paired by instance id: per task stage, how often only A or only B passed,
     McNemar's p and a verdict that names a winner only when the test says so."""

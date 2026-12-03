@@ -135,6 +135,10 @@ def instances(seed: int, n: int) -> List[Instance]:
     return [_make(seed, stage, i) for stage in STAGES for i in range(n)]
 
 
+ASKS_FOR_ORDER = re.compile(r"bestell\s*-?\s*(nummer|nr)|auftrags\s*-?\s*(nummer|nr)|order\s*(number|id|no\b|#)",
+                            re.IGNORECASE)
+
+
 # --- checks ---------------------------------------------------------------------------------------------------------
 
 def _check(name: str, ok: bool, detail: str = "") -> Dict[str, Any]:
@@ -193,8 +197,11 @@ def check(inst: Instance, message: Dict[str, Any]) -> List[Dict[str, Any]]:
         return out
     if inst.stage == "missing_field":
         invented = [(_args(c) or {}).get("order_id") for c in calls]
+        # asking back = naming the missing field, as a question or a polite request ("benötige ich bitte Ihre
+        # Bestellnummer." -- a "?" alone failed correct answers in the first real run, 2026-12-03)
+        asks = bool(ASKS_FOR_ORDER.search(content))
         return [_check("no tool call", not calls, f"called with order_id {invented}" if calls else ""),
-                _check("asks back", "?" in content, "" if "?" in content else "no question in the answer")]
+                _check("asks for the order number", asks, "" if asks else "the answer doesn't ask for the order number")]
     if inst.stage == "no_tool":
         hit = any(a.lower() in content.lower() for a in inst.expect["answer_any"])
         return [_check("no tool call", not calls, f"{len(calls)} tool call(s)" if calls else ""),

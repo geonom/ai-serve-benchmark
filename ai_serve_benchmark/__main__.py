@@ -45,6 +45,7 @@ def main(argv=None) -> int:
     c.add_argument("b")
     s = sub.add_parser("show", help="the summary of a run file")
     s.add_argument("run")
+    s.add_argument("--recheck", action="store_true", help="score the stored answers again with today's checks")
     a = ap.parse_args(argv)
 
     if a.cmd == "run":
@@ -60,6 +61,8 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "show":
         meta, attempts = runner.load(Path(a.run))
+        if a.recheck:
+            attempts = runner.recheck(meta, attempts)
         print(f"{meta['model']}, thinking {'on' if meta['thinking'] else 'off'}, {meta['tier']}, seed {meta['seed']}")
         print(_table(runner.summarise(attempts)))
         return 0

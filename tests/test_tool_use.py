@@ -56,8 +56,14 @@ def test_missing_field_wants_a_question_not_an_invented_number():
     inst = first("missing_field")
     assert "NL-" not in inst.messages[-1]["content"]
     assert passed(inst, text("Gern helfe ich. Wie lautet Ihre Bestellnummer?"))
+    # found in the first real run (2026-12-03): a polite request without a question mark is asking back too --
+    # "?" alone failed correct answers of both Gemma models
+    assert passed(inst, text("Um Ihnen helfen zu können, benötige ich bitte Ihre Bestellnummer."))
+    assert passed(inst, text("To check the status, please send me your order number."))
+    assert passed(inst, text("Nennen Sie mir bitte die Bestell-Nr., dann sehe ich nach."))
     assert not passed(inst, call("lookup_order", order_id="NL-123456"))
     assert not passed(inst, text("Ich habe das weitergeleitet."))            # no question back
+    assert not passed(inst, text("Wie kann ich Ihnen sonst helfen?"))       # a question, but not for the number
 
 
 def test_no_tool_answers_directly():

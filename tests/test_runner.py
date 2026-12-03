@@ -113,3 +113,15 @@ def test_compare_refuses_runs_with_different_instances(tmp_path):
     import pytest
     with pytest.raises(ValueError):
         runner.compare(pa, pb)
+
+
+def test_recheck_scores_stored_answers_with_todays_checks(tmp_path):
+    """A stored answer is re-scored without asking the model again: after a check is fixed, and later for donated
+    results (the pass flags must match today's checks)."""
+    runner.run("http://x", "m", tier="quick", seed=1, out_dir=tmp_path, transport=FakeServer(perfect))
+    (path,) = list(tmp_path.glob("*.jsonl"))
+    meta, attempts = runner.load(path)
+    for a in attempts:
+        a["passed"] = False                      # as if an older, wrong check had failed them
+    rechecked = runner.recheck(meta, attempts)
+    assert all(a["passed"] for a in rechecked) and len(rechecked) == len(attempts)
