@@ -39,6 +39,9 @@ def test_about_eight_to_twelve_items_per_dimension(dim):
 
 def test_every_gold_answer_fits_its_schema_and_passes_its_check():
     for it in items():
+        if it.tests:        # code: the reference solution is run in the sandbox (test_code.py)
+            assert it.reference and I.schema_error(it.schema, {"code": it.reference}) is None, it.id
+            continue
         assert I.schema_error(it.schema, it.expected) is None, it.id
         assert I.check(it, json.dumps(it.expected))["passed"], it.id
         assert not I.check(it, "{}")["passed"], it.id

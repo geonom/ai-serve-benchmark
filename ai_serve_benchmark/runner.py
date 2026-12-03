@@ -7,6 +7,7 @@ schema (`response_format`). One JSON file per model and thinking mode holds the 
 what went wrong on the side."""
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import re
@@ -17,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from ai_serve_benchmark import device, episode, sampling
+from ai_serve_benchmark import device, episode, sampling, sandbox
 from ai_serve_benchmark import item as I
 from ai_serve_benchmark.dimensions import ALL
 from ai_serve_benchmark.world import World
@@ -108,7 +109,9 @@ def summarise(items: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
                         "retried_507": sum(a.get("retried_507", 0) for a in attempts),
                         # episodes with tools: calls naming no tool or breaking its schema, endless loops stopped
                         "bad_calls": sum(a.get("bad_calls", 0) for a in attempts),
-                        "loops_stopped": sum(a.get("loops_stopped", 0) for a in attempts)}}
+                        "loops_stopped": sum(a.get("loops_stopped", 0) for a in attempts),
+                        # code: answers whose code threw, didn't parse or ran into the time limit
+                        "code_errors": sum(bool(a.get("code_error")) for a in attempts)}}
 
 
 def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, out_dir: Path = Path("results"),
@@ -125,7 +128,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         # the hardware, to compare machines later: the server's (ai-serve says what it is) and this one, which is
         # the same machine when the server is on loopback
         "server": device.server(version) if version else None, "client": device.local(),
-        "same_host": _same_host(base), "instance": None, "dimensions": {}}
+        "same_host": _same_host(base), "instance": None, "dimensions": {}, "skipped": {}}
     world = World(world_seed)
     asked = failed_in_a_row = 0
 
@@ -165,8 +168,13 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                   "chat_template_kwargs": {"enable_thinking": thinking}, **params}
         attempt: Dict[str, Any] = {"seed": seed, "timed": timed}
         if not it.tools:
+            user: Any = it.user
+            if it.images:
+                user = [{"type": "image_url", "image_url": {
+                    "url": f"data:{kind};base64,{base64.b64encode(data).decode()}"}} for kind, data in it.images]
+                user.append({"type": "text", "text": it.user})
             r = post({**common, "messages": [{"role": "system", "content": it.system},
-                                             {"role": "user", "content": it.user}],
+                                             {"role": "user", "content": user}],
                       "response_format": {"type": "json_schema", "json_schema": {
                           "name": it.id.replace("/", "_"), "strict": True, "schema": it.schema}}})
             attempt.update(seconds=round(r["seconds"], 3), cold=r["cold"], retried_507=r["retried_507"])
@@ -174,8 +182,9 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                 attempt.update(passed=False, error=r["error"])
                 return attempt
             attempt.update(answer=r["message"].get("content"), finish_reason=r["finish_reason"], tokens=r["tokens"],
-                           gen_tps=r["gen_tps"], prompt_tps=r["prompt_tps"],
-                           **I.check(it, r["message"].get("content")))
+                           gen_tps=r["gen_tps"], prompt_tps=r["prompt_tps"], passed=False)
+            if not it.tests:        # code is run afterwards, in the sandbox, from the main thread
+                attempt.update(I.check(it, r["message"].get("content")))
             return attempt
         # an episode with tools: several requests, scored by the simulated system's state afterwards
         log: List[Dict[str, Any]] = []
@@ -199,8 +208,13 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                        finish_reason="length" if any(r.get("finish_reason") == "length" for r in log) else "stop")
         return attempt
 
+    box: List[Any] = []       # the browser sandbox, opened when the first code item needs it
     for dim in ALL:
         if only and dim.ID not in only:
+            continue
+        why_not = getattr(dim, "available", lambda: "")()
+        if why_not:
+            result["skipped"][dim.ID] = why_not
             continue
         rec = sampling.recommended(model, thinking, dim.SAMPLING_TASK)
         result["sampling"][dim.SAMPLING_TASK] = {"params": rec.params, "source": rec.source}
@@ -213,18 +227,34 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
             for seed in range(1, alone + 1):          # alone: these give the speed figures
                 attempt = ask(it, seed, rec.params, timed=True)
                 entry["attempts"].append(attempt)
+                if "error" in attempt and it.images and len(items) == 1 and seed == 1:
+                    # the first picture was refused: this model (or server) takes no pictures -- noted, not scored 0
+                    result["skipped"][dim.ID] = f"the model takes no pictures: {attempt['error'][:200]}"
+                    break
                 failed_in_a_row = failed_in_a_row + 1 if "error" in attempt else 0
                 if failed_in_a_row == asked == GIVE_UP_AFTER:
                     result["error"] = f"the server never answered: {attempt['error']}"
                     return _save(result, out_dir, started)
+            if dim.ID in result["skipped"]:
+                break
             rest = range(alone + 1, runs + 1)
             if rest:                                   # side by side: these only add to the statistics
                 with ThreadPoolExecutor(max_workers=parallel) as pool:
                     entry["attempts"] += list(pool.map(lambda sd: ask(it, sd, rec.params, timed=False), rest))
+            if it.tests:                               # run the answers' code in the sandbox, one after another
+                if not box:
+                    box.append(sandbox.Sandbox().__enter__())
+                for a in entry["attempts"]:
+                    if "error" not in a:
+                        a.update(dim.check(it, a.get("answer"), box[0]))
             progress(f"{it.id}: {sum(a['passed'] for a in entry['attempts'])}/{runs}")
+        if dim.ID in result["skipped"]:
+            continue
         summary = summarise(items)
         summary["speed"]["seconds"] = round(time.monotonic() - dim_t0, 1)       # wall time of the dimension
         result["dimensions"][dim.ID] = {"title": dim.TITLE, **summary, "items": items}
+    if box:
+        box[0].__exit__(None, None, None)
     return _save(result, out_dir, started)
 
 
@@ -242,14 +272,27 @@ def recheck(saved: Dict[str, Any]) -> Dict[str, Any]:
     world = World(saved.get("world_seed", 1))
     gold = {it.id: it for dim in ALL for it in dim.build(world)}
     out = dict(saved, dimensions={})
+    by_id = {dim.ID: dim for dim in ALL}
+    box: List[Any] = []
+
+    def again(it: I.Item, a: Dict[str, Any], did: str) -> Dict[str, Any]:
+        if it.tools:
+            return I.check_observed(it, a.get("observed") or {})
+        if it.tests:
+            if not box:
+                box.append(sandbox.Sandbox().__enter__())
+            return by_id[did].check(it, a.get("answer"), box[0])
+        return I.check(it, a.get("answer"))
+
     for did, dim in (saved.get("dimensions") or {}).items():
         items = {}
         for iid, entry in dim["items"].items():
-            attempts = [a if iid not in gold or "error" in a else
-                        dict(a, **(I.check_observed(gold[iid], a.get("observed") or {}) if gold[iid].tools
-                                   else I.check(gold[iid], a.get("answer")))) for a in entry["attempts"]]
+            attempts = [a if iid not in gold or "error" in a else dict(a, **again(gold[iid], a, did))
+                        for a in entry["attempts"]]
             items[iid] = dict(entry, attempts=attempts)
         summary = summarise(items)
         summary["speed"]["seconds"] = (dim.get("speed") or {}).get("seconds")     # wall time: only the run knows it
         out["dimensions"][did] = {"title": dim.get("title"), **summary, "items": items}
+    if box:
+        box[0].__exit__(None, None, None)
     return out

@@ -21,6 +21,8 @@ def _report(result) -> str:
     for task, s in (result.get("sampling") or {}).items():
         params = ", ".join(f"{k} {v}" for k, v in s["params"].items()) or "none sent"
         lines.append(f"  sampling ({task}): {params} -- {s['source']}")
+    for did, why in (result.get("skipped") or {}).items():
+        lines.append(f"  {did}: skipped -- {why}")
     for did, d in result["dimensions"].items():
         st, sp, rel = d["stability"], d["speed"], d["reliability"]
         lines.append(f"  {d['title']} ({did}): {d['score']:g} / {d['max']}   always {st['always']}, sometimes "

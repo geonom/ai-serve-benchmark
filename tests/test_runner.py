@@ -16,7 +16,7 @@ class FakeServer:
     """Answers every item with its expected JSON; `spoil(item, seed)` may return another answer."""
 
     def __init__(self, spoil=lambda item, seed: None, finish="stop"):
-        self.requests, self.pages, self.spoil, self.finish = [], {}, spoil, finish
+        self.requests, self.pages, self.spoil, self.finish, self.sees = [], {}, spoil, finish, True
 
     def __call__(self, url, body, headers, timeout):
         self.requests.append((url, body))
@@ -36,10 +36,16 @@ class FakeServer:
                 msg = {"role": "assistant", "content": "Erledigt."}
             return 200, {"choices": [{"message": msg, "finish_reason": self.finish}],
                          "usage": {"completion_tokens": 12}}
-        item = GOLD[body["messages"][-1]["content"]]
+        last = body["messages"][-1]["content"]
+        if isinstance(last, list):  # a picture in front of the question
+            if not self.sees:
+                return 500, {"error": {"message": "image input is not supported"}}
+            assert last[0]["image_url"]["url"].startswith("data:image/")
+            last = last[-1]["text"]
+        item = GOLD[last]
         content = self.spoil(item, body["seed"])
         if content is None:
-            content = json.dumps(item.expected)
+            content = json.dumps({"code": item.reference} if item.tests else item.expected)
         return 200, {"choices": [{"message": {"role": "assistant", "content": content},
                                   "finish_reason": self.finish}],
                      "usage": {"completion_tokens": 30, "prompt_tokens": 400},
@@ -196,3 +202,33 @@ def test_an_episode_is_scored_by_the_systems_state(tmp_path):
     (path,) = list(tmp_path.glob("*.json"))
     again = runner.recheck(json.loads(path.read_text()))
     assert again["dimensions"]["tools"]["score"] == tools["max"]
+
+
+def test_pictures_go_in_front_of_the_question_and_a_blind_model_is_noted_not_scored(tmp_path):
+    srv = FakeServer()
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["vision"])
+    assert r["dimensions"]["vision"]["score"] == r["dimensions"]["vision"]["max"] and not r["skipped"]
+    blind = FakeServer()
+    blind.sees = False
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=blind, only=["vision"])
+    assert "vision" not in r["dimensions"] and "no pictures" in r["skipped"]["vision"]
+    assert len(chats(blind)) == runner.GIVE_UP_AFTER or len(chats(blind)) == 1
+    saved = json.loads(open(r["file"]).read())
+    assert "base64" not in json.dumps(saved)          # pictures are not stored in the result
+
+
+def test_code_answers_are_run_in_the_sandbox_and_scored_by_their_tests(tmp_path):
+    from ai_serve_benchmark import sandbox
+    if sandbox.available():
+        import pytest
+        pytest.skip(sandbox.available())
+
+    def spoil(item, seed):
+        if item.id == "code/price" and seed == 2:
+            return json.dumps({"code": "function gesamtpreis(n) { while (true) {} }"})
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=FakeServer(spoil), only=["code"])
+    code = r["dimensions"]["code"]
+    assert code["items"]["code/price"]["passed"] == 4 and code["score"] == code["max"] - 0.2
+    assert code["reliability"]["code_errors"] == 1
+    again = runner.recheck(json.loads(open(r["file"]).read()))
+    assert again["dimensions"]["code"]["score"] == code["score"]

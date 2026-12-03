@@ -26,8 +26,12 @@ class Item:
     # `expected`; `schema` is unused. `reference` is a solution for the tests, never sent to a model.
     tools: Optional[List[Dict[str, Any]]] = None
     new_world: Optional[Callable[[], Any]] = None
-    reference: Optional[List[Any]] = None
+    reference: Any = None
     other_order: Optional[str] = None
+    # --- pictures to read: (media type, bytes) pairs, sent in front of the question
+    images: Optional[List[Any]] = None
+    # --- code to run: test calls ({"call": "fn(1)", "expect": 2}) for the browser sandbox (sandbox.py)
+    tests: Optional[List[Dict[str, Any]]] = None
 
 
 def _is_number(v: Any) -> bool:
