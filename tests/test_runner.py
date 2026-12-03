@@ -55,7 +55,8 @@ def test_fixed_conditions_in_every_request(tmp_path):
     runner.run("http://x", "m.gguf", thinking=False, out_dir=tmp_path, transport=srv)
     chats = [b for u, b in srv.requests if u.endswith("/v1/chat/completions")]
     assert chats and all(b["temperature"] == 0 and b["seed"] == runner.SEED and b["model"] == "m.gguf" for b in chats)
-    assert all(b["chat_template_kwargs"] == {"enable_thinking": False} and b["tools"] for b in chats)
+    assert all(b["chat_template_kwargs"] == {"enable_thinking": False} for b in chats)
+    assert any(b.get("tools") for b in chats)
 
 
 def test_one_file_with_hardware_transcripts_and_points(tmp_path):
@@ -104,3 +105,11 @@ def test_a_full_gpu_is_waited_for_then_retried(tmp_path, monkeypatch):
         return srv(url, body, headers, timeout)
     result = runner.run("http://x", "m", out_dir=tmp_path, transport=busy_then_fine)
     assert result["tests"]["support_tools"]["points"] == 11 and refusals[0] == 0
+
+
+def test_a_test_without_tools_sends_no_tools(tmp_path):
+    """Some servers refuse an empty tools list (and tool_choice without tools): a chat test sends neither."""
+    srv = FakeServer()
+    runner.run("http://x", "m", out_dir=tmp_path, transport=srv, only=["chat_rules"])
+    chats = [b for u, b in srv.requests if u.endswith("/v1/chat/completions")]
+    assert chats and all("tools" not in b and "tool_choice" not in b for b in chats)

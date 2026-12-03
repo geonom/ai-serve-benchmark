@@ -77,8 +77,10 @@ def run(base_url: str, model: str, thinking: bool = False, out_dir: Path = Path(
     first = [True]
 
     def chat(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Dict[str, Any]:
-        body = {"model": model, "messages": messages, "tools": tools, "tool_choice": "auto", "temperature": 0,
-                "seed": SEED, "max_tokens": MAX_TOKENS[thinking], "chat_template_kwargs": {"enable_thinking": thinking}}
+        body = {"model": model, "messages": messages, "temperature": 0, "seed": SEED,
+                "max_tokens": MAX_TOKENS[thinking], "chat_template_kwargs": {"enable_thinking": thinking}}
+        if tools:   # some servers refuse an empty list, or tool_choice without tools
+            body.update(tools=tools, tool_choice="auto")
         t0 = time.monotonic()
         status, answer = transport(base + "/v1/chat/completions", body, headers, TIMEOUT_S)
         for _ in range(RETRIES):
