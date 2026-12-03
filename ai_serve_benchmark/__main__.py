@@ -1,5 +1,6 @@
 """python -m ai_serve_benchmark run --model <id> [--model <id> ...] [--quick] [--thinking off|on|both]
-python -m ai_serve_benchmark show <result.json> [--recheck] [--answers <item id>]"""
+python -m ai_serve_benchmark show <result.json> [--recheck] [--answers <item id>]
+python -m ai_serve_benchmark report [<folder>] [--out page.html]"""
 from __future__ import annotations
 
 import argparse
@@ -77,6 +78,9 @@ def main(argv=None) -> int:
     s.add_argument("result")
     s.add_argument("--recheck", action="store_true", help="score the stored answers again with today's checks")
     s.add_argument("--answers", metavar="ITEM", help="every run of one item: what was wrong")
+    p = sub.add_parser("report", help="one HTML page from a folder of results")
+    p.add_argument("folder", nargs="?", default="results")
+    p.add_argument("--out", default=None, help="the HTML file (default: <folder>/report.html)")
     a = ap.parse_args(argv)
 
     if a.cmd == "run":
@@ -86,6 +90,10 @@ def main(argv=None) -> int:
                 result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
                                     parallel=a.parallel)
                 print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
+        return 0
+    if a.cmd == "report":
+        from ai_serve_benchmark import report
+        print(report.write(Path(a.folder), Path(a.out or Path(a.folder) / "report.html")))
         return 0
     saved = json.loads(Path(a.result).read_text(encoding="utf-8"))
     if a.recheck:
