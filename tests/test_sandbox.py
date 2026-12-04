@@ -74,7 +74,7 @@ def test_no_way_to_the_page_the_disk_or_other_runs(box):
     probes = [("typeof document", "undefined"), ("typeof window", "undefined"), ("typeof require", "undefined"),
               ("typeof process", "undefined"), ("typeof importScripts === 'function' ? (()=>{try{importScripts("
                                                "'http://127.0.0.1:8030/x.js');return 'loaded'}catch(e){return "
-                                               "'blocked'}})() : 'none'", "blocked")]
+                                               "'blocked'}})() : 'none'", "none")]   # removed since the memory budget
     for expr, want in probes:
         r = box.run("var x = 1;", [{"call": expr, "expect": want}])
         assert r["results"] == [True], expr
@@ -170,3 +170,61 @@ def test_only_plain_objects_and_arrays_equal_plain_expectations(box):
     assert r["results"] == [False, False, False]
     assert box.run("function f(){return {}} function g(){return Object.create(null)} function h(){return []}",
                    tests)["results"][0::2] == [True, True]
+
+
+# --- memory outside the JS heap (typed arrays): a budget per run -----------------------------------------------------
+
+OK = "\nfunction doppelt(x){return 2*x}"
+
+
+@pytest.mark.parametrize("hog", [
+    "new Float64Array(2e8)",                                                    # 1.6 GB at once
+    "new ArrayBuffer(1e9)",
+    "const keep=[]; for(let i=0;i<200;i++) keep.push(new Uint8Array(2e7))",     # 4 GB in pieces
+    "const a=new Uint8Array(4e7), keep=[]; for(let i=0;i<100;i++) keep.push(a.slice())",        # copies
+    "const a=new Uint8Array(4e7), keep=[]; for(let i=0;i<100;i++) keep.push(Uint8Array.from(a))",
+    "const a=new Uint8Array(4e7), keep=[]; for(let i=0;i<100;i++) keep.push(a.map(x=>x))",
+    "const b=new ArrayBuffer(4e7), keep=[]; for(let i=0;i<100;i++) keep.push(b.slice(0))",
+    "const b=new ArrayBuffer(8,{maxByteLength:2e9}); b.resize(2e9)",
+    "const C=new Uint8Array(1).constructor; new C(1e9)",                        # the constructor found another way
+    "const C=Object.getPrototypeOf(new Int32Array(1)).constructor; new C(4e8)",
+    "class Big extends Float32Array{}; new Big(5e8)",
+    "new WebAssembly.Memory({initial:30000})",
+    "new SharedArrayBuffer(1e9)",
+], ids=lambda h: h[:40])
+def test_memory_in_typed_arrays_has_a_budget_per_run(box, hog):
+    r = box.run(hog + OK, TESTS)
+    assert r["results"] == [False, False] and r["error"], r
+
+
+def test_ordinary_use_of_typed_arrays_still_works_and_every_run_gets_the_whole_budget(box):
+    code = ("function doppelt(x){const a=new Float64Array([x,x]); const b=Uint8Array.from([1,2,3]).map(v=>v*2);"
+            "const big=new Uint8Array(5e7); const part=big.subarray(0,10).slice();"
+            "return a[0]+a[1]+b[0]-2+part[0]+new DataView(new ArrayBuffer(8)).getInt8(0)}")
+    for _ in range(8):          # 8 x 50 MB: more than one budget, so the budget is per run
+        assert box.run(code, TESTS)["results"] == [True, True]
+
+
+def test_the_budget_cannot_be_lifted_from_inside(box):
+    tries = ["self.ArrayBuffer = Object; new Float64Array(2e8)",
+             "delete self.Float64Array; new (Object.getPrototypeOf(new Float32Array(1).constructor))(1)",
+             "Object.defineProperty(Float64Array.prototype,'constructor',{value:null}); new Float64Array(2e8)"]
+    for t in tries:
+        r = box.run(t + OK, TESTS)
+        assert r["results"] == [False, False] and r["error"], (t, r)
+
+
+def test_only_plain_javascript_is_left_in_the_worker(box):
+    """Whatever could make memory, workers or requests outside the metered constructors is removed before the
+    model's code runs (the offline context and the aborted requests stay as the second wall)."""
+    gone = ["Worker", "Blob", "WebAssembly", "SharedArrayBuffer", "fetch", "XMLHttpRequest", "WebSocket",
+            "importScripts", "structuredClone", "MessageChannel", "BroadcastChannel", "TextEncoder", "Response",
+            "ReadableStream", "CompressionStream", "indexedDB", "caches", "crypto", "navigator", "location",
+            "OffscreenCanvas", "ImageData", "createImageBitmap", "performance", "EventSource", "FileReader"]
+    r = box.run("var x = 1;", [{"call": f"typeof {name}", "expect": "undefined"} for name in gone])
+    assert r["results"] == [True] * len(gone), [n for n, ok in zip(gone, r["results"]) if not ok]
+    here = ["JSON", "Math", "Map", "Set", "Date", "Intl", "Promise", "RegExp", "BigInt", "Uint8Array", "setTimeout"]
+    r = box.run("var x = 1;", [{"call": f"typeof {name} !== 'undefined'", "expect": True} for name in here])
+    assert r["results"] == [True] * len(here)
+    quiet = box.run("function f(){console.log('x'.repeat(1e6)); return 1}", [{"call": "f()", "expect": 1}])
+    assert quiet["results"] == [True]

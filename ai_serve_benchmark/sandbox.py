@@ -8,7 +8,12 @@
   localhost, no files (`data:` and `blob:` URLs the code makes itself still load -- they reach nothing).
 - A time limit terminates the worker; the page stays usable. A new worker per run: nothing carries over.
 - A run that kills the renderer (out of memory) fails and the next run gets a new page; the JS heap is capped.
-  Not capped: memory in typed arrays within the time limit (a few GB for up to TIMEOUT_MS) -- known limit.
+- Memory outside the heap (typed arrays, ArrayBuffers) has a budget of MEM_LIMIT_MB per run, kept inside the worker
+  before the model's code starts (`_PRELUDE`): every global that is not on a short list of plain-JavaScript names is
+  removed (no nested workers, Blob, WebAssembly, SharedArrayBuffer, streams, fetch ...), and the constructors and
+  the copying methods that remain are metered. This is a rule inside the same JavaScript engine the code runs in,
+  not a limit of the operating system: it holds against every route tests/test_sandbox.py tries, not provably
+  against all.
 - Code longer than MAX_CODE characters is refused unrun.
 - The worker only reports the values its calls returned; whether they are right is decided in the page, outside
   the model's code -- a forged "all passed" message or an overridden comparison changes nothing.
@@ -23,6 +28,7 @@ from typing import Any, Dict, List, Optional
 MAX_CODE = 20_000
 MAX_ERROR = 300
 TIMEOUT_MS = 3000
+MEM_LIMIT_MB = 256
 TIMEZONE = "Europe/Berlin"      # the same clock rules on every machine (date tasks cross a summer-time change)
 
 # Runs in the page. `source` = the model's code + our runner; `expected` never enters the worker.
@@ -54,6 +60,51 @@ async ([source, expected, timeoutMs, maxError]) => {
   return {results, error};
 }
 """
+
+
+# What model code may still see in the worker. Everything else is deleted before it runs.
+_KEEP = ("Object Function Array Number Boolean String Symbol BigInt Date Promise RegExp Math JSON Intl Reflect Proxy "
+         "Map Set WeakMap WeakSet WeakRef FinalizationRegistry Iterator Error AggregateError EvalError RangeError "
+         "ReferenceError SyntaxError TypeError URIError globalThis self Infinity NaN undefined eval isFinite isNaN "
+         "parseFloat parseInt decodeURI decodeURIComponent encodeURI encodeURIComponent escape unescape atob btoa "
+         "setTimeout clearTimeout setInterval clearInterval queueMicrotask postMessage console ArrayBuffer DataView "
+         "Int8Array Uint8Array Uint8ClampedArray Int16Array Uint16Array Int32Array Uint32Array Float16Array "
+         "Float32Array Float64Array BigInt64Array BigUint64Array").split()
+
+# Runs in the worker before the model's code. It captures every function it relies on, so the code can't swap them.
+_PRELUDE = """(()=>{
+const G=globalThis, LIMIT=%d, keep=new Set(%s), apply=Reflect.apply, construct=Reflect.construct, rget=Reflect.get;
+const define=Object.defineProperty, protoOf=Object.getPrototypeOf, names=Object.getOwnPropertyNames;
+const desc=Object.getOwnPropertyDescriptor, has=Set.prototype.has, RE=RangeError;
+let left=LIMIT;
+const charge=n=>{n=+n;if(n>0){left-=n;if(left<0)throw new RE('memory limit reached')}};
+for(let o=G;o&&o!==Object.prototype;o=protoOf(o))for(const k of names(o))if(!apply(has,keep,[k])){try{delete o[k]}catch(e){}}
+for(const k of ['Worker','SharedWorker','Blob','WebAssembly','SharedArrayBuffer','fetch','importScripts','structuredClone',
+  'MessageChannel','TextEncoder','Response','ReadableStream','indexedDB','caches','crypto','performance','navigator'])
+  if(k in G)throw new Error('sandbox: '+k+' could not be removed');
+const noop=()=>{};
+define(G,'console',{value:Object.freeze({log:noop,info:noop,warn:noop,error:noop,debug:noop,table:noop,trace:noop,
+  assert:noop,dir:noop,group:noop,groupEnd:noop,time:noop,timeEnd:noop}),writable:false,configurable:false});
+const AB=ArrayBuffer, TA=protoOf(Uint8Array), abLen=desc(AB.prototype,'byteLength').get, taLen=desc(TA.prototype,'byteLength').get;
+const isBuffer=x=>{try{apply(abLen,x,[]);return true}catch(e){return false}};
+const fix=(o,k,v)=>define(o,k,{value:v,writable:false,configurable:false});
+const meter=(C,before,after)=>{const P=new Proxy(C,{
+  construct(t,a,nt){const known=before(a,t);if(known!==null)charge(known);const made=construct(t,a,nt);
+    if(known===null)charge(after(made,a));return made},
+  get(t,k){return k===Symbol.species?P:rget(t,k,t)}});
+  fix(C.prototype,'constructor',P);return P};
+const num=x=>typeof x==='number'?x:(x===undefined?0:null);
+fix(G,'ArrayBuffer',meter(AB,a=>{const n=+a[0]||0,o=a[1],m=o&&typeof o==='object'?+o.maxByteLength||0:0;return n>m?n:m},()=>0));
+for(const name of names(G)){const C=G[name];
+  if(typeof C==='function'&&C!==TA&&protoOf(C)===TA){const bpe=C.BYTES_PER_ELEMENT;
+    fix(G,name,meter(C,a=>{const n=num(a[0]);return n===null?null:n*bpe},(made,a)=>isBuffer(a[0])?0:apply(taLen,made,[])))}}
+for(const m of ['slice','map','filter','toSorted','toReversed','with']){const f=TA.prototype[m];
+  if(typeof f==='function')fix(TA.prototype,m,function(...a){charge(apply(taLen,this,[]));return apply(f,this,a)})}
+for(const m of ['slice','transfer','transferToFixedLength']){const f=AB.prototype[m];
+  if(typeof f==='function')fix(AB.prototype,m,function(...a){const own=apply(abLen,this,[]);
+    charge(m!=='slice'&&typeof a[0]==='number'?a[0]:own);return apply(f,this,a)})}
+})();
+""" % (MEM_LIMIT_MB * 1024 * 1024, json.dumps(_KEEP))
 
 
 def _runner(calls: List[str]) -> str:
@@ -135,7 +186,7 @@ class Sandbox:
         failed = [False] * len(tests)
         if not isinstance(code, str) or len(code) > MAX_CODE:
             return {"results": failed, "error": "code too long" if isinstance(code, str) else "no code"}
-        source = code + _runner([t["call"] for t in tests])
+        source = _PRELUDE + code + _runner([t["call"] for t in tests])
         expected = json.loads(json.dumps([t["expect"] for t in tests]))
         out = None
         for attempt in (1, 2):      # the page or browser may be dead from an earlier run: start afresh, try once more
