@@ -137,11 +137,22 @@ def schema_error(schema: Dict[str, Any], value: Any, path: str = "") -> Optional
     return None
 
 
+def system_text(item: "Item") -> str:
+    """The system prompt as it is sent: with the answer's JSON schema written out. A server uses the schema of
+    `response_format` only to restrict what can be generated -- llama.cpp does not show it to the model (its
+    grammars/README says so), and what other servers do is not known. So field names, allowed values and formats
+    such as "YYYY-MM-DD" stand in the prompt, the same for every server."""
+    if not item.schema:
+        return item.system
+    return (item.system + "\n\nDas JSON-Objekt muss diesem JSON-Schema entsprechen:\n"
+            + json.dumps(item.schema, ensure_ascii=False))
+
+
 def shown(item: "Item") -> Dict[str, Any]:
     """What a result file keeps of an item, so that every answer can be read next to the prompt it answered:
     the texts, the schema or tools, the pictures, and what was expected."""
     import base64
-    out: Dict[str, Any] = {"system": item.system, "user": item.user, "expected": item.expected}
+    out: Dict[str, Any] = {"system": system_text(item), "user": item.user, "expected": item.expected}
     if item.tools:
         out["tools"] = item.tools
         out["reference"] = [{"name": n, "args": a} for n, a in (item.reference or [])]

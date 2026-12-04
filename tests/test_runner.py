@@ -320,3 +320,18 @@ def test_code_is_asked_without_a_schema_and_with_room_for_comments(tmp_path):
     runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["code"])
     bodies = [b for _, b in srv.requests if b and "messages" in b]
     assert bodies and all("response_format" not in b and b["max_tokens"] >= code.MAX_TOKENS for b in bodies)
+
+
+def test_the_model_is_shown_the_schema_it_must_follow(tmp_path):
+    """llama.cpp uses a JSON schema only to restrict the output and does not put it into the prompt: a format
+    named only in a schema description ("HH:MM") was never seen by any model (owner, 2026-12-04)."""
+    srv = FakeServer()
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["triage", "extraction"])
+    bodies = [b for _, b in srv.requests if b and b.get("response_format")]
+    assert bodies
+    for b in bodies:
+        system, schema = b["messages"][0]["content"], b["response_format"]["json_schema"]["schema"]
+        assert json.dumps(schema, ensure_ascii=False) in system
+    assert any("YYYY-MM-DD" in b["messages"][0]["content"] for b in bodies)
+    kept = r["dimensions"]["triage"]["items"]["triage/new_order"]["prompt"]["system"]
+    assert kept == next(b for b in bodies if "Posteingang" in b["messages"][0]["content"])["messages"][0]["content"]

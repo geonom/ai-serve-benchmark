@@ -189,7 +189,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                 user = [{"type": "image_url", "image_url": {
                     "url": f"data:{kind};base64,{base64.b64encode(data).decode()}"}} for kind, data in it.images]
                 user.append({"type": "text", "text": it.user})
-            body = {**common, "messages": [{"role": "system", "content": it.system},
+            body = {**common, "messages": [{"role": "system", "content": I.system_text(it)},
                                            {"role": "user", "content": user}]}
             if it.schema:           # code is answered as source text, without a schema
                 body["response_format"] = {"type": "json_schema", "json_schema": {

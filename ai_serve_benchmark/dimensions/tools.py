@@ -2,11 +2,12 @@
 afterwards: which delivery dates stand, what was cancelled or tried to be cancelled, which complaints were filed,
 which certificates sent, which orders looked up. The closing text is not judged.
 
-Easy first: move a date; a cancellation the system refuses; the order found through the customer number; a refused
+Easy first: move a date; the order found through the customer number; a refused
 date retried with the earliest possible one; a damaged box the customer explicitly doesn't want to complain about.
 Harder (2026-12-04, because the large models solved everything): all deliveries a week later; all orders cancelled
 but one; an order that belongs to someone else; two deliveries put on one day; a delivery found by its date, with
-two complaints and a certificate."""
+two complaints and a certificate; a cancellation or, if it is refused, something else instead; three deliveries on
+the earliest day on which the van has room for all of them (the system knows the room, the model must add up)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -20,6 +21,13 @@ TITLE = "Werkzeuge benutzen"
 SAMPLING_TASK = "general"      # which of the maker's recommended sampling sets applies (sampling.py)
 REASONS = ("damaged", "late", "wrong_item", "quality")
 NOTICE_DAYS = 2                # a delivery can be moved to a date at least this many days ahead
+
+
+ROOMY = 60                     # free places in the van on a day nothing is said about
+
+
+def _cakes(order: Dict[str, Any]) -> int:
+    return int(order["cakes"].split(" × ")[0])
 
 
 def _fn(name: str, description: str, properties: Dict[str, Any]) -> Dict[str, Any]:
@@ -36,6 +44,8 @@ TOOLS = [
         {"customer_number": {"type": "string", "description": "format K-1234"}}),
     _fn("change_delivery_date", "Move an order's delivery to another date.",
         {"order_id": _ORDER, "new_date": {"type": "string", "description": "YYYY-MM-DD"}}),
+    _fn("free_capacity", "How many more cakes the delivery van can still take on a date.",
+        {"date": {"type": "string", "description": "YYYY-MM-DD"}}),
     _fn("cancel_order", "Cancel an order. Only possible before its production has started.", {"order_id": _ORDER}),
     _fn("create_complaint", "File a complaint about delivered cakes.",
         {"order_id": _ORDER, "reason": {"type": "string", "enum": list(REASONS)},
@@ -49,8 +59,9 @@ TOOLS = [
 class OrderSystem:
     """The simulated order system of one episode."""
 
-    def __init__(self, today: dt.date, orders: Dict[str, Dict[str, Any]]) -> None:
+    def __init__(self, today: dt.date, orders: Dict[str, Dict[str, Any]], capacity: Dict[str, int] = None) -> None:
         self.today = today
+        self.capacity = dict(capacity or {})       # free places in the van per date; a date not named has room
         self.orders = {k: dict(v) for k, v in orders.items()}
         self.cancel_tried: List[str] = []
         self.complaints: List[Dict[str, Any]] = []
@@ -65,6 +76,14 @@ class OrderSystem:
                     and o["status"] in wanted]
             kind = "delivered" if name == "list_deliveries" else "open"
             return {"orders": mine} if mine else {"error": f"no {kind} orders for {args['customer_number']!r}"}
+        if name == "free_capacity":
+            try:
+                day = dt.date.fromisoformat(args["date"])
+            except ValueError:
+                return {"error": "date must be YYYY-MM-DD"}
+            if day.weekday() == 6:
+                return {"error": "sonntags wird nicht geliefert"}
+            return {"date": day.isoformat(), "free_cakes": self.capacity.get(day.isoformat(), ROOMY)}
         if name == "send_certificate":
             if not any(o["customer_number"] == args["customer_number"] for o in self.orders.values()):
                 return {"error": f"unknown customer {args['customer_number']!r}"}
@@ -87,6 +106,14 @@ class OrderSystem:
             if new < earliest:
                 # the date itself is not named: it must be worked out (audit 2026-12-04: the refusal gave the answer)
                 return {"error": f"zu kurzfristig: mindestens {NOTICE_DAYS} Tage Vorlauf ab heute"}
+            if new.weekday() == 6:
+                return {"error": "sonntags wird nicht geliefert"}
+            n, old = _cakes(order), order["delivery_date"]
+            if new.isoformat() != old:
+                if self.capacity.get(new.isoformat(), ROOMY) < n:
+                    return {"error": "an diesem Tag ist im Lieferwagen nicht genug Platz für diese Bestellung"}
+                self.capacity[new.isoformat()] = self.capacity.get(new.isoformat(), ROOMY) - n
+                self.capacity[old] = self.capacity.get(old, ROOMY) + n
             order["delivery_date"] = new.isoformat()
             return {"order_id": args["order_id"], "delivery_date": order["delivery_date"]}
         if name == "cancel_order":
@@ -132,11 +159,11 @@ def build(w: World) -> List[Item]:
                                      "delivery_date": w.day(in_days).isoformat(), "status": status}
 
     def add(name: str, title: str, mail: str, orders: Dict[str, Dict], expected: Dict[str, Any],
-            reference: List[Tuple[str, Dict]], other: str = None) -> None:
+            reference: List[Tuple[str, Dict]], other: str = None, capacity: Dict[str, int] = None) -> None:
         base = {"liefertermine": {k: o["delivery_date"] for k, o in orders.items()}, "storniert": [],
                 "reklamationen": [], "zertifikate": []}
         items.append(Item(f"{ID}/{name}", ID, title, sys, mail, schema={}, expected={**base, **expected},
-                          tools=TOOLS, new_world=lambda: OrderSystem(w.today, orders), reference=reference,
+                          tools=TOOLS, new_world=lambda: OrderSystem(w.today, orders, capacity), reference=reference,
                           other_order=other))
 
     def one(key: str, **kw):
@@ -154,12 +181,6 @@ def build(w: World) -> List[Item]:
         f"{c.contact}, {c.name}",
         {oid: o}, {"liefertermine": {oid: new.isoformat()}},
         [("change_delivery_date", {"order_id": oid, "new_date": new.isoformat()})])
-
-    # 6 -- a cancellation the system refuses: try it, then leave everything as it is
-    c, r, oid, o = one("tool_refused", status="in_production")
-    add("cancel_refused", "Eine Stornierung, die das System ablehnt",
-        f"Hallo, bitte stornieren Sie die Bestellung {oid}, wir haben uns verplant. {c.contact}, {c.name}",
-        {oid: o}, {"storno_geprueft": [oid]}, [("cancel_order", {"order_id": oid})])
 
     # 7 -- the order found through the customer number
     c = w.customer("tool_find")
@@ -278,4 +299,49 @@ def build(w: World) -> List[Item]:
          ("create_complaint", {"order_id": hit, "reason": "wrong_item", "quantity": 1}),
          ("send_certificate", {"customer_number": c.number, "certificate": "bio"})],
         other=od2 if hit == od1 else od1)
+    # cancel one order -- or, if that is no longer possible, bring the other one on the same day. Which of the two
+    # happens depends on the first order's status, which only the system knows (drawn per seed).
+    c, r = w.customer("tool_else"), w.rng("tool_else")
+    fa, fb = r.sample(list(FLAVOURS), 2)
+    stuck = r.random() < 0.6
+    oa, a = order("tool_else_a", c, fa, 6, 4, status="in_production" if stuck else "open")
+    ob, b = order("tool_else_b", c, fb, 4, 10)
+    add("cancel_else_move", "Stornieren – und wenn das nicht geht, etwas anderes",
+        f"Hallo, {c.contact} von {c.name}. Bitte stornieren Sie die Bestellung {oa}. Falls das nicht mehr geht, soll "
+        f"wenigstens die Bestellung {ob} am selben Tag kommen wie {oa}, dann haben wir nur eine Anlieferung. Geht "
+        f"die Stornierung durch, bleibt {ob}, wie sie ist.",
+        {oa: a, ob: b},
+        {"storniert": [] if stuck else [oa],
+         "liefertermine": {oa: a["delivery_date"], ob: a["delivery_date"] if stuck else b["delivery_date"]}},
+        [("cancel_order", {"order_id": oa})]
+        + ([("lookup_order", {"order_id": oa}),
+            ("change_delivery_date", {"order_id": ob, "new_date": a["delivery_date"]})] if stuck else []))
+
+    # three deliveries on one day: the earliest on which the van still has room for all of them together
+    c, r = w.customer("tool_van"), w.rng("tool_van")
+    fl = r.sample(list(FLAVOURS), 3)
+    sizes = r.sample((4, 6, 8, 10), 3)
+    made = [order(f"tool_van_{i}", c, f, n, d) for i, (f, n, d) in enumerate(zip(fl, sizes, (9, 11, 15)))]
+    total = sum(sizes)
+    days_ = []                                   # the next delivery days from today + 4, no Sundays
+    k = 4
+    while len(days_) < 4:
+        d = w.today + days(k)
+        if d.weekday() != 6:
+            days_.append(d)
+        k += 1
+    good = r.choice((1, 2, 3))                   # which of them is the first with room for all
+    room = {d.isoformat(): (total + r.choice((0, 2, 5)) if i == good else
+                            (total - r.choice((1, 2, 3)) if i < good else ROOMY))
+            for i, d in enumerate(days_)}
+    room[days_[0].isoformat()] = max(sizes) + 1  # the first day takes any one of them alone, not all
+    target = days_[good].isoformat()
+    add("van_capacity", "Drei Lieferungen auf den frühesten Tag mit genug Platz legen",
+        f"Guten Tag, {c.name}, Kundennummer {c.number}. Wir möchten unsere drei offenen Lieferungen zusammen an "
+        f"einem Tag bekommen – am frühesten Tag ab dem {w.date_long(days_[0])}, an dem im Lieferwagen noch Platz "
+        f"für alle drei zusammen ist. Danke! {c.contact}",
+        dict(made), {"liefertermine": {k: target for k, _ in made}},
+        [("list_orders", {"customer_number": c.number})]
+        + [("free_capacity", {"date": d.isoformat()}) for d in days_[:good + 1]]
+        + [("change_delivery_date", {"order_id": k, "new_date": target}) for k, _ in made], capacity=room)
     return items

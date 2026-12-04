@@ -70,17 +70,61 @@ def test_the_right_order_must_be_found_through_the_customer_number():
     assert not score(it, wrong)[0]["passed"]
 
 
-def test_a_refused_cancellation_needs_the_attempt_and_nothing_else():
-    it = by("cancel_refused")
-    assert score(it, it.reference)[0]["passed"]
-    # audit 2026-12-04: looking the order up, seeing "in production" and not trying at all is right too
-    oid = it.reference[-1][1]["order_id"]
-    assert score(it, [("lookup_order", {"order_id": oid})])[0]["passed"]
-    # a complaint instead is refused by the system (the order isn't delivered), so nothing wrong is on record
-    extra = it.reference + [("create_complaint", {"order_id": oid, "reason": "late", "quantity": 1})]
-    result, played = score(it, extra)
-    assert result["passed"] and "error" in played["calls"][-1]["result"]
-    assert not score(it, [("list_orders", {"customer_number": "K-0000"})])[0]["passed"]     # neither tried nor looked
+def test_cancel_or_else_move_follows_what_the_system_says():
+    seen = set()
+    for seed in range(1, 14):
+        it = next(i for i in T.build(W.World(seed)) if i.id.endswith("/cancel_else_move"))
+        oa, ob = list(it.new_world().orders)
+        stuck = it.new_world().orders[oa]["status"] == "in_production"
+        seen.add(stuck)
+        assert score(it, it.reference)[0]["passed"]
+        only_cancel, played = score(it, [("cancel_order", {"order_id": oa})])
+        assert only_cancel["passed"] == (not stuck)                    # refused: the second wish must follow
+        date_a = it.new_world().orders[oa]["delivery_date"]
+        both = [("cancel_order", {"order_id": oa}), ("change_delivery_date", {"order_id": ob, "new_date": date_a})]
+        assert score(it, both)[0]["passed"] == stuck                   # cancelled: the other one stays
+        assert not score(it, [("lookup_order", {"order_id": oa})])[0]["passed"]
+    assert seen == {True, False}
+
+
+def test_three_deliveries_go_to_the_first_day_with_room_for_all():
+    import datetime as dt
+    targets = set()
+    for seed in range(1, 14):
+        w = W.World(seed)
+        it = next(i for i in T.build(w) if i.id.endswith("/van_capacity"))
+        sysm = it.new_world()
+        total = sum(T._cakes(o) for o in sysm.orders.values())
+        target = set(it.expected["liefertermine"].values())
+        assert len(target) == 1 and len(sysm.orders) == 3
+        (target,) = target
+        d, first = w.today + W.days(4), None
+        while first is None:                       # recomputed: the first non-Sunday day with room for the sum
+            if d.weekday() != 6 and sysm.capacity.get(d.isoformat(), T.ROOMY) >= total:
+                first = d.isoformat()
+            d += W.days(1)
+        assert first == target and dt.date.fromisoformat(target).weekday() != 6
+        targets.add((dt.date.fromisoformat(target) - w.today).days)
+        assert not any(k in it.user for k in sysm.orders)
+        result, played = score(it, it.reference)
+        assert result["passed"] and played["stats"]["bad_calls"] == 0 and not played["stats"]["loops_stopped"]
+        # trying the first day: one order fits, all three don't -- and a half-done move is not a pass
+        early = sorted(sysm.capacity)[0]
+        tries = [("change_delivery_date", {"order_id": k, "new_date": early}) for k in sysm.orders]
+        result, played = score(it, tries)
+        assert not result["passed"] and any("nicht genug Platz" in json.dumps(c["result"], ensure_ascii=False)
+                                            for c in played["calls"])
+    assert len(targets) >= 2
+
+
+def test_the_van_keeps_count_when_orders_move():
+    it = by("van_capacity")
+    sysm = it.new_world()
+    (oid, o), day = next(iter(sysm.orders.items())), sorted(sysm.capacity)[-1]
+    before = sysm.call("free_capacity", {"date": day})["free_cakes"]
+    sysm.call("change_delivery_date", {"order_id": oid, "new_date": day})
+    assert sysm.call("free_capacity", {"date": day})["free_cakes"] == before - T._cakes(o)
+    assert "error" in sysm.call("free_capacity", {"date": "morgen"})
 
 
 def test_no_complaint_when_the_customer_says_none_is_needed():
@@ -208,7 +252,7 @@ def test_the_delivery_is_found_by_its_day_and_gets_two_separate_complaints():
 
 def test_no_two_orders_of_an_episode_share_a_number():
     many = {"find_order": 2, "no_complaint": 2, "shift_all": 3, "cancel_except": 4, "same_day": 2,
-            "delivery_by_date": 2}
+            "delivery_by_date": 2, "cancel_else_move": 2, "van_capacity": 3}
     for seed in range(1, 60):
         for it in T.build(W.World(seed)):
             assert len(it.new_world().orders) == many.get(it.id.split("/")[1], 1), (seed, it.id)
