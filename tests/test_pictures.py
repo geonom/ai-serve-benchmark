@@ -1,0 +1,94 @@
+"""Pictures made by a model (owner, 2026-12-04): a picture model gets a description, and what is checked is a fixed
+list of yes/no questions about the picture -- is the word right, does the horse stand on the e ... The list is
+ticked twice: by a person, blind (the page shows the pictures shuffled, without model names; the key is a separate
+file), and by a vision model that answers the same questions as structured data. The count shows both and how often
+they agree, so it is known how far the automatic ticks can be trusted. Nothing is judged for beauty."""
+import base64
+import json
+
+from ai_serve_benchmark import pictures as P
+
+PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 64).decode()
+
+
+def test_the_owners_task_and_its_list():
+    task = next(t for t in P.TASKS if t["id"] == "kueche")
+    for word in ("Küche", "Pferd", "Regenschirm", "Schlange", "Partyhut", "Polka"):
+        assert word in task["prompt"]
+    assert len(task["checks"]) >= 7 and len({c["id"] for c in task["checks"]}) == len(task["checks"])
+    assert all(c["question"].endswith("?") for t in P.TASKS for c in t["checks"])
+
+
+def images(url, body, headers, timeout):
+    if body is None:
+        return 404, {}
+    if body["model"] == "broken":
+        return 500, {"error": {"message": "no"}}
+    return 200, {"data": [{"b64_json": PNG}], "model": body["model"]}
+
+
+def test_every_model_draws_every_task_with_seeds_and_failures_are_kept_apart(tmp_path):
+    asked = []
+
+    def server(url, body, headers, timeout):
+        if body is not None:
+            asked.append((url.rsplit("/", 1)[-1], body["model"], body["seed"], body["response_format"]))
+        return images(url, body, headers, timeout)
+    out = P.make("http://x", ["a", "broken"], tmp_path, transport=server, per_task=2)
+    assert len(asked) == 2 * 2 * len(P.TASKS) and all(a[0] == "generations" and a[3] == "b64_json" for a in asked)
+    assert {a[2] for a in asked} == {1, 2}
+    assert len(out["pictures"]) == 2 * len(P.TASKS) and out["failed"] == {"broken": 2 * len(P.TASKS)}
+    for p in out["pictures"]:
+        assert (tmp_path / p["file"]).read_bytes().startswith(b"\x89PNG") and p["model"] == "a"
+    assert json.loads((tmp_path / "pictures.json").read_text(encoding="utf-8"))["pictures"] == out["pictures"]
+
+
+def test_the_page_is_blind_shuffled_and_self_contained(tmp_path):
+    out = P.make("http://x", ["model-one", "model-two"], tmp_path, transport=images, per_task=3)
+    sheet, key = P.sheet(out, tmp_path, seed=1)
+    assert "model-one" not in sheet and "model-two" not in sheet and "<script src" not in sheet and "http" not in sheet
+    assert sheet.count("data:image/") == 0 and PNG[:40] in sheet            # pictures inside the page's data
+    assert len(key["pictures"]) == 6 * len(P.TASKS) and all(k in sheet for k in key["pictures"])
+    order = [v["model"] for v in key["pictures"].values()]
+    assert order != sorted(order)
+    assert P.sheet(out, tmp_path, seed=1)[1] == key != P.sheet(out, tmp_path, seed=2)[1]
+
+
+def test_a_vision_model_answers_the_same_list_as_structured_data(tmp_path):
+    out = P.make("http://x", ["a"], tmp_path, transport=images, per_task=1)
+    _, key = P.sheet(out, tmp_path, seed=1)
+    seen = []
+
+    def vision(url, body, headers, timeout):
+        if body is None:
+            return 404, {}
+        seen.append(body)
+        props = body["response_format"]["json_schema"]["schema"]["properties"]
+        return 200, {"choices": [{"message": {"content": json.dumps({k: True for k in props})}}]}
+    ticks = P.look("http://x", "seer", key, tmp_path, transport=vision)
+    assert len(seen) == len(P.TASKS)
+    body = seen[0]
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert body["messages"][-1]["content"][0]["type"] == "image_url"
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert all(v == {"type": "boolean"} for v in schema["properties"].values()) and schema["additionalProperties"] is False
+    assert "model" not in body["messages"][-1]["content"][-1]["text"].lower()      # not told who drew it
+    assert all(set(t["ticks"].values()) == {True} for t in ticks) and {t["picture"] for t in ticks} == set(key["pictures"])
+
+
+def test_ticks_are_counted_per_model_and_person_and_vision_model_are_compared():
+    key = {"pictures": {"x1": {"model": "a", "task": "kueche"}, "x2": {"model": "a", "task": "kueche"},
+                        "x3": {"model": "b", "task": "kueche"}}}
+    ids = [c["id"] for c in P.TASKS[0]["checks"]]
+    yes, no = {i: True for i in ids}, {i: False for i in ids}
+    person = [{"picture": "x1", "ticks": yes}, {"picture": "x2", "ticks": dict(yes, **{ids[0]: False})},
+              {"picture": "x3", "ticks": no}, {"picture": "zz", "ticks": yes}]
+    c = P.count(key, person)
+    assert c["models"]["a"]["pictures"] == 2 and c["models"]["a"]["met"] == 2 * len(ids) - 1
+    assert c["models"]["a"]["of"] == 2 * len(ids) and c["models"]["b"]["met"] == 0
+    assert c["models"]["a"]["checks"][ids[0]] == {"met": 1, "of": 2} and c["missing"] == 0
+    seer = [{"picture": "x1", "ticks": yes}, {"picture": "x2", "ticks": yes}, {"picture": "x3", "ticks": no}]
+    both = P.count(key, person, seer)
+    assert both["agreement"]["same"] == 3 * len(ids) - 1 and both["agreement"]["of"] == 3 * len(ids)
+    assert both["agreement"]["checks"][ids[0]] == {"same": 2, "of": 3}
+    assert P.count(key, person[:1])["missing"] == 2

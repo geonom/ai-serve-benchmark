@@ -3,7 +3,11 @@ python -m ai_serve_benchmark show <result.json> [--recheck] [--answers <item id>
 python -m ai_serve_benchmark report [<folder>] [--out page.html]
 python -m ai_serve_benchmark texts --model <id> --model <id> ... [--out results/texts.json]     models write texts
 python -m ai_serve_benchmark compare [results/texts.json]      a page to compare them blind, and its key file
-python -m ai_serve_benchmark votes <key.json> <votes.json>     count the votes saved from that page"""
+python -m ai_serve_benchmark votes <key.json> <votes.json>     count the votes saved from that page
+python -m ai_serve_benchmark pictures --model <picture model> ... [--out results/pictures]     models draw pictures
+python -m ai_serve_benchmark sheet [results/pictures]          a page to tick each picture's list blind, and its key
+python -m ai_serve_benchmark look [results/pictures] --model <vision model>     a vision model ticks the same lists
+python -m ai_serve_benchmark ticks <key.json> <ticks.json> [--other <ticks.json>]    count; with --other: agreement"""
 from __future__ import annotations
 
 import argparse
@@ -97,7 +101,53 @@ def main(argv=None) -> int:
     v = sub.add_parser("votes", help="count the votes saved from the comparison page")
     v.add_argument("key")
     v.add_argument("votes")
+    g = sub.add_parser("pictures", help="picture models draw the picture tasks")
+    g.add_argument("--model", action="append", required=True)
+    g.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    g.add_argument("--per-task", type=int, default=4)
+    g.add_argument("--out", default="results/pictures")
+    h = sub.add_parser("sheet", help="a page to tick each picture's list of questions, blind")
+    h.add_argument("folder", nargs="?", default="results/pictures")
+    h.add_argument("--seed", type=int, default=1)
+    lk = sub.add_parser("look", help="a vision model answers the same lists")
+    lk.add_argument("folder", nargs="?", default="results/pictures")
+    lk.add_argument("--model", required=True)
+    lk.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    k = sub.add_parser("ticks", help="count ticks; with --other, how often two sets agree")
+    k.add_argument("key")
+    k.add_argument("ticks")
+    k.add_argument("--other")
     a = ap.parse_args(argv)
+
+    if a.cmd in ("pictures", "sheet", "look", "ticks"):
+        from ai_serve_benchmark import pictures
+        api_key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        say = lambda line: print(line, flush=True)      # noqa: E731
+        if a.cmd == "pictures":
+            out = pictures.make(a.base_url, a.model, Path(a.out), per_task=a.per_task, api_key=api_key, progress=say)
+            print(f"{len(out['pictures'])} pictures -> {a.out}" + (f"; failed: {out['failed']}" if out["failed"] else ""))
+        elif a.cmd == "sheet":
+            folder = Path(a.folder)
+            made = json.loads((folder / "pictures.json").read_text(encoding="utf-8"))
+            page, key_file = pictures.sheet(made, folder, a.seed)
+            (folder / "sheet.html").write_text(page, encoding="utf-8")
+            (folder / "key.json").write_text(json.dumps(key_file, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"{len(key_file['pictures'])} pictures -> {folder / 'sheet.html'}\nkey (don't open before ticking) -> "
+                  f"{folder / 'key.json'}")
+        elif a.cmd == "look":
+            folder = Path(a.folder)
+            key_file = json.loads((folder / "key.json").read_text(encoding="utf-8"))
+            got = pictures.look(a.base_url, a.model, key_file, folder, api_key=api_key)
+            name = folder / f"ticks-{pictures._slug(a.model)}.json"
+            name.write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"{len(got)} of {len(key_file['pictures'])} pictures ticked -> {name}")
+            print(pictures.report(pictures.count(key_file, got), a.model))
+        else:
+            key_file = json.loads(Path(a.key).read_text(encoding="utf-8"))
+            mine = json.loads(Path(a.ticks).read_text(encoding="utf-8"))
+            other = json.loads(Path(a.other).read_text(encoding="utf-8")) if a.other else None
+            print(pictures.report(pictures.count(key_file, mine, other)))
+        return 0
 
     if a.cmd in ("texts", "compare", "votes"):
         from ai_serve_benchmark import texts
