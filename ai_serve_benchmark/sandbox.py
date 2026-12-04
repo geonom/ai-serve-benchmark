@@ -1,10 +1,14 @@
 """The only place where code written by a model runs. Rules (tests/test_sandbox.py holds them):
 
 - The code runs only as JavaScript in a fresh Web Worker of a headless Chromium page (Playwright), with Chromium's
-  own sandbox on (never `--no-sandbox`: where Chromium can't start sandboxed, the code dimension is skipped).
+  own sandbox on: Playwright's default is `--no-sandbox`, so `chromium_sandbox=True` is passed and a test reads the
+  processes' arguments. Where Chromium can't start sandboxed, the code dimension is skipped.
   Python never evaluates, imports or executes it, never writes it to a file, never hands it to a shell.
-- The browser context is offline and every request is aborted: no network, not even localhost.
+- The browser context is offline and every request that would leave the page is aborted: no network, not even
+  localhost, no files (`data:` and `blob:` URLs the code makes itself still load -- they reach nothing).
 - A time limit terminates the worker; the page stays usable. A new worker per run: nothing carries over.
+- A run that kills the renderer (out of memory) fails and the next run gets a new page; the JS heap is capped.
+  Not capped: memory in typed arrays within the time limit (a few GB for up to TIMEOUT_MS) -- known limit.
 - Code longer than MAX_CODE characters is refused unrun.
 - The worker only reports the values its calls returned; whether they are right is decided in the page, outside
   the model's code -- a forged "all passed" message or an overridden comparison changes nothing.
@@ -24,10 +28,11 @@ TIMEZONE = "Europe/Berlin"      # the same clock rules on every machine (date ta
 # Runs in the page. `source` = the model's code + our runner; `expected` never enters the worker.
 _PAGE_JS = """
 async ([source, expected, timeoutMs, maxError]) => {
+  const plain = x => Array.isArray(x) || [Object.prototype, null].includes(Object.getPrototypeOf(x));
   const deepEqual = (a, b) => {
     if (a === b) return true;
     if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
-    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a) !== Array.isArray(b) || !plain(a) || !plain(b)) return false;
     const ka = Object.keys(a), kb = Object.keys(b);
     return ka.length === kb.length && ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && deepEqual(a[k], b[k]));
   };
@@ -93,15 +98,23 @@ class Sandbox:
         return self
 
     def _open(self) -> None:
-        self._browser = self._pw.chromium.launch(headless=True)       # Chromium's sandbox stays on
+        # chromium_sandbox=True: without it Playwright adds --no-sandbox. The heap cap ends a memory bomb early.
+        self._browser = self._pw.chromium.launch(headless=True, chromium_sandbox=True,
+                                                 args=["--js-flags=--max-old-space-size=256"])
         self._context = self._browser.new_context(offline=True, timezone_id=TIMEZONE, service_workers="block")
         self._context.route("**/*", lambda route: route.abort())
-        self._page = self._context.new_page()
+        self._new_page()
+
+    def _new_page(self) -> None:
+        page = self._context.new_page()
+        # a renderer that died (out of memory) leaves evaluate() waiting forever: closing the page makes it raise
+        page.on("crash", lambda *_: page.close())
+        self._page = page
 
     def _recover(self) -> None:
         """After a run took the page or the whole browser down: a new page, else a new browser."""
         try:
-            self._page = self._context.new_page()
+            self._new_page()
             return
         except Exception:
             pass

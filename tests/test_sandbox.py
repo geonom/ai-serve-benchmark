@@ -112,3 +112,61 @@ def test_a_dead_browser_is_started_again_and_never_ends_the_run(box):
     assert box.run("function doppelt(x) { return 2 * x; }", TESTS)["results"] == [True, True]   # ... the next is not
     box._page.close()
     assert box.run("function doppelt(x) { return 2 * x; }", TESTS)["results"] == [True, True]
+
+
+# --- found by an independent audit (2026-12-04) that attacked the sandbox ---------------------------------------
+
+def _descendant_command_lines():
+    """Command lines of every process started (directly or not) by this test process. Linux only."""
+    import os
+    parents = {}
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            stat = open(f"/proc/{pid}/stat").read()
+            parents[int(pid)] = int(stat.rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            pass
+    mine, grew = {os.getpid()}, True
+    while grew:
+        grew = False
+        for pid, ppid in parents.items():
+            if ppid in mine and pid not in mine:
+                mine.add(pid)
+                grew = True
+    out = []
+    for pid in mine - {os.getpid()}:
+        try:
+            out.append(open(f"/proc/{pid}/cmdline").read().replace("\0", " "))
+        except OSError:
+            pass
+    return out
+
+
+def test_chromium_really_runs_with_its_own_sandbox(box):
+    """Playwright starts Chromium with --no-sandbox unless told otherwise; the docstring promised the opposite and
+    nothing checked it."""
+    import sys
+    if not sys.platform.startswith("linux"):
+        pytest.skip("reads /proc")
+    browsers = [c for c in _descendant_command_lines() if "chrom" in c.lower() and "--type=" in c or "headless" in c]
+    assert browsers, "no browser process found"
+    assert not [c for c in browsers if "--no-sandbox" in c]
+
+
+def test_running_out_of_memory_fails_the_run_and_nothing_hangs(box):
+    """The renderer dies of the code's memory hunger; before, the call then never returned and the whole benchmark
+    run stood still."""
+    import time
+    bomb = "const keep=[]; for(;;){ keep.push(new Array(1e6).fill(1.5)) }\nfunction doppelt(x){return 2*x}"
+    t0 = time.monotonic()
+    r = box.run(bomb, TESTS)
+    assert r["results"] == [False, False] and time.monotonic() - t0 < 30
+    assert box.run("function doppelt(x) { return 2 * x; }", TESTS)["results"] == [True, True]
+
+
+def test_only_plain_objects_and_arrays_equal_plain_expectations(box):
+    tests = [{"call": "f()", "expect": {}}, {"call": "g()", "expect": {}}, {"call": "h()", "expect": []}]
+    r = box.run("function f(){return new Map()} function g(){return new Date()} function h(){return new Set()}", tests)
+    assert r["results"] == [False, False, False]
+    assert box.run("function f(){return {}} function g(){return Object.create(null)} function h(){return []}",
+                   tests)["results"][0::2] == [True, True]

@@ -105,7 +105,7 @@ def build(w: World) -> List[Item]:
         im, d = _page(760, 420)
         d.rectangle((14, 14, 746, 406), outline=INK, width=3)
         d.text((40, 36), COMPANY, fill=INK, font=_font(30, bold=True))
-        d.text((40, 96), f"Veganer Käsekuchen {FLAVOURS[f]}", fill=INK, font=_font(34, bold=True))
+        d.text((40, 96), f"Veganer Käsekuchen {FLAVOURS[f]}", fill=INK, font=_font(27, bold=True))   # fits
         d.text((40, 170), f"Durchmesser: {cm} cm", fill=INK, font=_font(26))
         d.text((40, 220), f"Charge: {batch}", fill=INK, font=_font(26))
         d.text((40, 270), f"Mindestens haltbar bis: {w.date_long(mhd)}", fill=INK, font=_font(26))
@@ -131,7 +131,7 @@ def build(w: World) -> List[Item]:
         c = w.customer(key)
         flav = r.sample(list(FLAVOURS), 4)
         qty = [r.randrange(3, 19) for _ in flav]
-        number, date = f"LS-{r.randrange(10000, 100000)}", w.today - days(r.randrange(0, 3))
+        number, date = f"LS-{r.randrange(10000, 100000)}", w.day(-r.randrange(0, 3))      # never a Sunday
         im, d = _page(900, 520)
         d.text((40, 30), f"LIEFERSCHEIN {number}", fill=INK, font=_font(30, bold=True))
         d.text((40, 80), f"{COMPANY} Manufaktur  →  {c.name}, {c.city}", fill=INK, font=_font(22))

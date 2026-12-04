@@ -30,8 +30,9 @@ def available() -> str:
 
 def system(w: World) -> str:
     return (f"Du programmierst für den Webshop von {COMPANY}, einer Manufaktur für vegane Käsekuchen. Schreibe "
-            "JavaScript ohne Bibliotheken, das im Browser läuft. Antworte nur mit dem JSON-Objekt "
-            '{"code": "..."}: der vollständige Quelltext der verlangten Funktion (Hilfsfunktionen sind erlaubt), '
+            "JavaScript ohne Bibliotheken. Antworte nur mit dem JSON-Objekt "
+            '{"code": "..."}: der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration '
+            "(`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, "
             "ohne Erklärung, ohne Markdown.")
 
 
@@ -52,7 +53,7 @@ def build(w: World) -> List[Item]:
 
     # 1 -- a price
     r = w.rng("code_price")
-    unit = r.choice((2450, 2650, 2890))
+    unit = r.choice((2450, 2650, 2850))
     add("price", "Ein Preis",
         f"Schreibe `gesamtPreis(stueck)`: Ein Kuchen kostet {euro(unit)} Euro. Gib den Gesamtpreis in Cent als "
         f"ganze Zahl zurück.",
@@ -77,7 +78,12 @@ def build(w: World) -> List[Item]:
         [t("istBestellnummer('KW-48213')", True), t("istBestellnummer('KW-4821')", False),
          t("istBestellnummer('KW-482133')", False), t("istBestellnummer('kw-48213')", False),
          t("istBestellnummer(' KW-48213')", False), t("istBestellnummer('KW 48213')", False),
-         t("istBestellnummer('RE-48213')", False), t("istBestellnummer('KW-4821a')", False)],
+         t("istBestellnummer('RE-48213')", False), t("istBestellnummer('KW-4821a')", False),
+         # audit 2026-12-04: these wrong variants passed -- a trailing space or newline, a number that isn't digits
+         t("istBestellnummer('KW-48213 ')", False), t("istBestellnummer('KW-48213\\n')", False),
+         t("istBestellnummer('KW-4.821')", False), t("istBestellnummer('KW-+4821')", False),
+         t("istBestellnummer('KW48213')", False), t("istBestellnummer('')", False),
+         t("istBestellnummer('KW-00000')", True)],
         "function istBestellnummer(text) { return /^KW-\\d{5}$/.test(text); }")
 
     # 4 -- whole crates
@@ -91,10 +97,11 @@ def build(w: World) -> List[Item]:
     # 5 -- a German amount
     add("parse_amount", "Einen deutschen Geldbetrag lesen",
         "Schreibe `betragInCent(text)`: Der Text ist ein Geldbetrag in deutscher Schreibweise, mit oder ohne "
-        "Tausenderpunkt, mit oder ohne Euro-Zeichen und Leerzeichen (z. B. `1.284,50 €`, `12,90`, `7 €`, `0,05€`). "
+        "Tausenderpunkt, mit oder ohne Euro-Zeichen und Leerzeichen, mit zwei Nachkommastellen oder ganz ohne (z. B. `1.284,50 €`, `12,90`, `7 €`, `0,05€`). "
         "Gib den Betrag in Cent als ganze Zahl zurück.",
         [t("betragInCent('1.284,50 €')", 128450), t("betragInCent('12,90')", 1290), t("betragInCent('7 €')", 700),
-         t("betragInCent('0,05€')", 5), t("betragInCent('12.000,00 €')", 1200000), t("betragInCent('19,9')", 1990),
+         t("betragInCent('0,05€')", 5), t("betragInCent('12.000,00 €')", 1200000), t("betragInCent('19,90')", 1990),
+         t("betragInCent('1,15')", 115),
          t("betragInCent(' 2.217,00 € ')", 221700)],
         "function betragInCent(text) { const s = text.replace(/[€\\s.]/g, '').replace(',', '.');"
         " return Math.round(parseFloat(s) * 100); }")
