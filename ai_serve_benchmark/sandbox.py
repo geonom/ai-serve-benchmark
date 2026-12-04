@@ -86,14 +86,30 @@ class Sandbox:
         from playwright.sync_api import sync_playwright
         self._pw = sync_playwright().start()
         try:
-            self._browser = self._pw.chromium.launch(headless=True)       # Chromium's sandbox stays on
-            self._context = self._browser.new_context(offline=True, timezone_id=TIMEZONE, service_workers="block")
-            self._context.route("**/*", lambda route: route.abort())
-            self._page = self._context.new_page()
+            self._open()
         except Exception:
             self._pw.stop()
             raise
         return self
+
+    def _open(self) -> None:
+        self._browser = self._pw.chromium.launch(headless=True)       # Chromium's sandbox stays on
+        self._context = self._browser.new_context(offline=True, timezone_id=TIMEZONE, service_workers="block")
+        self._context.route("**/*", lambda route: route.abort())
+        self._page = self._context.new_page()
+
+    def _recover(self) -> None:
+        """After a run took the page or the whole browser down: a new page, else a new browser."""
+        try:
+            self._page = self._context.new_page()
+            return
+        except Exception:
+            pass
+        try:
+            self._browser.close()
+        except Exception:
+            pass
+        self._open()
 
     def __exit__(self, *exc: Any) -> None:
         try:
@@ -108,11 +124,20 @@ class Sandbox:
             return {"results": failed, "error": "code too long" if isinstance(code, str) else "no code"}
         source = code + _runner([t["call"] for t in tests])
         expected = json.loads(json.dumps([t["expect"] for t in tests]))
-        try:
-            out = self._page.evaluate(_PAGE_JS, [source, expected, timeout_ms, MAX_ERROR])
-        except Exception as e:      # the page died: a new one for the next run
-            self._page = self._context.new_page()
-            return {"results": failed, "error": f"the page failed: {str(e).splitlines()[0][:MAX_ERROR - 20]}"}
+        out = None
+        for attempt in (1, 2):      # the page or browser may be dead from an earlier run: start afresh, try once more
+            try:
+                out = self._page.evaluate(_PAGE_JS, [source, expected, timeout_ms, MAX_ERROR])
+                break
+            except Exception as e:
+                why = f"the page failed: {str(e).splitlines()[0][:MAX_ERROR - 20]}"
+                try:
+                    self._recover()
+                except Exception as again:
+                    return {"results": failed, "error": (why + f" (and could not be restarted: "
+                                                         f"{str(again).splitlines()[0][:80]})")[:MAX_ERROR]}
+                if attempt == 2:    # it died again with this code: the code's doing
+                    return {"results": failed, "error": why[:MAX_ERROR]}
         results = [r is True for r in out.get("results", [])][:len(tests)]
         error = out.get("error")
         return {"results": results + failed[len(results):],

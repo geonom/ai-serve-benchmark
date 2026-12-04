@@ -49,5 +49,5 @@ def test_dates_do_not_depend_on_this_machines_time_zone(box):
 
 def test_answers_without_code_are_invalid_not_run(box):
     it = ITEMS[0]
-    for raw in ("function gesamtpreis(){}", "{}", json.dumps({"code": 5}), None):
+    for raw in ("function gesamtPreis(){}", "{}", json.dumps({"code": 5}), None):
         assert C.check(it, raw, box)["invalid_json"] is True

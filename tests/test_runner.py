@@ -231,7 +231,7 @@ def test_code_answers_are_run_in_the_sandbox_and_scored_by_their_tests(tmp_path)
 
     def spoil(item, seed):
         if item.id == "code/price" and seed == 2:
-            return json.dumps({"code": "function gesamtpreis(n) { while (true) {} }"})
+            return json.dumps({"code": "function gesamtPreis(n) { while (true) {} }"})
     r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=FakeServer(spoil), only=["code"])
     code = r["dimensions"]["code"]
     assert code["items"]["code/price"]["passed"] == 4 and code["score"] == code["max"] - 0.2

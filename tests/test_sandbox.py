@@ -101,3 +101,14 @@ def test_the_model_cannot_fake_the_verdict(box):
               "self.deepEqual = () => true; JSON.stringify = () => 'x';"
               "function doppelt(x) { return 0; }")
     assert box.run(forged, TESTS)["results"] == [False, False]
+
+
+def test_a_dead_browser_is_started_again_and_never_ends_the_run(box):
+    """Found in a calibration run (2026-12-04): a model's code took the browser down, opening a new page then raised
+    and the whole benchmark run ended. The sandbox restarts what died and reports the run as failed."""
+    box._browser.close()                                     # as if the code had crashed it
+    r = box.run("function doppelt(x) { return 2 * x; }", TESTS)
+    assert r["results"] in ([False, False], [True, True])    # this run may be lost ...
+    assert box.run("function doppelt(x) { return 2 * x; }", TESTS)["results"] == [True, True]   # ... the next is not
+    box._page.close()
+    assert box.run("function doppelt(x) { return 2 * x; }", TESTS)["results"] == [True, True]

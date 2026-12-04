@@ -15,7 +15,7 @@ from typing import Any, Dict, List
 
 from ai_serve_benchmark import sandbox
 from ai_serve_benchmark.item import Item
-from ai_serve_benchmark.world import COMPANY, FLAVOURS, World, days
+from ai_serve_benchmark.world import COMPANY, FLAVOURS, World, days, euro
 
 ID = "code"
 TITLE = "Code schreiben und reparieren"
@@ -54,20 +54,20 @@ def build(w: World) -> List[Item]:
     r = w.rng("code_price")
     unit = r.choice((2450, 2650, 2890))
     add("price", "Ein Preis",
-        f"Schreibe `gesamtpreis(stueck)`: Ein Kuchen kostet {unit / 100:.2f} Euro. Gib den Gesamtpreis in Cent als "
+        f"Schreibe `gesamtPreis(stueck)`: Ein Kuchen kostet {euro(unit)} Euro. Gib den Gesamtpreis in Cent als "
         f"ganze Zahl zurück.",
-        [t(f"gesamtpreis({n})", n * unit) for n in (1, 3, 12)] + [t("gesamtpreis(0)", 0)],
-        f"function gesamtpreis(stueck) {{ return stueck * {unit}; }}")
+        [t(f"gesamtPreis({n})", n * unit) for n in (1, 3, 12)] + [t("gesamtPreis(0)", 0)],
+        f"function gesamtPreis(stueck) {{ return stueck * {unit}; }}")
 
     # 2 -- tier prices
     r = w.rng("code_tier")
     p1, p2, p3 = r.choice((2450, 2650)), r.choice((2290, 2390)), r.choice((2090, 2190))
     tier = lambda n: p1 if n < 10 else p2 if n < 20 else p3      # noqa: E731
     add("tier_price", "Staffelpreise",
-        f"Schreibe `stueckpreis(stueck)`: Stückpreis in Cent je Kuchen nach Bestellmenge – 1 bis 9 Stück: {p1}, "
+        f"Schreibe `stueckPreis(stueck)`: Stückpreis in Cent je Kuchen nach Bestellmenge – 1 bis 9 Stück: {p1}, "
         f"10 bis 19 Stück: {p2}, ab 20 Stück: {p3}.",
-        [t(f"stueckpreis({n})", tier(n)) for n in (1, 9, 10, 19, 20, 75)],
-        f"function stueckpreis(n) {{ return n < 10 ? {p1} : n < 20 ? {p2} : {p3}; }}")
+        [t(f"stueckPreis({n})", tier(n)) for n in (1, 9, 10, 19, 20, 75)],
+        f"function stueckPreis(n) {{ return n < 10 ? {p1} : n < 20 ? {p2} : {p3}; }}")
 
     # 3 -- a format check
     add("order_number", "Ein Format prüfen",
