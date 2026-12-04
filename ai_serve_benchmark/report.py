@@ -24,7 +24,7 @@ th{font-weight:600;font-size:13px;color:var(--muted)}td.n{text-align:right;font-
 .scroll{overflow-x:auto}.cell{min-width:86px}.track{height:6px;background:var(--soft);border-radius:3px;margin-top:3px}
 .fill{height:6px;background:var(--bar);border-radius:3px}.small{font-size:12.5px;color:var(--muted)}
 .warn{color:var(--warn)}details{margin:6px 0}summary{cursor:pointer}code{font-size:13px}
-.dots span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;background:var(--soft)}
+.dots{white-space:nowrap}td.n{white-space:nowrap}.dots span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;background:var(--soft)}
 .dots span.ok{background:var(--bar)}
 """
 
@@ -101,7 +101,7 @@ def render(results: List[Dict[str, Any]]) -> str:
                 seconds += (d.get("speed") or {}).get("seconds") or 0
             else:
                 why = (r.get("skipped") or {}).get(did)
-                row.append(f'<td class="small">{"–" if not why else _e(why)[:60]}</td>')
+                row.append(f'<td class="small">{"–" if not why else _e(why.split(":")[0])}</td>')
         load_s = r.get("first_request_seconds")
         row.append(f'<td class="n">{seconds / 60:.1f} min'
                    + (f'<div class="small">first answer {load_s:.0f} s</div>' if load_s is not None else "") + "</td>")

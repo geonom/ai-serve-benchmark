@@ -73,6 +73,8 @@ def main(argv=None) -> int:
     r.add_argument("--only", action="append", default=[], help="run only this dimension (repeatable)")
     r.add_argument("--parallel", type=int, default=4,
                    help="runs of an item sent side by side after the first, timed one (1 = one after another)")
+    r.add_argument("--world-seed", type=int, default=1,
+                   help="draws the company's concrete values; results are only comparable for the same seed")
     r.add_argument("--out", default="results")
     s = sub.add_parser("show", help="the report of a saved result")
     s.add_argument("result")
@@ -88,7 +90,7 @@ def main(argv=None) -> int:
         for model in a.model:
             for thinking in {"off": [False], "on": [True], "both": [False, True]}[a.thinking]:
                 result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
-                                    parallel=a.parallel)
+                                    parallel=a.parallel, world_seed=a.world_seed)
                 print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
         return 0
     if a.cmd == "report":
