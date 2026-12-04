@@ -104,3 +104,37 @@ def test_german_and_english_are_counted_apart():
     ids = [c["id"] for c in P.TASKS[1]["checks"]]
     c = P.count(key, [{"picture": "x1", "ticks": {i: True for i in ids}}, {"picture": "x2", "ticks": {i: False for i in ids}}])
     assert c["models"]["a [de]"]["met"] == len(ids) and c["models"]["a [en]"]["met"] == 0
+
+
+def test_models_that_take_positions_get_a_third_version_with_a_layout(tmp_path):
+    bodies = []
+
+    def server(url, body, headers, timeout):
+        if body is None:
+            return (200, {"data": [{"id": "placer", "layout": True}, {"id": "plain"}]}) if url.endswith("/models") \
+                else (404, {})
+        bodies.append(body)
+        return images(url, body, headers, timeout)
+    out = P.make("http://x", ["placer", "plain"], tmp_path, transport=server, per_task=1)
+    n = len(P.TASKS)
+    assert len(bodies) == 3 * n + 2 * n
+    laid = [b for b in bodies if "layout" in b]
+    assert len(laid) == n and all(b["model"] == "placer" for b in laid)
+    assert {p["lang"] for p in out["pictures"] if p["model"] == "placer"} == {"de", "en", "layout"}
+    for task in P.TASKS:
+        for e in task["layout"]:
+            left, top, right, bottom = e["box"]
+            assert 0 <= left < right <= 1 and 0 <= top < bottom <= 1 and e["kind"] in ("object", "character", "text")
+            assert (e["kind"] == "text") == ("text" in e) and e["caption"]
+    kueche = P.TASKS[0]["layout"]
+    word = next(e for e in kueche if e["kind"] == "text")
+    horse, woman, snake = (next(e for e in kueche if k in e["caption"]) for k in ("horse", "woman", "snake"))
+    assert word["text"] == "Küche" and snake["box"][2] <= word["box"][0]            # the snake left of the K
+    assert horse["box"][3] <= word["box"][1] + 0.03 and woman["box"][1] >= word["box"][3]   # on top / below
+
+
+def test_a_folder_filled_in_two_goes_keeps_the_other_models_pictures(tmp_path):
+    P.make("http://x", ["a", "b"], tmp_path, transport=images, per_task=1)
+    out = P.make("http://x", ["b", "c"], tmp_path, transport=images, per_task=2)
+    per = {m: sum(p["model"] == m for p in out["pictures"]) for m in "abc"}
+    assert per == {"a": 2 * len(P.TASKS), "b": 4 * len(P.TASKS), "c": 4 * len(P.TASKS)}

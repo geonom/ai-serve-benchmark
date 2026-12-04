@@ -4,7 +4,9 @@ separate file) and by a vision model that answers the same list as structured da
 up per picture model and shows how often person and vision model agree: only then is it known how far the
 automatic ticks can be trusted. Beauty is not judged.
 
-Every task is asked in German and in English and counted apart. The server needs OpenAI's `/v1/images/generations` with `response_format: b64_json`; `seed` is sent along."""
+Every task is asked in German and in English and counted apart. Models that take positions (ai-serve lists them
+with `layout: true`, e.g. MOSS-Image) get a third version: the English text plus a layout -- boxes with a caption
+each -- to see whether stating the places exactly gives better pictures (owner, 2026-12-04). The server needs OpenAI's `/v1/images/generations` with `response_format: b64_json`; `seed` is sent along."""
 from __future__ import annotations
 
 import base64
@@ -37,6 +39,13 @@ TASKS: List[Dict[str, Any]] = [
                    "the letter e. Below the letter c sits an elderly woman holding a closed umbrella. Directly to the "
                    "left of the K a snake winds its way from bottom to top; it is wearing a party hat. The background "
                    "consists of psychedelic, blurred areas of colour in a polka-dot look."),
+     "layout": [
+         {"kind": "text", "text": "Küche", "box": [0.20, 0.38, 0.80, 0.62], "caption": "the word in large bold letters"},
+         {"kind": "object", "box": [0.64, 0.14, 0.86, 0.40], "caption": "a horse standing on top of the letter e"},
+         {"kind": "character", "box": [0.40, 0.62, 0.62, 0.96],
+          "caption": "an elderly woman sitting below the letter c, holding a closed, folded umbrella"},
+         {"kind": "object", "box": [0.05, 0.22, 0.19, 0.82],
+          "caption": "a snake winding upwards from bottom to top, wearing a party hat on its head"}],
      "checks": _checks(
          ("wort", "Steht groß in der Bildmitte genau das Wort „Küche“, richtig geschrieben, mit ü?"),
          ("pferd", "Steht ein Pferd auf dem Buchstaben e?"),
@@ -57,6 +66,15 @@ TASKS: List[Dict[str, Any]] = [
                    "side on white cake plates. The left cake is topped with blueberries, the middle one is plain "
                    "white, the right one is topped with pieces of mango. In front of the middle cake stands a small "
                    "sign that reads “Klassik 26 cm”. One slice is missing from the middle cake."),
+     "layout": [
+         {"kind": "object", "box": [0.04, 0.34, 0.34, 0.70],
+          "caption": "a round cheesecake topped with blueberries on a white cake plate"},
+         {"kind": "object", "box": [0.35, 0.34, 0.65, 0.70],
+          "caption": "a plain white round cheesecake with one slice missing, on a white cake plate"},
+         {"kind": "object", "box": [0.66, 0.34, 0.96, 0.70],
+          "caption": "a round cheesecake topped with pieces of mango on a white cake plate"},
+         {"kind": "text", "text": "Klassik 26 cm", "box": [0.38, 0.72, 0.62, 0.84],
+          "caption": "a small sign standing in front of the middle cake"}],
      "checks": _checks(
          ("drei", "Sind genau drei Kuchen zu sehen?"),
          ("links", "Ist der linke Kuchen mit Blaubeeren belegt?"),
@@ -78,12 +96,25 @@ def make(base_url: str, models: Iterable[str], out_dir: Path, transport: runner.
     base, out_dir = base_url.rstrip("/"), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    models = list(models)
     out: Dict[str, Any] = {"started": dt.datetime.now().isoformat(timespec="seconds"), "pictures": [], "failed": {}}
+    try:        # a folder may be filled in several goes: other models' pictures stay, these models' are replaced
+        before = json.loads((out_dir / "pictures.json").read_text(encoding="utf-8"))
+        out["pictures"] = [p for p in before.get("pictures") or [] if p.get("model") not in models]
+        out["failed"] = {m: n for m, n in (before.get("failed") or {}).items() if m not in models}
+    except (OSError, ValueError):
+        pass
+    status, catalog = transport(base + "/v1/images/models", None, headers, 30)
+    with_layout = {m.get("id") for m in (catalog.get("data") or []) if isinstance(m, dict) and m.get("layout")} \
+        if status == 200 and isinstance(catalog, dict) else set()
     for model in models:
-        for task, lang in ((t, lg) for t in TASKS for lg in LANGUAGES):
+        versions = LANGUAGES + (("layout",) if model in with_layout else ())
+        for task, lang in ((t, lg) for t in TASKS for lg in versions):
             for seed in range(1, per_task + 1):
-                body = {"model": model, "prompt": task["prompt" if lang == "de" else "prompt_" + lang], "n": 1, "size": "1024x1024", "seed": seed,
-                        "response_format": "b64_json"}
+                body = {"model": model, "prompt": task["prompt" if lang == "de" else "prompt_en"], "n": 1,
+                        "size": "1024x1024", "seed": seed, "response_format": "b64_json"}
+                if lang == "layout":
+                    body["layout"] = task["layout"]
                 t0 = dt.datetime.now()
                 status, answer = transport(base + "/v1/images/generations", body, headers, TIMEOUT_S)
                 data = ((answer.get("data") or [{}])[0] or {}).get("b64_json") if status == 200 else None
@@ -155,7 +186,7 @@ function show() {
   const task = DATA.tasks[next.task];
   now = {};
   $('pic').src = 'data:' + next.mime + ';base64,' + next.b64;
-  $('asked').textContent = task.prompt[next.lang] || task.prompt.de;
+  $('asked').textContent = task.prompt[next.lang] || task.prompt.en;
   const list = $('list'); list.textContent = '';
   for (const c of task.checks) {
     const row = document.createElement('div'); row.className = 'q';
