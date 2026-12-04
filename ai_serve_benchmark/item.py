@@ -135,3 +135,21 @@ def schema_error(schema: Dict[str, Any], value: Any, path: str = "") -> Optional
             if err:
                 return err
     return None
+
+
+def shown(item: "Item") -> Dict[str, Any]:
+    """What a result file keeps of an item, so that every answer can be read next to the prompt it answered:
+    the texts, the schema or tools, the pictures, and what was expected."""
+    import base64
+    out: Dict[str, Any] = {"system": item.system, "user": item.user, "expected": item.expected}
+    if item.tools:
+        out["tools"] = item.tools
+        out["reference"] = [{"name": n, "args": a} for n, a in (item.reference or [])]
+    else:
+        out["schema"] = item.schema
+    if item.tests:
+        out["tests"] = item.tests
+        out["reference"] = item.reference
+    if item.images:
+        out["images"] = [{"mime": kind, "b64": base64.b64encode(data).decode()} for kind, data in item.images]
+    return out

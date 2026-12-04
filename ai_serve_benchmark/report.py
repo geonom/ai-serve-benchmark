@@ -1,6 +1,8 @@
 """One self-contained HTML page from result files: per model a row with its score in every dimension, how stable the
-answers were, speed and the machine; below, every item with the runs it solved. No scripts from elsewhere, no
-network -- the file can be opened from disk or sent to someone.
+answers were, speed and the machine; below, every item with the runs it solved -- and, to open, the prompt as it
+was sent, every single answer, its verdict and what was expected (owner, 2026-12-04: everything must stay
+inspectable). No scripts, no network -- the file can be opened from disk or sent to someone. Nothing a model wrote
+becomes markup.
 
 The newest result per (model, thinking mode, machine) is shown."""
 from __future__ import annotations
@@ -26,6 +28,12 @@ th{font-weight:600;font-size:13px;color:var(--muted)}td.n{text-align:right;font-
 .warn{color:var(--warn)}details{margin:6px 0}summary{cursor:pointer}code{font-size:13px}
 .dots{white-space:nowrap}td.n{white-space:nowrap}.dots span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;background:var(--soft)}
 .dots span.ok{background:var(--bar)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--soft);padding:8px 10px;border-radius:6px;
+font-size:12.5px;line-height:1.45;max-height:460px;overflow:auto;margin:4px 0 10px}
+.item{border-top:1px solid var(--line);padding:4px 0}.item>summary{padding:4px 0}.in{margin:4px 0 12px 18px}
+.run>summary{font-size:13.5px}.run.no>summary{color:var(--warn)}.lbl{font-size:12px;color:var(--muted);margin-top:6px}
+img.pic{max-width:min(100%,640px);border:1px solid var(--line);border-radius:6px;display:block;margin:6px 0}
+.chip{display:inline-block;font-size:12px;color:var(--muted);margin-left:10px}
 """
 
 
@@ -72,6 +80,105 @@ def _cell(d: Dict[str, Any]) -> str:
             f'<div class="small">{st.get("mixed", 0)} unstable</div></td>')
 
 
+def _j(v: Any) -> str:
+    return json.dumps(v, ensure_ascii=False, indent=1)
+
+
+def _block(label: str, text: Any, fold: bool = False) -> str:
+    body = f"<pre>{_e(text)}</pre>"
+    if fold:
+        return f"<details><summary class=small>{_e(label)}</summary>{body}</details>"
+    return f"<div class=lbl>{_e(label)}</div>{body}"
+
+
+def _prompt(p: Any) -> str:
+    """The item as the model got it, and what counted as solved."""
+    if not isinstance(p, dict):
+        return "<p class=small>The prompt was not stored in this result file (it was written before prompts were kept).</p>"
+    out = [_block("System", p.get("system", ""), fold=True)]
+    for im in p.get("images") or []:
+        if im.get("mime") in ("image/png", "image/jpeg") and isinstance(im.get("b64"), str):
+            out.append(f'<img class=pic alt="the picture sent with the question" src="data:{im["mime"]};base64,'
+                       f'{_e(im["b64"])}">')
+    out.append(_block("User", p.get("user", "")))
+    if p.get("tools"):
+        lines = [f"{t['function']['name']}({', '.join(t['function']['parameters'].get('properties', {}))}) -- "
+                 f"{t['function'].get('description', '')}" for t in p["tools"]]
+        out.append(_block("Tools the model may call", "\n".join(lines), fold=True))
+        out.append(_block("Expected state of the order system afterwards", _j(p.get("expected")), fold=True))
+        out.append(_block("One way to get there", "\n".join(f"{c['name']}({_j(c['args'])})"
+                                                             for c in p.get("reference") or []), fold=True))
+    elif p.get("tests"):
+        out.append(_block("Test calls and the values they must return",
+                          "\n".join(f"{t['call']}  ->  {json.dumps(t['expect'], ensure_ascii=False)}"
+                                     for t in p["tests"]), fold=True))
+        out.append(_block("A solution that passes", p.get("reference", ""), fold=True))
+    else:
+        out.append(_block("Answer schema", _j(p.get("schema")), fold=True))
+        out.append(_block("Expected answer", _j(p.get("expected")), fold=True))
+    return "".join(out)
+
+
+def _run(a: Dict[str, Any], prompt: Any) -> str:
+    """One run: what came back and how it was scored."""
+    if "error" in a:
+        verdict = "no answer from the server (not counted)"
+    else:
+        verdict = "solved" if a.get("passed") else "failed"
+    facts = [f"seed {a.get('seed')}", verdict]
+    if a.get("seconds") is not None:
+        facts.append(f"{a['seconds']:.1f} s")
+    if a.get("tokens"):
+        facts.append(f"{a['tokens']} tokens")
+    if a.get("finish_reason") == "length":
+        facts.append("cut off at the token limit")
+    if a.get("invalid_json"):
+        facts.append("not valid JSON")
+    if a.get("bad_calls"):
+        facts.append(f"{a['bad_calls']} tool call(s) refused")
+    if a.get("loops_stopped"):
+        facts.append("stopped after the last allowed request")
+    body = []
+    if "error" in a:
+        body.append(_block("Server error", a["error"]))
+    if a.get("reasoning"):
+        body.append(_block("Thinking", a["reasoning"], fold=True))
+    if a.get("calls") is not None:
+        calls = "\n".join(f"{c.get('name')}({json.dumps(c.get('args'), ensure_ascii=False)})\n   -> "
+                          f"{json.dumps(c.get('result'), ensure_ascii=False)}" for c in a["calls"]) or "(no tool call)"
+        body.append(_block("Tool calls and what the system answered", calls))
+        body.append(_block("Closing text (not scored)", a.get("answer") or "(none)"))
+    else:
+        answer, code = a.get("answer"), None
+        if isinstance(prompt, dict) and prompt.get("tests") and isinstance(answer, str):
+            try:
+                code = json.loads(answer).get("code")
+            except (ValueError, AttributeError):
+                code = None
+        body.append(_block("Code" if isinstance(code, str) else "Answer",
+                           code if isinstance(code, str) else ("(none)" if answer is None else answer)))
+        if a.get("gateway_note"):
+            body.append(_block("The server's note", a["gateway_note"]))
+    tests = a.get("tests")
+    if isinstance(tests, list) and isinstance(prompt, dict) and prompt.get("tests"):
+        lines = [f"{'ok    ' if ok else 'FAILED'}  {t['call']}  ->  {json.dumps(t['expect'], ensure_ascii=False)}"
+                 for ok, t in zip(tests, prompt["tests"])]
+        body.append(_block("Test calls", "\n".join(lines) + (f"\nerror: {a['code_error']}" if a.get("code_error")
+                                                             else "")))
+    elif a.get("code_error"):
+        body.append(_block("Error when run", a["code_error"]))
+    wrong = [f for f in a.get("fields") or [] if not f.get("ok")]
+    if wrong:
+        body.append(_block("What was wrong", "\n".join(
+            f"{f['field']}: got {json.dumps(f.get('got'), ensure_ascii=False)}, expected "
+            f"{json.dumps(f.get('expected'), ensure_ascii=False)}" for f in wrong)))
+    if a.get("schema_error"):
+        body.append(_block("Does not follow the schema", a["schema_error"]))
+    ok = a.get("passed") and "error" not in a
+    return (f'<details class="run {"ok" if ok else "no"}"><summary>{_e(" · ".join(facts))}</summary>'
+            f'<div class=in>{"".join(body)}</div></details>')
+
+
 def render(results: List[Dict[str, Any]]) -> str:
     dims = [(d.ID, d.TITLE) for d in ALL]
     out = ["<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
@@ -109,7 +216,8 @@ def render(results: List[Dict[str, Any]]) -> str:
         out.append("<tr>" + "".join(row) + "</tr>")
     out.append("</table></div>")
 
-    out.append("<h2>Every item</h2><p>One dot per run; filled = solved.</p>")
+    out.append("<h2>Every item</h2><p>One dot per run; filled = solved. Open an item to read the prompt as it was "
+               "sent, and below it every run of every model: the answer, the verdict, and what was expected.</p>")
     for did, title in dims:
         rows = [r for r in results if did in r["dimensions"]]
         if not rows:
@@ -134,7 +242,27 @@ def render(results: List[Dict[str, Any]]) -> str:
                 cells.append(f'<td><div class="dots">{dots}</div><div class="small">{it["passed"]}/{it["runs"]}'
                              "</div></td>")
             out.append("<tr>" + "".join(cells) + "</tr>")
-        out.append("</table></div></details>")
+        out.append("</table></div>")
+        for i in ids:           # to open: the prompt and every run
+            holders = [r for r in rows if i in r["dimensions"][did]["items"]]
+            first = holders[0]["dimensions"][did]["items"][i]
+            # results of different dates may hold different wordings of an item: each model shows its own prompt
+            prompts = [r["dimensions"][did]["items"][i].get("prompt") for r in holders]
+            same = all(p == prompts[0] for p in prompts)
+            out.append(f"<details class=item><summary>{_e(first.get('title', i))} <code>{_e(i)}</code>"
+                       + "".join(f"<span class=chip>{_e(r['model'])[:18]} {r['dimensions'][did]['items'][i]['passed']}"
+                                 f"/{r['dimensions'][did]['items'][i]['runs']}</span>" for r in holders)
+                       + "</summary><div class=in>")
+            if same:
+                out.append(_prompt(prompts[0]))
+            for r, p in zip(holders, prompts):
+                it = r["dimensions"][did]["items"][i]
+                out.append(f"<details><summary><b>{_e(r['model'])}</b>{' (thinking)' if r.get('thinking') else ''} "
+                           f"<span class=small>{it['passed']}/{it['runs']} runs solved</span></summary>"
+                           "<div class=in>" + ("" if same else _prompt(p))
+                           + "".join(_run(a, p) for a in it["attempts"]) + "</div></details>")
+            out.append("</div></details>")
+        out.append("</details>")
 
     out.append("<h2>Speed and what went wrong</h2><div class='scroll'><table><tr><th>Model</th><th>Dimension</th>"
                "<th>Seconds per request</th><th>Tokens per second</th><th>Slips</th></tr>")

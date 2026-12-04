@@ -169,6 +169,9 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
             out["error"] = text
             return out
         usage, timings = answer.get("usage") or {}, answer.get("timings") or {}
+        thought = choice["message"].get("reasoning_content")
+        if thought:
+            out["reasoning"] = thought
         out.update(message=choice["message"], finish_reason=choice.get("finish_reason"),
                    tokens=usage.get("completion_tokens") or 0, gen_tps=timings.get("predicted_per_second"),
                    prompt_tps=timings.get("prompt_per_second"))
@@ -193,6 +196,8 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
             if "error" in r:
                 attempt.update(passed=False, error=r["error"])
                 return attempt
+            if r.get("reasoning"):
+                attempt["reasoning"] = r["reasoning"]
             attempt.update(answer=r["message"].get("content"), finish_reason=r["finish_reason"], tokens=r["tokens"],
                            gen_tps=r["gen_tps"], prompt_tps=r["prompt_tps"], passed=False)
             if not it.tests:        # code is run afterwards, in the sandbox, from the main thread
@@ -241,7 +246,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         items: Dict[str, Dict[str, Any]] = {}
         dim_t0 = time.monotonic()
         for it in dim.build(world):
-            entry = items[it.id] = {"title": it.title, "attempts": []}
+            entry = items[it.id] = {"title": it.title, "prompt": I.shown(it), "attempts": []}
             # the very first item starts with GIVE_UP_AFTER runs alone, so a server that never answers is noticed
             alone = runs if parallel <= 1 else GIVE_UP_AFTER if asked == 0 else 1
             for seed in range(1, alone + 1):          # alone: these give the speed figures

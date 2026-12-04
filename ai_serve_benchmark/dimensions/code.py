@@ -224,4 +224,5 @@ def check(item: Item, raw: Any, box: "sandbox.Sandbox") -> Dict[str, Any]:
     out = box.run(answer["code"], item.tests)
     n = sum(out["results"])
     return {"passed": n == len(item.tests), "invalid_json": False, "code_error": out["error"],
+            "tests": out["results"],
             "fields": [{"field": "tests_passed", "ok": n == len(item.tests), "expected": len(item.tests), "got": n}]}
