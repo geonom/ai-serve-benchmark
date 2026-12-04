@@ -21,6 +21,7 @@ python3 -m ai_serve_benchmark show results/<file>.json --answers extraction/orde
 - `--base-url` points at another server (default: ai-serve on this machine, `http://127.0.0.1:8030`); a key comes
   from `AI_SERVE_API_KEY` or `OPENAI_API_KEY`.
 - `--thinking on|off|both` (default off), `--only <dimension>`, `--parallel <n>`.
+- `--prompt-style describe|examples|both` (default describe), see below.
 - Pictures: `pip install pillow`. Code: `pip install playwright && playwright install chromium`. A dimension that
   can't run on a machine is skipped and named in the result, as is the picture dimension for a model that takes no
   pictures.
@@ -38,9 +39,9 @@ numbers. Results are only comparable for the same seed.
 | Reading data out | Vertrieb, Buchhaltung | 10 | an order mail or a supplier's invoice → the form's fields |
 | Questions about a document | Qualitätssicherung | 8 | a product sheet, delivery terms, the hygiene certificate, a handbook → values; three tasks ask for something the document doesn't hold |
 | Computing from tables | Produktion, Einkauf | 8 | a recipe, a week plan, tier prices, stock → numbers and dates |
-| Using tools | Kundenservice | 10 | one customer message, the model works with a simulated order system (up to 14 requests); only the system's state afterwards is scored |
-| Reading pictures | Wareneingang | 10 | a label, a delivery note, a chart, a temperature curve, a stamped certificate → values; three tasks need a comparison (which of three labels is past its date, what is missing against the order) |
-| Code | IT | 10 | a small JavaScript function for the web shop, run against test calls |
+| Using tools | Kundenservice | 11 | one customer message, the model works with a simulated order system (up to 14 requests); only the system's state afterwards is scored |
+| Reading pictures | Wareneingang | 10 | a label, a delivery note, a chart, a temperature curve, a stamped certificate → values; five tasks need a comparison (which of three labels is past its date, what is missing against the order, which invoice line does not add up) |
+| Code | IT | 10 | a small JavaScript function for the web shop, answered as source text in one code block and run against test calls |
 
 The tasks are in German, the language the company works in; one mail is in English.
 
@@ -53,7 +54,12 @@ The tasks are in German, the language the company works in; one mail is in Engli
   parameters are sent: the server's defaults apply, which with llama.cpp are the settings the model file carries.
   Temperature 0 is never used.
 - Thinking is switched on or off explicitly (`chat_template_kwargs.enable_thinking`).
-- Answers must follow the task's JSON schema (`response_format`). Comparison rules: strings ignore case, whitespace
+- Every field of an answer is explained in the prompt: its name, type or allowed values, and a few words on
+  what it holds (`ai_serve_benchmark/fields.py`). A server uses the JSON schema only to restrict the output --
+  llama.cpp does not show it to the model -- so nothing the model needs stands in the schema alone.
+  `--prompt-style examples` adds one example answer with invented values; an answer that holds one of those
+  values where another was expected is counted ("copied example").
+- Answers must follow the task's JSON schema (`response_format`); code is answered as plain source text. Comparison rules: strings ignore case, whitespace
   and quotation marks around the whole text; numbers allow half a cent; `null`, `true`, `false` exactly; lists
   without order.
 - Speed: the first run of each task goes out alone and is timed; the others are sent four at a time. The first
@@ -121,13 +127,27 @@ Written on 2026-12-03/04, on one machine (RTX 3090 + RTX 4060 Ti, llama.cpp b128
 
 "–": the model (as loaded here) takes no pictures. "Unstable": tasks solved in some of the 12 runs only.
 
-After that run the tasks were changed, because the large models solved every tool task and almost every inbox
+`results/report.html` (made by `report`) opens every task to the prompt as it was sent, every single answer, its
+verdict and what was expected; result files written before 2026-12-04 hold the answers but not the prompts.
+
+After that run the tasks were changed twice. First, because the large models solved every tool task and almost every inbox
 task: five tool tasks and six inbox mails were replaced by harder ones, three picture tasks and two code tasks were
 added (two easy picture tasks and one easy code task removed). **For today's tasks these numbers no longer hold in
 those four dimensions**; data, documents and tables are unchanged. What has been run on today's tasks: the two 4B
 models, 5 runs, inbox and tools only -- tools 7.2 and 7.4 of 10 (before: 9.7 and 8.9), inbox 9.6 and 8.6 of 12
-(before: 11.0 and 11.0; measured before the last rewording of the sender rule). The new picture and code tasks have
-not been run against any model, nor have the 12B and 26B models seen any of the new tasks.
+(before: 11.0 and 11.0; measured before the last rewording of the sender rule). The 12B model then solved
+these harder tasks almost completely too (5 runs: tools 10 of 10, pictures 10 of 10, inbox 11.4 of 12, code 7.4 of
+10), so two more tool tasks and two more picture tasks were added.
+
+Second, after an audit of every failed answer (does the prompt contradict itself?) and every easy success (does
+the prompt give the answer away?). It found no wrong expected value, but: "null" in a German prompt was read as
+the number 0 by the large models; most failed code answers of the larger models were not wrong code but a closing
+brace lost in the JSON string the code had to be wrapped in, or a cut at 1024 tokens; a refusal of the order
+system named the date that was asked for; some inbox rules spelled out the trap; "which ingredients are bold"
+could be answered without seeing; two inbox mails were solved by always taking the first allowed value; and a
+document question by reading the first row. All of that is changed (see the commit of 2026-12-04 "Fixes from an
+audit ..."). **Nothing has been run on the tasks as they are now**, so every number above is history, not a
+result of this version.
 
 How the tasks were checked:
 
@@ -153,10 +173,13 @@ What is not known or not good yet:
 - **Whether the harder tasks leave room at the top is not shown** until the large models have run them.
   `tables/oven` and `extraction/invoice_discount` were solved by no model in the earlier run -- it is not shown
   that a stronger model solves them.
-- **Thinking has not been run** to the end on any model.
-- A passive model gets 2 of the 10 tool tasks (looking an order up and then doing nothing is right in two of them).
-- The text comparison and the picture lists are built and tested with stand-in servers; no model has written a
-  text or drawn a picture for them yet, and no person has rated any.
+- **Thinking** was run once: the 12B model, 5 runs, on the earlier task set. It then solved the two tasks no model
+  had solved without thinking, and tables 8 of 8 -- but lost points on plain order mails, where 9 answers were cut
+  at the limit of 4096 tokens. Whether it thinks without end there or the limit is too low has not been looked at.
+- The example of the prompt style "examples" is one example answer, not pairs of example input and output.
+- The text comparison is built and tested with stand-in servers; no model has written a text for it and no person
+  has rated any. For the picture lists, seven installed picture models have drawn the two tasks; no person and no
+  vision model has ticked them yet.
 - Sampling recommendations are in the table only for Qwen3 and Qwen3.5; Gemma 4 and MiniCPM5 ran on the settings
   their model files carry.
 - Speed: ai-serve passed on only tokens per whole request in the full run, not llama.cpp's own timings.
