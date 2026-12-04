@@ -51,3 +51,22 @@ def test_answers_without_code_are_invalid_not_run(box):
     it = ITEMS[0]
     for raw in ("function gesamtPreis(){}", "{}", json.dumps({"code": 5}), None):
         assert C.check(it, raw, box)["invalid_json"] is True
+
+
+def test_the_invoice_rounds_per_tax_rate_and_the_delivery_days_skip_holidays(box):
+    """Plausible wrong solutions must fail: tax on the whole sum at once; holidays ignored; Sundays not skipped."""
+    inv = next(i for i in ITEMS if i.id.endswith("/invoice"))
+    at_once = ("function rechnung(p, r) { let n7 = 0, n19 = 0; for (const x of p) { const v = x.stueck * x.preisCent;"
+               " if (x.steuersatz === 7) n7 += v; else n19 += v; } const netto = Math.round((n7 + n19) * (100 - r) / 100);"
+               " const steuer = Math.round((n7 * 7 + n19 * 19) * (100 - r) / 10000);"
+               " return {netto, steuer, brutto: netto + steuer}; }")
+    r = C.check(inv, json.dumps({"code": at_once}), box)
+    assert not r["passed"] and r["fields"][0]["got"] >= 2
+    no_discount = inv.reference.replace("n -= hu(n, r);", "")
+    assert not C.check(inv, json.dumps({"code": no_discount}), box)["passed"]
+    days = next(i for i in ITEMS if i.id.endswith("/delivery_days"))
+    no_holidays = days.reference.replace(" && !frei.includes(s)", "")
+    r = C.check(days, json.dumps({"code": no_holidays}), box)
+    assert not r["passed"] and r["fields"][0]["got"] >= 2
+    with_sundays = days.reference.replace("x.getUTCDay() !== 0 && ", "")
+    assert not C.check(days, json.dumps({"code": with_sundays}), box)["passed"]

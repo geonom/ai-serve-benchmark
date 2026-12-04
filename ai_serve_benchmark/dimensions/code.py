@@ -2,9 +2,10 @@
 `{"code": "..."}`; the code runs in the browser sandbox (sandbox.py) against test calls, and an item is solved when
 every call returns the expected value. What the code looks like is not judged.
 
-Easy first: a price; tier prices; a format check; whole crates; a German amount parsed; sums per flavour. Harder: a
+Easy first: a price; a format check; whole crates; a German amount parsed; sums per flavour. Harder: a
 shelf-life date across a month end and a summer-time change; money summed without floating-point drift; a delivery
-date that skips Sundays (a given function with a bug).
+date that skips Sundays (a given function with a bug); an invoice with a discount and two tax rates, rounded
+per rate; the next delivery days without Sundays and holidays.
 
 Needs Playwright with Chromium; without it the dimension is skipped."""
 from __future__ import annotations
@@ -59,16 +60,6 @@ def build(w: World) -> List[Item]:
         f"ganze Zahl zurück.",
         [t(f"gesamtPreis({n})", n * unit) for n in (1, 3, 12)] + [t("gesamtPreis(0)", 0)],
         f"function gesamtPreis(stueck) {{ return stueck * {unit}; }}")
-
-    # 2 -- tier prices
-    r = w.rng("code_tier")
-    p1, p2, p3 = r.choice((2450, 2650)), r.choice((2290, 2390)), r.choice((2090, 2190))
-    tier = lambda n: p1 if n < 10 else p2 if n < 20 else p3      # noqa: E731
-    add("tier_price", "Staffelpreise",
-        f"Schreibe `stueckPreis(stueck)`: Stückpreis in Cent je Kuchen nach Bestellmenge – 1 bis 9 Stück: {p1}, "
-        f"10 bis 19 Stück: {p2}, ab 20 Stück: {p3}.",
-        [t(f"stueckPreis({n})", tier(n)) for n in (1, 9, 10, 19, 20, 75)],
-        f"function stueckPreis(n) {{ return n < 10 ? {p1} : n < 20 ? {p2} : {p3}; }}")
 
     # 3 -- a format check
     add("order_number", "Ein Format prüfen",
@@ -165,6 +156,62 @@ def build(w: World) -> List[Item]:
         "function fruehesterLiefertag(iso) { const [y, m, d] = iso.split('-').map(Number);"
         " const x = new Date(Date.UTC(y, m - 1, d + 2)); if (x.getUTCDay() === 0) x.setUTCDate(x.getUTCDate() + 1);"
         " return x.toISOString().slice(0, 10); }")
+    # 10 -- an invoice: discount and tax per rate, each rounded to whole cents
+    def half_up(a: int, pct: int) -> int:
+        return (a * pct + 50) // 100
+
+    def invoice(pos: List[Dict[str, int]], rabatt: int) -> Dict[str, int]:
+        netto = steuer = 0
+        for rate in (7, 19):
+            n = sum(x["stueck"] * x["preisCent"] for x in pos if x["steuersatz"] == rate)
+            n -= half_up(n, rabatt)
+            netto, steuer = netto + n, steuer + half_up(n, rate)
+        return {"netto": netto, "steuer": steuer, "brutto": netto + steuer}
+    r = w.rng("code_invoice")
+    cake, box_price = r.choice((2450, 2650, 2850)), r.choice((335, 345, 355))
+    mk = lambda n, price, rate: {"stueck": n, "preisCent": price, "steuersatz": rate}      # noqa: E731
+    sets = [([mk(3, cake, 7)], 0), ([mk(3, cake, 7), mk(1, box_price, 19)], 0),
+            ([mk(7, cake, 7), mk(3, box_price, 19), mk(2, cake - 300, 7)], 3),
+            ([mk(1, 995, 7), mk(1, 995, 19)], 5), ([mk(11, cake + 15, 7), mk(7, 135, 19)], 15), ([], 10),
+            ([mk(1, 50, 19), mk(1, 50, 7)], 0)]
+    add("invoice", "Eine Rechnung mit Rabatt und zwei Steuersätzen",
+        "Schreibe `rechnung(positionen, rabattProzent)`. `positionen` ist ein Array von Objekten wie "
+        "`{stueck: 3, preisCent: 2650, steuersatz: 7}`; `steuersatz` ist 7 oder 19 (Prozent), `rabattProzent` eine "
+        "ganze Zahl von 0 bis 100. So wird gerechnet, alles in ganzen Cent:\n"
+        "1. Nettosumme je Steuersatz: Summe aus `stueck * preisCent`.\n"
+        "2. Rabatt je Steuersatz: Nettosumme mal `rabattProzent` Prozent, kaufmännisch auf ganze Cent gerundet "
+        "(ab einem halben Cent aufrunden). Er wird von der Nettosumme abgezogen.\n"
+        "3. Steuer je Steuersatz: die Nettosumme nach Rabatt mal Steuersatz, kaufmännisch auf ganze Cent gerundet.\n"
+        "Gib `{netto, steuer, brutto}` zurück: die Summe der Nettosummen nach Rabatt, die Summe der Steuern und "
+        "beides zusammen. Für ein leeres Array sind alle drei 0.",
+        [t(f"rechnung({_js(pos)}, {rab})", invoice(pos, rab)) for pos, rab in sets],
+        "function rechnung(p, r) { const hu = (a, pct) => Math.floor((a * pct + 50) / 100); let netto = 0, steuer = 0;"
+        " for (const rate of [7, 19]) { let n = 0; for (const x of p) if (x.steuersatz === rate) n += x.stueck *"
+        " x.preisCent; n -= hu(n, r); netto += n; steuer += hu(n, rate); }"
+        " return {netto: netto, steuer: steuer, brutto: netto + steuer}; }")
+
+    # 11 -- the next delivery days: from two days after the order, no Sundays, no holidays
+    def delivery_days(iso: str, n: int, holidays: List[str]) -> List[str]:
+        d, out = dt.date.fromisoformat(iso) + days(2), []
+        while len(out) < n:
+            if d.weekday() != 6 and d.isoformat() not in holidays:
+                out.append(d.isoformat())
+            d += days(1)
+        return out
+    cases = [("2027-03-08", 3, []), ("2027-03-25", 4, ["2027-03-29"]), ("2027-12-22", 5, ["2027-12-25", "2028-01-01"]),
+             ("2027-12-30", 2, ["2028-01-01"]), ("2028-02-26", 3, ["2028-02-29"]), ("2027-10-28", 4, []),
+             ("2027-05-12", 0, []), ("2027-05-12", 1, ["2027-05-14", "2027-05-15", "2027-05-17"])]
+    add("delivery_days", "Die nächsten Liefertage ohne Sonn- und Feiertage",
+        "Schreibe `liefertage(bestelltag, anzahl, feiertage)`. `bestelltag` ist ein Datum als Text `YYYY-MM-DD`, "
+        "`feiertage` ein Array solcher Texte. Der früheste Liefertag ist zwei Tage nach dem Bestelltag; an "
+        "Sonntagen und an Feiertagen wird nicht geliefert. Gib die ersten `anzahl` möglichen Liefertage als Array "
+        "von Texten `YYYY-MM-DD` zurück, aufsteigend. Für `anzahl` 0 ein leeres Array. Beispiel: "
+        "`liefertage('2027-03-08', 3, [])` ergibt `['2027-03-10', '2027-03-11', '2027-03-12']`.",
+        [t(f"liefertage('{d}', {n}, {_js(h)})", delivery_days(d, n, h)) for d, n, h in cases],
+        "function liefertage(iso, n, frei) { const [y, m, d] = iso.split('-').map(Number); const out = [];"
+        " for (let i = 2; out.length < n; i++) { const x = new Date(Date.UTC(y, m - 1, d + i));"
+        " const s = x.toISOString().slice(0, 10); if (x.getUTCDay() !== 0 && !frei.includes(s)) out.push(s); }"
+        " return out; }")
     return items
 
 
