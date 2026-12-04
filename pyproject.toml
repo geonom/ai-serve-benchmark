@@ -1,13 +1,18 @@
 [project]
 name = "ai-serve-benchmark"
 version = "0.1.0"
-description = "Everyday tasks for local models, checked by programs: tool use, rules in a chat, receipts, small web pages"
+description = "Everyday tasks for local language models in one invented company; answers are structured data, compared exactly"
 license = { text = "AGPL-3.0-or-later" }
 requires-python = ">=3.9"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest"]
+vision = ["pillow"]            # draws the pictures of the "reading pictures" dimension
+code = ["playwright"]          # the browser sandbox for the "code" dimension (then: playwright install chromium)
+dev = ["pytest", "pillow", "playwright"]
+
+[tool.setuptools.package-data]
+ai_serve_benchmark = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

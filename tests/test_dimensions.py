@@ -32,6 +32,9 @@ def test_the_world_is_drawn_from_the_seed():
 
 @pytest.mark.parametrize("dim", ALL, ids=lambda d: d.ID)
 def test_about_eight_to_twelve_items_per_dimension(dim):
+    why_not = getattr(dim, "available", lambda: "")()
+    if why_not and not dim.build(W.World(1)):
+        pytest.skip(why_not)            # e.g. no Pillow here: the pictures can't be drawn
     got = dim.build(W.World(1))
     assert 8 <= len(got) <= 12 and all(it.dimension == dim.ID for it in got)
     assert len({it.id for it in got}) == len(got)

@@ -57,7 +57,9 @@ def chats(srv, tools=False):
     return [b for u, b in srv.requests if u.endswith("/v1/chat/completions") and (tools or "tools" not in b)]
 
 
-N_PLAIN = sum(1 for it in GOLD.values() if not it.tools)
+# what a run really asks: dimensions that can't run on this machine (no Pillow, no browser sandbox) are skipped
+RUNNABLE = [dim for dim in ALL if not getattr(dim, "available", lambda: "")()]
+N_PLAIN = sum(1 for dim in RUNNABLE for it in dim.build(W.World(1)) if not it.tools)
 
 
 def test_twelve_runs_per_item_five_in_quick_mode(tmp_path):
@@ -205,6 +207,10 @@ def test_an_episode_is_scored_by_the_systems_state(tmp_path):
 
 
 def test_pictures_go_in_front_of_the_question_and_a_blind_model_is_noted_not_scored(tmp_path):
+    from ai_serve_benchmark.dimensions import vision
+    if vision.available():
+        import pytest
+        pytest.skip(vision.available())
     srv = FakeServer()
     r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["vision"])
     assert r["dimensions"]["vision"]["score"] == r["dimensions"]["vision"]["max"] and not r["skipped"]
