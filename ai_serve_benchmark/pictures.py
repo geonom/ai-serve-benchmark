@@ -4,7 +4,7 @@ separate file) and by a vision model that answers the same list as structured da
 up per picture model and shows how often person and vision model agree: only then is it known how far the
 automatic ticks can be trusted. Beauty is not judged.
 
-The server needs OpenAI's `/v1/images/generations` with `response_format: b64_json`; `seed` is sent along."""
+Every task is asked in German and in English and counted apart. The server needs OpenAI's `/v1/images/generations` with `response_format: b64_json`; `seed` is sent along."""
 from __future__ import annotations
 
 import base64
@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from ai_serve_benchmark import runner
 
 PER_TASK = 4
+LANGUAGES = ("de", "en")    # every task is asked in German (the company's language) and in English (owner, 2026-12-04)
 TIMEOUT_S = 900
 
 
@@ -32,6 +33,10 @@ TASKS: List[Dict[str, Any]] = [
                 "Unter dem Buchstaben c sitzt eine ältere Frau mit einem zugeklappten Regenschirm. Direkt links vom K "
                 "schlängelt sich eine Schlange von unten nach oben; sie trägt einen Partyhut. Der Hintergrund "
                 "besteht aus psychedelischen, verschwommenen Farbflächen in Polka-Dot-Optik."),
+     "prompt_en": ("In the centre of the picture, in large letters, is the word “Küche”. A horse is standing on "
+                   "the letter e. Below the letter c sits an elderly woman holding a closed umbrella. Directly to the "
+                   "left of the K a snake winds its way from bottom to top; it is wearing a party hat. The background "
+                   "consists of psychedelic, blurred areas of colour in a polka-dot look."),
      "checks": _checks(
          ("wort", "Steht groß in der Bildmitte genau das Wort „Küche“, richtig geschrieben, mit ü?"),
          ("pferd", "Steht ein Pferd auf dem Buchstaben e?"),
@@ -48,6 +53,10 @@ TASKS: List[Dict[str, Any]] = [
                 "Tortenplatten. Der linke Kuchen ist mit Blaubeeren belegt, der mittlere ist schlicht weiß, der "
                 "rechte ist mit Mangostücken belegt. Vor dem mittleren Kuchen steht ein kleines Schild mit der "
                 "Aufschrift „Klassik 26 cm“. Aus dem mittleren Kuchen fehlt ein Stück."),
+     "prompt_en": ("A photo of a cake counter seen from the front: exactly three round cheesecakes stand side by "
+                   "side on white cake plates. The left cake is topped with blueberries, the middle one is plain "
+                   "white, the right one is topped with pieces of mango. In front of the middle cake stands a small "
+                   "sign that reads “Klassik 26 cm”. One slice is missing from the middle cake."),
      "checks": _checks(
          ("drei", "Sind genau drei Kuchen zu sehen?"),
          ("links", "Ist der linke Kuchen mit Blaubeeren belegt?"),
@@ -71,9 +80,9 @@ def make(base_url: str, models: Iterable[str], out_dir: Path, transport: runner.
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     out: Dict[str, Any] = {"started": dt.datetime.now().isoformat(timespec="seconds"), "pictures": [], "failed": {}}
     for model in models:
-        for task in TASKS:
+        for task, lang in ((t, lg) for t in TASKS for lg in LANGUAGES):
             for seed in range(1, per_task + 1):
-                body = {"model": model, "prompt": task["prompt"], "n": 1, "size": "1024x1024", "seed": seed,
+                body = {"model": model, "prompt": task["prompt" if lang == "de" else "prompt_" + lang], "n": 1, "size": "1024x1024", "seed": seed,
                         "response_format": "b64_json"}
                 t0 = dt.datetime.now()
                 status, answer = transport(base + "/v1/images/generations", body, headers, TIMEOUT_S)
@@ -84,13 +93,13 @@ def make(base_url: str, models: Iterable[str], out_dir: Path, transport: runner.
                     raw = b""
                 if not raw:
                     out["failed"][model] = out["failed"].get(model, 0) + 1
-                    progress(f"{model}: {task['id']} seed {seed}: no picture ({runner._error_text(answer, status)[:120]})")
+                    progress(f"{model}: {task['id']} {lang} seed {seed}: no picture ({runner._error_text(answer, status)[:120]})")
                     continue
-                name = f"{_slug(model)}-{task['id']}-{seed}.png"
+                name = f"{_slug(model)}-{task['id']}-{lang}-{seed}.png"
                 (out_dir / name).write_bytes(raw)
-                out["pictures"].append({"model": model, "task": task["id"], "seed": seed, "file": name,
+                out["pictures"].append({"model": model, "task": task["id"], "lang": lang, "seed": seed, "file": name,
                                         "seconds": round((dt.datetime.now() - t0).total_seconds(), 1)})
-                progress(f"{model}: {task['id']} seed {seed}")
+                progress(f"{model}: {task['id']} {lang} seed {seed}")
     (out_dir / "pictures.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
 
@@ -146,7 +155,7 @@ function show() {
   const task = DATA.tasks[next.task];
   now = {};
   $('pic').src = 'data:' + next.mime + ';base64,' + next.b64;
-  $('asked').textContent = task.prompt;
+  $('asked').textContent = task.prompt[next.lang] || task.prompt.de;
   const list = $('list'); list.textContent = '';
   for (const c of task.checks) {
     const row = document.createElement('div'); row.className = 'q';
@@ -178,10 +187,12 @@ def sheet(made: Dict[str, Any], folder: Path, seed: int = 1) -> Tuple[str, Dict[
     for n, p in zip(names, order):
         pid = f"x{n}"
         mime, b64 = _shown((Path(folder) / p["file"]).read_bytes())
-        key["pictures"][pid] = {"model": p["model"], "task": p["task"], "seed": p["seed"], "file": p["file"]}
-        shown.append({"id": pid, "task": p["task"], "mime": mime, "b64": b64})
+        key["pictures"][pid] = {"model": p["model"], "task": p["task"], "lang": p.get("lang", "de"),
+                                "seed": p["seed"], "file": p["file"]}
+        shown.append({"id": pid, "task": p["task"], "lang": p.get("lang", "de"), "mime": mime, "b64": b64})
     data = {"stamp": dt.datetime.now().strftime("%Y%m%d%H%M%S"), "pictures": shown,
-            "tasks": {t["id"]: {"prompt": t["prompt"], "checks": t["checks"]} for t in TASKS}}
+            "tasks": {t["id"]: {"prompt": {"de": t["prompt"], **{lg: t["prompt_" + lg] for lg in LANGUAGES if lg != "de"}},
+                                "checks": t["checks"]} for t in TASKS}}
     blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     page = ("<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
             f"initial-scale=1'><title>ai-serve-benchmark: check pictures</title><style>{_CSS}</style><main>"
@@ -251,7 +262,9 @@ def count(key: Dict[str, Any], ticks: List[Dict[str, Any]], other: Optional[List
     mine = _valid(key, ticks)
     models: Dict[str, Dict[str, Any]] = {}
     for pid, got in mine.items():
-        m = models.setdefault(key["pictures"][pid]["model"], {"pictures": 0, "met": 0, "of": 0, "checks": {}})
+        p = key["pictures"][pid]
+        m = models.setdefault(p["model"] + (f" [{p['lang']}]" if p.get("lang") else ""),
+                              {"pictures": 0, "met": 0, "of": 0, "checks": {}})
         m["pictures"] += 1
         for c, yes in got.items():
             one = m["checks"].setdefault(c, {"met": 0, "of": 0})
@@ -279,7 +292,7 @@ def report(c: Dict[str, Any], who: str = "") -> str:
     lines = [f"Questions answered yes{' by ' + who if who else ''} ({c['missing']} picture(s) without ticks):"]
     for m, v in sorted(c["models"].items(), key=lambda kv: -(kv[1]["met"] / max(kv[1]["of"], 1))):
         per = ", ".join(f"{k} {x['met']}/{x['of']}" for k, x in v["checks"].items())
-        lines.append(f"  {m:28} {v['met']:>3} of {v['of']:<3} in {v['pictures']} pictures   {per}")
+        lines.append(f"  {m:34} {v['met']:>3} of {v['of']:<3} in {v['pictures']} pictures   {per}")
     a = c.get("agreement")
     if a:
         lines.append(f"Both sets of ticks say the same in {a['same']} of {a['of']} answers:")

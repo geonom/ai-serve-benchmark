@@ -34,13 +34,13 @@ numbers. Results are only comparable for the same seed.
 
 | Dimension | Department | Tasks | What a task looks like |
 |---|---|---|---|
-| Sorting the inbox | Posteingang | 12 | a mail → department, kind of sender, about an allergy?, order number |
+| Sorting the inbox | Posteingang | 12 | a mail (also forwarded, in English, with a corrected number) → department, kind of sender, about an allergy?, order number |
 | Reading data out | Vertrieb, Buchhaltung | 10 | an order mail or a supplier's invoice → the form's fields |
 | Questions about a document | Qualitätssicherung | 8 | a product sheet, delivery terms, the hygiene certificate, a handbook → values; three tasks ask for something the document doesn't hold |
 | Computing from tables | Produktion, Einkauf | 8 | a recipe, a week plan, tier prices, stock → numbers and dates |
-| Using tools | Kundenservice | 10 | one customer message, the model works with a simulated order system; only the system's state afterwards is scored |
-| Reading pictures | Wareneingang | 9 | a label, a delivery note, a chart, a temperature log, a stamped certificate → values |
-| Code | IT | 9 | a small JavaScript function for the web shop, run against test calls |
+| Using tools | Kundenservice | 10 | one customer message, the model works with a simulated order system (up to 14 requests); only the system's state afterwards is scored |
+| Reading pictures | Wareneingang | 10 | a label, a delivery note, a chart, a temperature curve, a stamped certificate → values; three tasks need a comparison (which of three labels is past its date, what is missing against the order) |
+| Code | IT | 10 | a small JavaScript function for the web shop, run against test calls |
 
 The tasks are in German, the language the company works in; one mail is in English.
 
@@ -71,13 +71,44 @@ answers and retries some failed ones.
 
 The code dimension runs JavaScript that a model wrote. It runs only inside a Web Worker of a headless Chromium
 (Playwright) with Chromium's own sandbox switched on, offline, with a time limit, and the verdict is computed
-outside the model's code. The rules and the attacks tried against them are in `tests/test_sandbox.py`. Known limit:
-memory in typed arrays is not capped within the 3-second time limit.
+outside the model's code. Before the code starts, every global that is not plain JavaScript is removed from the
+worker (no nested workers, Blob, WebAssembly, fetch ...), and memory in typed arrays has a budget of 256 MB per run.
+That budget is a rule inside the JavaScript engine, not a limit of the operating system: it holds against the
+routes tried in `tests/test_sandbox.py`, which also holds the other rules and the attacks tried against them.
+
+## Texts and pictures: checked by a person
+
+Two things are not scored by comparing fields, and no model's opinion is used as a score:
+
+**Texts for people** (a newsletter, a reply to a complaint, a card for the café, a reminder). Models write them,
+a person compares two at a time without knowing who wrote which:
+
+```bash
+python3 -m ai_serve_benchmark texts --model <a> --model <b>     # results/texts.json
+python3 -m ai_serve_benchmark compare                           # results/texts.compare.html + texts.key.json
+python3 -m ai_serve_benchmark votes results/texts.key.json votes.json
+```
+
+Every task names a length (80 to 120 words); only texts inside it are paired, and a pair's texts differ by at most
+10 % in length. Every model stands left as often as right (one apart at most), the order is shuffled, formatting
+marks are removed. The count also shows how often the rater chose left and right.
+
+**Pictures made by a model.** A picture model gets a description; each picture has a fixed list of yes/no
+questions ("Does a horse stand on the letter e?"). A person ticks the list on a blind page, a vision model answers
+the same list as structured data, and the count shows both and how often they agree:
+
+```bash
+python3 -m ai_serve_benchmark pictures --model <picture model> --model <another>    # results/pictures/
+python3 -m ai_serve_benchmark sheet                                # sheet.html + key.json
+python3 -m ai_serve_benchmark look --model <vision model>          # ticks-<model>.json
+python3 -m ai_serve_benchmark ticks results/pictures/key.json ticks.json --other results/pictures/ticks-<model>.json
+```
 
 ## Status
 
-Written on 2026-12-03/04. What has been run so far: one machine (RTX 3090 + RTX 4060 Ti, llama.cpp b12818
-through ai-serve), six models, thinking off, 12 runs per task, world seed 1:
+Written on 2026-12-03/04, on one machine (RTX 3090 + RTX 4060 Ti, llama.cpp b12818 through ai-serve).
+
+**The only full run so far is of an earlier task set.** Six models, thinking off, 12 runs per task, world seed 1:
 
 | Model | Inbox (12) | Data (10) | Documents (8) | Tables (8) | Tools (10) | Pictures (9) | Code (9) | Unstable tasks | Time |
 |---|---|---|---|---|---|---|---|---|---|
@@ -90,33 +121,45 @@ through ai-serve), six models, thinking off, 12 runs per task, world seed 1:
 
 "–": the model (as loaded here) takes no pictures. "Unstable": tasks solved in some of the 12 runs only.
 
+After that run the tasks were changed, because the large models solved every tool task and almost every inbox
+task: five tool tasks and six inbox mails were replaced by harder ones, three picture tasks and two code tasks were
+added (two easy picture tasks and one easy code task removed). **For today's tasks these numbers no longer hold in
+those four dimensions**; data, documents and tables are unchanged. What has been run on today's tasks: the two 4B
+models, 5 runs, inbox and tools only -- tools 7.2 and 7.4 of 10 (before: 9.7 and 8.9), inbox 9.6 and 8.6 of 12
+(before: 11.0 and 11.0; measured before the last rewording of the sender rule). The new picture and code tasks have
+not been run against any model, nor have the 12B and 26B models seen any of the new tasks.
+
 How the tasks were checked:
 
-- Two independent audits by a second agent that got the tasks without the solutions: it solved all 66 tasks from the
-  prompts alone (65 passed the scoring; the one miss was a scoring rule that was too strict and has been changed),
-  then reviewed the code and attacked the sandbox. Findings fixed since: server errors were counted as wrong
-  answers; test data that contradicted itself (delivered orders dated in the future, deliveries on Sundays); a tax
-  amount a cent off in some seeds; Chromium was running without its own sandbox; an out-of-memory answer could hang
-  a whole run; tests too weak to catch some wrong code.
-- For every task that no model or only the largest solved, the answers were read: the failures seen were the
-  models' (a forgotten freight line, 3 instead of 4 boxes for 13 cakes, `0` where the document holds no value, a
-  date in the wrong format), not the expected values.
+- Three independent audits by a second agent that got the tasks without the solutions. In the first two it solved
+  all 66 tasks of the earlier set from the prompts alone (65 passed the scoring; the one miss was a scoring rule
+  that was too strict and has been changed), then reviewed the code and attacked the sandbox. In the third it
+  solved today's 22 inbox and tool tasks blind for world seeds 1-3 (all passed). Findings fixed: server errors
+  were counted as wrong answers; test data that contradicted itself (delivered orders dated in the future,
+  deliveries on Sundays); a tax amount a cent off in some seeds; Chromium was running without its own sandbox; an
+  out-of-memory answer could hang a whole run; tests too weak to catch some wrong code; 8 requests per tool episode
+  were too few for a model that looks every order up first (now 14); two inbox rules that could be read two ways.
+- The new picture and code tasks have not been audited by a second agent.
+- For every task of the earlier set that no model or only the largest solved, the answers were read: the failures
+  seen were the models' (a forgotten freight line, 3 instead of 4 boxes for 13 cakes, `0` where the document holds
+  no value, a date in the wrong format), not the expected values. The same was done for the 4B models' failures on
+  the new inbox and tool tasks (invented order numbers, another shop's order cancelled unchecked, a private buyer
+  sent to sales).
 
 What is not known or not good yet:
 
-- **One machine, one world seed, one run of the whole thing.** How much the numbers move between machines, llama.cpp
-  builds and seeds has not been measured. A difference of half a point between two models means little.
-- **The top is crowded in two dimensions.** The two largest models solve every tool task and almost every inbox task;
-  those dimensions separate small models from mid-sized ones, not mid-sized from large ones. `tables/oven` and
-  `extraction/invoice_discount` were solved by no model -- that may be right for these models without thinking, but
-  it is not shown that a stronger model solves them.
-- **Thinking has not been run.**
-- The second audit covered pictures and code for world seeds 1-3 and 7 by eye, more by script; pictures for other
-  seeds may still have layout problems.
-- Texts written for people (marketing, replies to customers) are not part of this: they would need a blind
-  comparison by a person, which is not built.
+- **One machine, one world seed.** How much the numbers move between machines, llama.cpp builds and seeds has not
+  been measured. A difference of half a point between two models means little.
+- **Whether the harder tasks leave room at the top is not shown** until the large models have run them.
+  `tables/oven` and `extraction/invoice_discount` were solved by no model in the earlier run -- it is not shown
+  that a stronger model solves them.
+- **Thinking has not been run** to the end on any model.
+- A passive model gets 2 of the 10 tool tasks (looking an order up and then doing nothing is right in two of them).
+- The text comparison and the picture lists are built and tested with stand-in servers; no model has written a
+  text or drawn a picture for them yet, and no person has rated any.
 - Sampling recommendations are in the table only for Qwen3 and Qwen3.5; Gemma 4 and MiniCPM5 ran on the settings
   their model files carry.
+- Speed: ai-serve passed on only tokens per whole request in the full run, not llama.cpp's own timings.
 
 ## License
 
