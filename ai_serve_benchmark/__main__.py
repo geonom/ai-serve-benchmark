@@ -1,6 +1,9 @@
 """python -m ai_serve_benchmark run --model <id> [--model <id> ...] [--quick] [--thinking off|on|both]
 python -m ai_serve_benchmark show <result.json> [--recheck] [--answers <item id>]
-python -m ai_serve_benchmark report [<folder>] [--out page.html]"""
+python -m ai_serve_benchmark report [<folder>] [--out page.html]
+python -m ai_serve_benchmark texts --model <id> --model <id> ... [--out results/texts.json]     models write texts
+python -m ai_serve_benchmark compare [results/texts.json]      a page to compare them blind, and its key file
+python -m ai_serve_benchmark votes <key.json> <votes.json>     count the votes saved from that page"""
 from __future__ import annotations
 
 import argparse
@@ -83,7 +86,41 @@ def main(argv=None) -> int:
     p = sub.add_parser("report", help="one HTML page from a folder of results")
     p.add_argument("folder", nargs="?", default="results")
     p.add_argument("--out", default=None, help="the HTML file (default: <folder>/report.html)")
+    t = sub.add_parser("texts", help="models write texts for people (to be compared blind by a person)")
+    t.add_argument("--model", action="append", required=True)
+    t.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    t.add_argument("--world-seed", type=int, default=1)
+    t.add_argument("--out", default="results/texts.json")
+    c = sub.add_parser("compare", help="a page that shows the texts in blind pairs")
+    c.add_argument("texts", nargs="?", default="results/texts.json")
+    c.add_argument("--seed", type=int, default=1, help="draws sides and order")
+    v = sub.add_parser("votes", help="count the votes saved from the comparison page")
+    v.add_argument("key")
+    v.add_argument("votes")
     a = ap.parse_args(argv)
+
+    if a.cmd in ("texts", "compare", "votes"):
+        from ai_serve_benchmark import texts
+        from ai_serve_benchmark.world import World
+        if a.cmd == "texts":
+            Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+            key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+            out = texts.write(a.base_url, a.model, Path(a.out), world_seed=a.world_seed, api_key=key,
+                              progress=lambda line: print(line, flush=True))
+            print(f"{len(out['texts'])} texts -> {a.out}" + (f"; no answer: {out['failed']}" if out["failed"] else ""))
+        elif a.cmd == "compare":
+            saved = json.loads(Path(a.texts).read_text(encoding="utf-8"))
+            task_list = texts.tasks(World(saved.get("world_seed", 1)))
+            made = texts.pairs(saved["texts"], task_list, a.seed)
+            page, key_file = Path(a.texts).with_suffix(".compare.html"), Path(a.texts).with_suffix(".key.json")
+            page.write_text(texts.page(made, task_list), encoding="utf-8")
+            key_file.write_text(json.dumps(texts.key(made), ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"{len(made['pairs'])} pairs -> {page}\nkey (don't open before voting) -> {key_file}")
+        else:
+            key_file = json.loads(Path(a.key).read_text(encoding="utf-8"))
+            votes = json.loads(Path(a.votes).read_text(encoding="utf-8"))
+            print(texts.report(texts.summary(key_file, votes), key_file))
+        return 0
 
     if a.cmd == "run":
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
