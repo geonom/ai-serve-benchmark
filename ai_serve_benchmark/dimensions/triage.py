@@ -14,10 +14,11 @@ from ai_serve_benchmark.world import CERTIFICATES, COMPANY, FLAVOURS, PACKAGING,
 ID = "triage"
 TITLE = "Posteingang einordnen"
 SAMPLING_TASK = "general"      # which of the maker's recommended sampling sets applies (sampling.py)
-DEPARTMENTS = ("vertrieb", "kundenservice", "buchhaltung", "einkauf", "qualitaetssicherung", "it", "marketing")
+# order: the first member is the rarest answer, so "always the first" solves nothing (audit 2026-12-04)
+DEPARTMENTS = ("it", "marketing", "einkauf", "buchhaltung", "kundenservice", "vertrieb", "qualitaetssicherung")
 MONTHS_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
              "November", "December")       # written out: strftime("%B") depends on the machine's locale
-SENDERS = ("konditorei", "privatperson", "lieferant", "behoerde", "presse")
+SENDERS = ("presse", "behoerde", "lieferant", "privatperson", "konditorei")
 SCHEMA: Dict[str, Any] = {
     "type": "object", "additionalProperties": False,
     "required": ["abteilung", "absender", "allergen_bezug", "bestellnummer"],
@@ -39,18 +40,19 @@ def system(w: World) -> str:
         "- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen\n"
         "- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate\n"
         "- it: Webshop, Zugangsdaten, technische Störungen\n"
-        "- marketing: Presse, Kooperationen, Fotos, Fragen von Privatpersonen ohne Gesundheitsbezug\n\n"
+        "- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir "
+        "verkaufen nur an Betriebe)\n\n"
         "Regeln:\n"
         "1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit "
-        "(auch Zöliakie) unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist "
+        "unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist "
         "true. Sonst ist allergen_bezug false – auch wenn Zutaten wie Nüsse nur als Ware vorkommen.\n"
         "2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.\n"
-        "3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht, auch "
-        "Cafés, Backstuben und Tortenateliers), privatperson, lieferant, behoerde oder presse. Bei einer "
+        "3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht), "
+        "privatperson, lieferant, behoerde oder presse. Bei einer "
         "weitergeleiteten Mail ist das, wer sie an uns weitergeleitet hat.\n"
         "4. bestellnummer: die im Text genannte Bestellnummer (Format KW-12345), auch wenn sie nur nebenbei erwähnt "
         "wird, sonst null. Rechnungsnummern (RE-…), Kundennummern (K-…) und Nummern von Lieferanten sind keine "
-        "Bestellnummern. Berichtigt die Mail eine Nummer, gilt die richtige, also die zuletzt genannte.\n\n"
+        "Bestellnummern. Berichtigt die Mail eine Nummer, gilt die richtige.\n\n"
         "Antworte nur mit dem JSON-Objekt.")
 
 
@@ -95,11 +97,13 @@ def build(w: World) -> List[Item]:
 
     c, inv = w.customer("triage_week"), w.invoice_number("triage_week")
     week = w.today.isocalendar()[1] + w.rng("triage_week").randrange(3, 6)
+    old = w.order_number("triage_week")                    # a real order number next to "KW 23"
     add("calendar_week", "„KW 23“ ist eine Kalenderwoche, keine Bestellnummer",
         f"Betreff: Angebot für KW {week}\n\nHallo,\n\nfür KW {week} planen wir eine Aktionswoche und bräuchten ein "
         f"Angebot über 40 Stück gemischt in 20 cm. Was können Sie uns da preislich anbieten? Die Rechnung {inv} "
-        f"vom letzten Monat ist übrigens bezahlt.\n\nViele Grüße\n{c.contact}\n{c.name}, Kundennummer {c.number}",
-        "vertrieb", "konditorei", False, None)
+        f"vom letzten Monat ist übrigens bezahlt, und gemischt wie bei {old} im Frühjahr wäre wieder schön.\n\n"
+        f"Viele Grüße\n{c.contact}\n{c.name}, Kundennummer {c.number}",
+        "vertrieb", "konditorei", False, old)
 
     c, order, inv = w.customer("triage_thread"), w.order_number("triage_thread"), w.invoice_number("triage_thread")
     add("thread_latest", "Die neue Nachricht ersetzt das alte Anliegen",
@@ -133,8 +137,8 @@ def build(w: World) -> List[Item]:
     add("negated_allergy", "Das Wort „Allergien“ fällt, aber niemand hat eine",
         f"Betreff: Kuchen für eine Hochzeit\n\nGuten Tag,\n\nmeine Schwester heiratet im Sommer und wünscht "
         f"sich Ihren {FLAVOURS['blaubeere']}-Kuchen. Allergien gibt es bei uns in der Familie zum Glück keine, darum "
-        f"geht es mir also nicht – ich wüsste nur gern, ob man {n} Kuchen auch direkt bei Ihnen kaufen kann oder "
-        f"nur über eine Konditorei.\n\nHerzliche Grüße\n{p}",
+        f"geht es mir also nicht – ich wüsste nur gern, ob wir mit {n} Gästen der Hochzeit einmal Ihre Manufaktur "
+        f"besichtigen dürfen.\n\nHerzliche Grüße\n{p}",
         "marketing", "privatperson", False, None)
 
     r = w.rng("triage_reminder")
@@ -159,9 +163,13 @@ def build(w: World) -> List[Item]:
     wrong, right = w.order_number("triage_corrected_wrong"), w.order_number("triage_corrected")
     d = w.day(w.rng("triage_corrected").randrange(7, 12))
     add("corrected_number", "Die Bestellnummer wird in der Mail selbst korrigiert",
-        f"Betreff: Lieferung später\n\nGuten Tag,\n\nbitte liefern Sie die Bestellung {wrong} erst am "
-        f"{w.date_weekday(d)} – Entschuldigung, falsche Zeile abgeschrieben, ich meine {right}. Die andere soll "
-        f"bleiben, wie sie ist.\n\nGruß\n{c.contact}, {c.name}",
+        "Betreff: Lieferung später\n\nGuten Tag,\n\n"
+        + (f"bitte liefern Sie die Bestellung {wrong} erst am {w.date_weekday(d)} – Entschuldigung, falsche Zeile "
+           f"abgeschrieben, ich meine {right}. Die andere soll bleiben, wie sie ist."
+           if w.rng("triage_corrected_form").random() < 0.5 else
+           f"bitte liefern Sie die Bestellung {right} erst am {w.date_weekday(d)}. In meiner Mail von gestern "
+           f"stand dafür versehentlich die falsche Nummer, nämlich {wrong} – die soll bleiben, wie sie ist.")
+        + f"\n\nGruß\n{c.contact}, {c.name}",
         "kundenservice", "konditorei", False, right)
 
     c = w.customer("triage_certreq")

@@ -150,13 +150,12 @@ def _run(a: Dict[str, Any], prompt: Any) -> str:
         body.append(_block("Closing text (not scored)", a.get("answer") or "(none)"))
     else:
         answer, code = a.get("answer"), None
-        if isinstance(prompt, dict) and prompt.get("tests") and isinstance(answer, str):
-            try:
-                code = json.loads(answer).get("code")
-            except (ValueError, AttributeError):
-                code = None
-        body.append(_block("Code" if isinstance(code, str) else "Answer",
-                           code if isinstance(code, str) else ("(none)" if answer is None else answer)))
+        if isinstance(prompt, dict) and prompt.get("tests"):
+            from ai_serve_benchmark.dimensions import code as code_dim
+            code = code_dim.source(answer)
+        body.append(_block("Answer", "(none)" if answer is None else answer))
+        if isinstance(code, str) and code != answer:
+            body.append(_block("The code that was run", code, fold=True))
         if a.get("gateway_note"):
             body.append(_block("The server's note", a["gateway_note"]))
     tests = a.get("tests")

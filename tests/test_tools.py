@@ -59,7 +59,7 @@ def test_a_refused_date_must_be_retried_with_the_earliest_possible_one():
     assert first[0] == retry[0] == "change_delivery_date" and first[1]["new_date"] != retry[1]["new_date"]
     only_first, played = score(it, it.reference[:-1])
     assert not only_first["passed"]
-    assert "frühestens" in json.dumps(played["calls"][-1]["result"], ensure_ascii=False)
+    assert "Tage Vorlauf" in json.dumps(played["calls"][-1]["result"], ensure_ascii=False)
 
 
 def test_the_right_order_must_be_found_through_the_customer_number():

@@ -1,6 +1,11 @@
-"""Code (IT): small JavaScript functions for the web shop -- write one, or repair a broken one. The answer is
-`{"code": "..."}`; the code runs in the browser sandbox (sandbox.py) against test calls, and an item is solved when
-every call returns the expected value. What the code looks like is not judged.
+"""Code (IT): small JavaScript functions for the web shop -- write one, or repair a broken one. The answer is the
+source text itself, in one code block; it runs in the browser sandbox (sandbox.py) against test calls, and an item
+is solved when every call returns the expected value. What the code looks like is not judged.
+
+Until 2026-12-04 the answer was `{"code": "..."}` under a JSON schema. An audit of the saved answers found that
+most failed code runs of the larger models were not wrong code: the function's closing brace was lost in the JSON
+string's own quoting, or commented answers were cut at the token limit. Code inside a JSON string is a second task
+on top of the one asked, so it is plain text now and the limit is MAX_TOKENS. Old answers are still read.
 
 Easy first: a price; a format check; whole crates; a German amount parsed; sums per flavour. Harder: a
 shelf-life date across a month end and a summer-time change; money summed without floating-point drift; a delivery
@@ -21,8 +26,8 @@ from ai_serve_benchmark.world import COMPANY, FLAVOURS, World, days, euro
 ID = "code"
 TITLE = "Code schreiben und reparieren"
 SAMPLING_TASK = "coding"      # which of the maker's recommended sampling sets applies (sampling.py)
-SCHEMA: Dict[str, Any] = {"type": "object", "additionalProperties": False, "required": ["code"],
-                          "properties": {"code": {"type": "string"}}}
+SCHEMA: Dict[str, Any] = {}     # no answer schema: the answer is source text
+MAX_TOKENS = 3000              # a commented function of this size ran to about 1000 tokens
 
 
 def available() -> str:
@@ -31,10 +36,10 @@ def available() -> str:
 
 def system(w: World) -> str:
     return (f"Du programmierst für den Webshop von {COMPANY}, einer Manufaktur für vegane Käsekuchen. Schreibe "
-            "JavaScript ohne Bibliotheken. Antworte nur mit dem JSON-Objekt "
-            '{"code": "..."}: der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration '
+            "JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der "
+            "vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration "
             "(`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, "
-            "ohne Erklärung, ohne Markdown.")
+            "keine Erklärung davor oder danach.")
 
 
 def _js(v: Any) -> str:
@@ -215,13 +220,32 @@ def build(w: World) -> List[Item]:
     return items
 
 
+def source(raw: Any) -> Any:
+    """The code of an answer: the first code block if there is one, else the whole text; None when there is none.
+    An answer in the old form `{"code": "..."}` is read as before."""
+    import json
+    import re
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip()
+    if text.startswith("{") or text.startswith("```json"):
+        from ai_serve_benchmark import item as I
+        old = I.parse(text)
+        if old is not None:
+            return old["code"] if isinstance(old.get("code"), str) and old["code"].strip() else None
+    block = re.search(r"```[A-Za-z]*[ \t]*\n(.*?)```", text, re.DOTALL)
+    if block:
+        return block.group(1) if block.group(1).strip() else None
+    cut = re.match(r"```[A-Za-z]*[ \t]*\n(.*)", text, re.DOTALL)        # a block that was never closed (cut off)
+    return cut.group(1) if cut else text
+
+
 def check(item: Item, raw: Any, box: "sandbox.Sandbox") -> Dict[str, Any]:
     """Runs the answer's code in the sandbox against the item's test calls."""
-    from ai_serve_benchmark import item as I
-    answer = I.parse(raw)
-    if answer is None or not isinstance(answer.get("code"), str):
-        return {"passed": False, "invalid_json": True, "fields": []}
-    out = box.run(answer["code"], item.tests)
+    code = source(raw)
+    if code is None:
+        return {"passed": False, "invalid_json": True, "fields": []}       # nothing that could be run
+    out = box.run(code, item.tests)
     n = sum(out["results"])
     return {"passed": n == len(item.tests), "invalid_json": False, "code_error": out["error"],
             "tests": out["results"],

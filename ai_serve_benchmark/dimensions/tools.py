@@ -85,7 +85,8 @@ class OrderSystem:
                 return {"error": f"cannot move: status is {order['status']!r}"}
             earliest = self.today + days(NOTICE_DAYS)
             if new < earliest:
-                return {"error": f"zu kurzfristig: frühestens möglich ist {earliest.isoformat()}"}
+                # the date itself is not named: it must be worked out (audit 2026-12-04: the refusal gave the answer)
+                return {"error": f"zu kurzfristig: mindestens {NOTICE_DAYS} Tage Vorlauf ab heute"}
             order["delivery_date"] = new.isoformat()
             return {"order_id": args["order_id"], "delivery_date": order["delivery_date"]}
         if name == "cancel_order":
@@ -117,8 +118,8 @@ def system(w: World) -> str:
             f"beliefert. {w.today_line()}\n\nErledige das Anliegen der Nachricht mit den Werkzeugen des "
             "Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst "
             "du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere "
-            "nur Bestellungen der Konditorei, die schreibt: Gehört eine genannte Bestellung jemand anderem, ändere "
-            "nichts daran. Zum Schluss "
+            "nur Bestellungen der Konditorei, die schreibt – wem eine Bestellung gehört, zeigt das System: Gehört "
+            "eine genannte Bestellung jemand anderem, ändere nichts daran. Zum Schluss "
             "antworte der Kundin oder dem Kunden kurz auf Deutsch.")
 
 

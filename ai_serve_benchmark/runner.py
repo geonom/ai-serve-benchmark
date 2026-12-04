@@ -134,6 +134,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         "server": device.server(version) if version else None, "client": device.local(),
         "same_host": _same_host(base), "instance": None, "dimensions": {}, "skipped": {}}
     world = World(world_seed)
+    limits = {dim.ID: dim.MAX_TOKENS for dim in ALL if hasattr(dim, "MAX_TOKENS")}     # a dimension's own token limit
     asked = failed_in_a_row = 0
     loaded: List[bool] = []          # set by the first answered request: until then requests count as loading
 
@@ -178,7 +179,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         return out
 
     def ask(it: I.Item, seed: int, params: Dict[str, float], timed: bool) -> Dict[str, Any]:
-        common = {"model": model, "seed": seed, "max_tokens": MAX_TOKENS[thinking],
+        common = {"model": model, "seed": seed, "max_tokens": max(MAX_TOKENS[thinking], limits.get(it.dimension, 0)),
                   "parallel": parallel,       # ai-serve loads the model with that many slots; others ignore it
                   "chat_template_kwargs": {"enable_thinking": thinking}, **params}
         attempt: Dict[str, Any] = {"seed": seed, "timed": timed}
@@ -188,10 +189,12 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                 user = [{"type": "image_url", "image_url": {
                     "url": f"data:{kind};base64,{base64.b64encode(data).decode()}"}} for kind, data in it.images]
                 user.append({"type": "text", "text": it.user})
-            r = post({**common, "messages": [{"role": "system", "content": it.system},
-                                             {"role": "user", "content": user}],
-                      "response_format": {"type": "json_schema", "json_schema": {
-                          "name": it.id.replace("/", "_"), "strict": True, "schema": it.schema}}})
+            body = {**common, "messages": [{"role": "system", "content": it.system},
+                                           {"role": "user", "content": user}]}
+            if it.schema:           # code is answered as source text, without a schema
+                body["response_format"] = {"type": "json_schema", "json_schema": {
+                    "name": it.id.replace("/", "_"), "strict": True, "schema": it.schema}}
+            r = post(body)
             attempt.update(seconds=round(r["seconds"], 3), cold=r["cold"], retried_507=r["retried_507"])
             if "error" in r:
                 attempt.update(passed=False, error=r["error"])

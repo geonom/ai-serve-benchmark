@@ -43,7 +43,7 @@ def test_about_eight_to_twelve_items_per_dimension(dim):
 def test_every_gold_answer_fits_its_schema_and_passes_its_check():
     for it in items():
         if it.tests:        # code: the reference solution is run in the sandbox (test_code.py)
-            assert it.reference and I.schema_error(it.schema, {"code": it.reference}) is None, it.id
+            assert it.reference and not it.schema, it.id
             continue
         assert I.schema_error(it.schema, it.expected) is None, it.id
         assert I.check(it, json.dumps(it.expected))["passed"], it.id
@@ -127,8 +127,12 @@ def test_numbers_spoken_as_words_in_a_phone_note():
 def test_triage_a_corrected_order_number_and_a_forwarded_mail():
     it = by_id(triage, "/corrected_number")
     numbers = [x.strip(".,;:") for x in it.user.split() if x.startswith("KW-")]
-    assert len(set(numbers)) == 2 and it.expected["bestellnummer"] == numbers[-1]
-    assert "die zuletzt genannte" in it.system
+    assert len(set(numbers)) == 2 and it.expected["bestellnummer"] in numbers
+    last = {by_id(triage, "/corrected_number", s).expected["bestellnummer"]
+            == [x.strip(".,;:") for x in by_id(triage, "/corrected_number", s).user.split() if x.startswith("KW-")][-1]
+            for s in range(1, 12)}
+    assert last == {True, False}            # "take the last number" is not a rule that works
+    assert "gilt die richtige" in it.system
     fw = by_id(triage, "/forwarded_allergy")
     assert fw.expected["absender"] == "konditorei" and "weitergeleitet hat" in fw.system
     assert by_id(triage, "/supplier_reminder").expected["bestellnummer"] is None
@@ -140,3 +144,20 @@ def test_the_authority_comes_on_a_working_day():
     for seed in range(1, 41):
         d = re.search(r"am (\d\d)\.(\d\d)\.(\d{4}) eine Betriebskontrolle", by_id(triage, "/authority_visit", seed).user)
         assert dt.date(int(d.group(3)), int(d.group(2)), int(d.group(1))).weekday() < 5, seed
+
+
+def test_guessing_defaults_solves_nothing(tmp_path=None):
+    """Audit 2026-12-04: the first enum member, false and null solved two inbox mails; reading the first row of
+    the product sheet solved a document question."""
+    from ai_serve_benchmark.dimensions import documents
+    for seed in range(1, 8):
+        w = W.World(seed)
+        default = {"abteilung": triage.DEPARTMENTS[0], "absender": triage.SENDERS[0], "allergen_bezug": False,
+                   "bestellnummer": None}
+        assert not any(I.check(it, json.dumps(default))["passed"] for it in triage.build(w))
+        rows = documents.product_sheet(w)["rows"]
+        assert len({r["haltbar"] for r in rows.values()}) == len(rows) == len({r["tk"] for r in rows.values()})
+        first = next(iter(rows.values()))
+        shelf = by_id(documents, "/shelf_life", seed)
+        assert shelf.expected["tage"] != first["haltbar"]
+    assert "nicht die Zahl 0" in by_id(documents, "/not_in_document").system

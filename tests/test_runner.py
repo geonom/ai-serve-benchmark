@@ -198,7 +198,7 @@ def test_an_episode_is_scored_by_the_systems_state(tmp_path):
     tools = r["dimensions"]["tools"]
     assert tools["score"] == tools["max"] and tools["reliability"]["bad_calls"] == 0
     a = tools["items"]["tools/too_soon"]["attempts"][0]
-    assert a["requests"] == 3 and len(a["calls"]) == 2 and "frühestens" in json.dumps(a["calls"][0]["result"],
+    assert a["requests"] == 3 and len(a["calls"]) == 2 and "Tage Vorlauf" in json.dumps(a["calls"][0]["result"],
                                                                                       ensure_ascii=False)
     assert all("response_format" not in b for b in chats(srv, tools=True) if "tools" in b)
     (path,) = list(tmp_path.glob("*.json"))
@@ -310,3 +310,13 @@ def test_episodes_count_their_real_requests_and_are_rescored_from_their_calls(tm
         for a in it["attempts"]:
             a["observed"] = {}                                         # as if the simulator had changed since
     assert runner.recheck(saved)["dimensions"]["tools"]["score"] == tools["max"]
+
+
+def test_code_is_asked_without_a_schema_and_with_room_for_comments(tmp_path):
+    from ai_serve_benchmark.dimensions import code
+    if code.available():
+        pytest.skip(code.available())
+    srv = FakeServer()
+    runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["code"])
+    bodies = [b for _, b in srv.requests if b and "messages" in b]
+    assert bodies and all("response_format" not in b and b["max_tokens"] >= code.MAX_TOKENS for b in bodies)

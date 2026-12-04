@@ -145,7 +145,7 @@ def shown(item: "Item") -> Dict[str, Any]:
     if item.tools:
         out["tools"] = item.tools
         out["reference"] = [{"name": n, "args": a} for n, a in (item.reference or [])]
-    else:
+    elif item.schema:
         out["schema"] = item.schema
     if item.tests:
         out["tests"] = item.tests

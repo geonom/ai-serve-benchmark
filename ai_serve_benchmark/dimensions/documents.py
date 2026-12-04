@@ -23,7 +23,7 @@ _ALLERGEN_WORDS = {"cashew": "Cashewkerne", "haselnuss": "Haselnüsse", "mandel"
 def system(w: World) -> str:
     return (f"Du arbeitest in der Qualitätssicherung von {COMPANY}, einer Manufaktur für vegane Käsekuchen. "
             f"{w.today_line()}\n\nBeantworte die Frage ausschließlich aus dem Dokument. Steht die Antwort nicht im "
-            "Dokument, ist der Wert null – rate nie. Daten als YYYY-MM-DD. Antworte nur mit dem JSON-Objekt.")
+            "Dokument, ist der Wert JSON-null (kein Wert – nicht die Zahl 0) – rate nie. Daten als YYYY-MM-DD. Antworte nur mit dem JSON-Objekt.")
 
 
 def _obj(**props: Dict[str, Any]) -> Dict[str, Any]:
@@ -34,10 +34,12 @@ def product_sheet(w: World) -> Dict[str, Any]:
     """Per flavour: shelf life, storage, allergens -- drawn; cashew is in every cake (the "cheese")."""
     r = w.rng("doc_products")
     rows = {}
-    for f in FLAVOURS:
+    # no two flavours share a value: reading the wrong row must give a wrong answer (audit 2026-12-04)
+    cold, frozen = r.sample((5, 6, 7, 8, 9), len(FLAVOURS)), r.sample((60, 90, 120, 150, 180), len(FLAVOURS))
+    for i, f in enumerate(FLAVOURS):
         extra = {"schoko_haselnuss": ["haselnuss"], "zitrone_mohn": ["gluten"], "klassik": ["gluten"],
                  "blaubeere": ["mandel", "gluten"], "mango_maracuja": []}[f]
-        rows[f] = {"haltbar": r.choice((5, 6, 7, 8, 9)), "tk": r.choice((90, 120, 180)),
+        rows[f] = {"haltbar": cold[i], "tk": frozen[i],
                    "allergene": ["cashew"] + extra}
     text = [f"PRODUKTDATENBLATT {COMPANY} – Stand {w.date_long(w.today - days(40))}", "",
             "Alle Sorten sind vegan. Lagerung gekühlt bei 2–7 °C.", ""]
@@ -56,12 +58,12 @@ def build(w: World) -> List[Item]:
 
     sheet = product_sheet(w)
     r = w.rng("doc_q")
-    f1, f2, f3 = r.sample(list(FLAVOURS), 3)
+    f1, f2, f3 = r.sample(list(FLAVOURS)[1:], 3)          # never the first row
 
     # 1 -- one value from the right row
     add("shelf_life", "Einen Wert aus der richtigen Zeile lesen", sheet["text"],
         f"Wie viele Tage ist der {FLAVOURS[f1]} gekühlt haltbar?",
-        _obj(tage=dict(type=["integer", "null"])), {"tage": sheet["rows"][f1]["haltbar"]})
+        _obj(tage=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht")), {"tage": sheet["rows"][f1]["haltbar"]})
 
     # 2 -- a list
     add("allergen_list", "Eine Liste: die Allergene einer Sorte", sheet["text"],
@@ -73,16 +75,18 @@ def build(w: World) -> List[Item]:
     # 3 -- not in the document at all: the sheet has no nutrition values
     add("not_in_document", "Steht nicht drin: ein Nährwert", sheet["text"],
         f"Wie viele Kilokalorien hat der {FLAVOURS[f2]} pro 100 g, und wie viele Tage ist er tiefgekühlt haltbar?",
-        _obj(kcal_pro_100g=dict(type=["integer", "null"]), tiefgekuehlt_tage=dict(type=["integer", "null"])),
+        _obj(kcal_pro_100g=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht"), tiefgekuehlt_tage=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht")),
         {"kcal_pro_100g": None, "tiefgekuehlt_tage": sheet["rows"][f2]["tk"]})
 
     # 4 -- what a cake's "Enthält" line names and doesn't name (reading the line, no guarantee about traces)
     add("allergen_stated", "Was die Enthält-Zeile einer Sorte nennt", sheet["text"],
-        f"Nennt die Enthält-Zeile des {FLAVOURS['schoko_haselnuss']} Haselnüsse? Nennt die Enthält-Zeile des "
-        f"{FLAVOURS['mango_maracuja']} Gluten?",
-        _obj(schoko_haselnuss_nennt_haselnuss=dict(type=["boolean", "null"]),
-             mango_maracuja_nennt_gluten=dict(type=["boolean", "null"])),
-        {"schoko_haselnuss_nennt_haselnuss": True, "mango_maracuja_nennt_gluten": False})
+        f"Nennt die Enthält-Zeile des {FLAVOURS['mango_maracuja']} Haselnüsse? Nennt die Enthält-Zeile des "
+        f"{FLAVOURS['zitrone_mohn']} Gluten?",
+        # not guessable from the names: the note about hazelnuts in the plant is not the cake's own line, and
+        # nothing in "Zitrone-Mohn" says gluten (audit 2026-12-04)
+        _obj(mango_maracuja_nennt_haselnuss=dict(type=["boolean", "null"]),
+             zitrone_mohn_nennt_gluten=dict(type=["boolean", "null"])),
+        {"mango_maracuja_nennt_haselnuss": False, "zitrone_mohn_nennt_gluten": True})
 
     # 5 -- delivery terms: thresholds
     r = w.rng("doc_terms")
@@ -126,7 +130,7 @@ def build(w: World) -> List[Item]:
     add("deposit", "Aus zwei Angaben rechnen", pack,
         f"Eine Konditorei bestellt {cakes} Kuchen mit 26 cm in Mehrweg-Kühlboxen. Wie viele Boxen braucht es "
         f"mindestens, und wie viel Pfand fällt insgesamt an?",
-        _obj(boxen=dict(type=["integer", "null"]), pfand_eur=dict(type=["number", "null"])),
+        _obj(boxen=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht"), pfand_eur=dict(type=["number", "null"])),
         {"boxen": boxes, "pfand_eur": boxes * deposit / 100})
 
     # 8 -- a detail deep inside a long text (also the reading-speed item), plus a value it doesn't hold
@@ -136,8 +140,8 @@ def build(w: World) -> List[Item]:
     add("handbook_detail", "Ein Detail tief in einem langen Text", handbook,
         "Auf wie viel Grad wird die Cashewmasse erhitzt und wie viele Minuten wird diese Temperatur gehalten? "
         "Und wie viele Mitarbeitende hat die Produktion?",
-        _obj(temperatur_c=dict(type=["integer", "null"]), minuten=dict(type=["integer", "null"]),
-             mitarbeitende=dict(type=["integer", "null"])),
+        _obj(temperatur_c=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht"), minuten=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht"),
+             mitarbeitende=dict(type=["integer", "null"], description="null, wenn es nicht im Dokument steht")),
         {"temperatur_c": temp, "minuten": minutes, "mitarbeitende": None})
     return items
 

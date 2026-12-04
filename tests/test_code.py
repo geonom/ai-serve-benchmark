@@ -49,8 +49,22 @@ def test_dates_do_not_depend_on_this_machines_time_zone(box):
 
 def test_answers_without_code_are_invalid_not_run(box):
     it = ITEMS[0]
-    for raw in ("function gesamtPreis(){}", "{}", json.dumps({"code": 5}), None):
+    for raw in ("", "   ", "{}", json.dumps({"code": 5}), "```js\n```", None):
         assert C.check(it, raw, box)["invalid_json"] is True
+
+
+def test_the_answer_is_source_text_in_a_block_or_bare_and_the_old_form_still_reads(box):
+    """Audit 2026-12-04: as `{"code": "..."}` many answers lost the function's closing brace in the JSON quoting
+    -- broken wrapping, not wrong code."""
+    it = ITEMS[0]
+    ref = it.reference
+    for raw in (f"```js\n{ref}\n```", f"```javascript\n{ref}\n```", f"```\n{ref}\n```", ref,
+                f"Hier ist die Funktion:\n\n```js\n{ref}\n```\n\nSie rechnet in Cent.",
+                f"```js\n{ref}\n",                                        # cut off after the code, block never closed
+                json.dumps({"code": ref}), "```json\n" + json.dumps({"code": ref}) + "\n```"):
+        assert C.check(it, raw, box)["passed"], raw
+    assert C.source("```js\nfunction a(){ return '}' }\n```\n```js\nfunction b(){}\n```") == "function a(){ return '}' }\n"
+    assert not it.schema and "Codeblock" in it.system and "JSON" not in it.system and C.MAX_TOKENS >= 3000
 
 
 def test_the_invoice_rounds_per_tax_rate_and_the_delivery_days_skip_holidays(box):

@@ -3,7 +3,7 @@ temperature log, the stamped hygiene certificate -- and the model reads values o
 here from the world's values (Pillow, the DejaVu fonts in assets/), so every expected value is known exactly.
 
 Easy first: a slanted, compressed photo of a label; a table; a hand-corrected table; a chart without value labels;
-one outlier in a log; a date under a stamp; which words are printed in bold. Harder (2026-12-04, the 12B model had
+a date under a stamp; which words are printed in bold. Harder (2026-12-04, the 12B model had
 solved all nine): three labels of which one is past its date; a delivery note checked against the order; a
 temperature curve read off the grid.
 
@@ -146,14 +146,6 @@ def build(w: World) -> List[Item]:
             d.text((40, end + 28), "Bei Annahme geprüft – Abweichung notiert.", fill=BLUE, font=_font(22))
         return im, r, number, date, flav, final
 
-    # 3 -- a table
-    im, r, number, date, flav, qty = note("vis_note", corrected=False)
-    add("delivery_note", "Eine Tabelle: der Lieferschein",
-        "Welche Lieferscheinnummer und welches Lieferdatum hat der Lieferschein, und wie viele Stück jeder Sorte "
-        "sind aufgeführt?", _png(im), _obj(lieferschein=STR, lieferdatum=DATE, positionen=ROWS),
-        {"lieferschein": number, "lieferdatum": date.isoformat(),
-         "positionen": [{"sorte": x, "stueck": q} for x, q in zip(flav, qty)]})
-
     # 4 -- a hand-corrected quantity on a photographed note
     im, r, number, date, flav, qty = note("vis_note_fix", corrected=True)
     add("note_corrected", "Ein Lieferschein mit handschriftlicher Korrektur",
@@ -193,22 +185,6 @@ def build(w: World) -> List[Item]:
         f"Sorte wurde am wenigsten verkauft?", _png(im), _obj(stueck=INT, am_wenigsten=SORT),
         {"stueck": vals[asked], "am_wenigsten": low})
 
-    # 7 -- a temperature log with exactly one reading above the limit
-    r = w.rng("vis_temp")
-    times = [f"{hh:02d}:00" for hh in range(6, 20, 2)]
-    temps = [round(r.uniform(3.2, 6.4), 1) for _ in times]
-    bad = r.randrange(1, len(times) - 1)
-    temps[bad] = round(r.uniform(7.6, 9.4), 1)
-    im, d = _page(620, 520)
-    d.text((40, 26), "Temperaturprotokoll Kühlraum 2", fill=INK, font=_font(26, bold=True))
-    d.text((40, 70), f"{w.date_long(w.today - days(1))} · Grenzwert 7,0 °C", fill=INK, font=_font(20))
-    _table(d, 40, 120, [240, 240], [["Uhrzeit", "Temperatur"]] + [[t, f"{str(v).replace('.', ',')} °C"]
-                                                                  for t, v in zip(times, temps)])
-    add("temperature_log", "Ein Ausreißer im Temperaturprotokoll",
-        "Zu welcher Uhrzeit lag die Temperatur über dem Grenzwert, und wie hoch war sie?", _png(im),
-        _obj(uhrzeit={"type": "string", "description": "HH:MM"}, temperatur_c={"type": "number"}),
-        {"uhrzeit": times[bad], "temperatur_c": temps[bad]})
-
     # 8 -- the certificate with a stamp across it
     r = w.rng("vis_cert")
     valid, number = w.today + days(r.randrange(60, 300)), f"DE-{r.randrange(10000, 100000)}"
@@ -230,10 +206,15 @@ def build(w: World) -> List[Item]:
     # 9 -- which ingredients are printed in bold (how labels mark allergens)
     r = w.rng("vis_bold")
     plain = ["Wasser", "Kokosöl", "Rohrzucker", "Zitronensaft", "Speisestärke", "Vanille", "Salz"]
-    bold = ["Cashewkerne", "Haferflocken"] + r.sample(["Haselnüsse", "Mandeln", "Sojalecithin"], r.choice((1, 2)))
-    words = [(x, False) for x in r.sample(plain, len(plain))]
-    for b in bold:
-        words.insert(r.randrange(len(words) + 1), (b, True))
+    # what is bold cannot be guessed from what the words mean: some allergens are bold, one is not, and one or
+    # two ordinary ingredients are bold too (audit 2026-12-04: "the allergens" was answerable without seeing)
+    nuts = r.sample(["Cashewkerne", "Haferflocken", "Haselnüsse", "Mandeln", "Sojalecithin"], 4)
+    loud = r.sample(plain, r.choice((1, 2)))
+    bold = nuts[:r.choice((2, 3))] + loud
+    words = [(x, x in loud) for x in r.sample(plain, len(plain))]
+    for b in nuts:
+        words.insert(r.randrange(len(words) + 1), (b, b in bold))
+    bold = [word for word, is_bold in words if is_bold]
     im, d = _page(900, 300)
     d.text((40, 28), "Zutaten:", fill=INK, font=_font(26, bold=True))
     x, y = 40, 84
@@ -246,8 +227,7 @@ def build(w: World) -> List[Item]:
         d.text((x, y), text, fill=INK, font=f)
         x += wd
     add("bold_ingredients", "Welche Zutaten sind fett gedruckt?",
-        "Auf dem Etikett sind die Allergene fett gedruckt. Welche Zutaten sind fett gedruckt? Nenne sie so, wie sie "
-        "dastehen.", _png(im), _obj(fett={"type": "array", "items": STR}), {"fett": bold})
+        "Auf dem Etikett sind einige Zutaten fett gedruckt. Welche? Nenne sie so, wie sie dastehen.", _png(im), _obj(fett={"type": "array", "items": STR}), {"fett": bold})
     # --- harder: reading is not enough, the values must be compared ------------------------------------------------
 
     # three labels on one photo; one is past its date today
@@ -303,7 +283,8 @@ def build(w: World) -> List[Item]:
         d.text((x - 26, y0 + 12), f"{hh:02d}:00", fill=INK, font=_font(17))
     top = max(range(len(hours)), key=lambda i: temps[i])
     add("temperature_curve", "Eine Temperaturkurve am Raster ablesen",
-        "Die Kurve zeigt die Messwerte im Kühlraum, die rote Linie den Grenzwert. Wie viele Messwerte liegen über "
+        "Die Kurve zeigt die Messwerte im Kühlraum (jeder Punkt liegt auf einem ganzen oder halben Grad), die rote "
+        "Linie den Grenzwert. Wie viele Messwerte liegen über "
         "dem Grenzwert, um welche Uhrzeit war es am wärmsten, und wie viel Grad waren es da?", _png(im),
         _obj(ueber_grenzwert=INT, uhrzeit={"type": "string", "description": "HH:MM"},
              temperatur_c={"type": "number"}),
