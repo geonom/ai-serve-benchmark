@@ -47,7 +47,7 @@ def load(paths: Iterable[Path]) -> List[Dict[str, Any]]:
             continue
         if not isinstance(r, dict) or "dimensions" not in r or "model" not in r:
             continue
-        key = (r["model"], bool(r.get("thinking")), machine(r))
+        key = (r["model"], bool(r.get("thinking")), machine(r), r.get("prompt_style"))
         if key not in newest or r.get("started", "") >= newest[key].get("started", ""):
             newest[key] = r
     return sorted(newest.values(), key=lambda r: -total(r))
@@ -138,6 +138,8 @@ def _run(a: Dict[str, Any], prompt: Any) -> str:
         facts.append(f"{a['bad_calls']} tool call(s) refused")
     if a.get("loops_stopped"):
         facts.append("stopped after the last allowed request")
+    if a.get("copied_example"):
+        facts.append("holds a value of the prompt's example: " + ", ".join(a["copied_example"]))
     body = []
     if "error" in a:
         body.append(_block("Server error", a["error"]))
@@ -191,7 +193,8 @@ def render(results: List[Dict[str, Any]]) -> str:
     out.append('<h2>Overview</h2><div class="scroll"><table><tr><th>Model</th>'
                + "".join(f"<th>{_e(t)}</th>" for _, t in dims) + "<th>Time</th><th>Machine</th></tr>")
     for r in results:
-        name = _e(r["model"]) + (' <span class="small">thinking</span>' if r.get("thinking") else "")
+        name = _e(r["model"]) + (' <span class="small">thinking</span>' if r.get("thinking") else "") + (
+            ' <span class="small">with an example answer</span>' if r.get("prompt_style") == "examples" else "")
         notes = []
         if r.get("incomplete"):
             notes.append("incomplete: some runs got no answer")

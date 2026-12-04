@@ -4,6 +4,9 @@ itself: solved every time, never, or sometimes. One result file per model and th
 answer, speed and what went wrong on the side."""
 import json
 
+import pytest
+
+from ai_serve_benchmark import item as I
 from ai_serve_benchmark import runner
 from ai_serve_benchmark import world as W
 from ai_serve_benchmark.dimensions import ALL
@@ -322,16 +325,56 @@ def test_code_is_asked_without_a_schema_and_with_room_for_comments(tmp_path):
     assert bodies and all("response_format" not in b and b["max_tokens"] >= code.MAX_TOKENS for b in bodies)
 
 
-def test_the_model_is_shown_the_schema_it_must_follow(tmp_path):
+def test_every_field_of_the_answer_is_explained_in_the_prompt(tmp_path):
     """llama.cpp uses a JSON schema only to restrict the output and does not put it into the prompt: a format
-    named only in a schema description ("HH:MM") was never seen by any model (owner, 2026-12-04)."""
+    named only in a schema description ("HH:MM") was never seen by any model. So the prompt names every field,
+    its type or allowed values and a few words on what it holds (owner, 2026-12-04)."""
+    from ai_serve_benchmark import fields
+    from ai_serve_benchmark.dimensions import ALL
+    assert fields.check_table() is None
+    for seed in (1, 2):
+        for dim in ALL:
+            for it in dim.build(W.World(seed)):
+                if not it.schema:
+                    continue
+                assert fields.missing(it.dimension, it.schema) == [], it.id
+                text = I.system_text(it)
+                for name in it.schema["properties"]:
+                    line = next(ln for ln in text.splitlines() if ln.startswith(f"- {name} ("))
+                    assert ": " in line and len(line.split(": ", 1)[1]) >= 8, (it.id, line)
+                assert "Beispiel für eine Antwort" not in text
     srv = FakeServer()
     r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["triage", "extraction"])
     bodies = [b for _, b in srv.requests if b and b.get("response_format")]
-    assert bodies
-    for b in bodies:
-        system, schema = b["messages"][0]["content"], b["response_format"]["json_schema"]["schema"]
-        assert json.dumps(schema, ensure_ascii=False) in system
+    assert bodies and all("genau diesen Feldern" in b["messages"][0]["content"] for b in bodies)
     assert any("YYYY-MM-DD" in b["messages"][0]["content"] for b in bodies)
     kept = r["dimensions"]["triage"]["items"]["triage/new_order"]["prompt"]["system"]
     assert kept == next(b for b in bodies if "Posteingang" in b["messages"][0]["content"])["messages"][0]["content"]
+    assert r["prompt_style"] == "describe"
+
+
+def test_the_example_style_adds_an_invented_answer_and_counts_when_it_is_copied(tmp_path):
+    from ai_serve_benchmark import fields
+    from ai_serve_benchmark.dimensions import ALL, triage
+    # the example fits the schema and is never the expected answer of any item
+    for seed in (1, 2, 3):
+        for dim in ALL:
+            for it in dim.build(W.World(seed)):
+                if it.schema:
+                    ex = fields.example(it.dimension, it.schema)
+                    assert I.schema_error(it.schema, ex) is None, (it.id, I.schema_error(it.schema, ex))
+                    assert not I.check(it, json.dumps(ex))["passed"], it.id
+                    assert fields.copied(it.dimension, it.schema, it.expected, it.expected) == [], it.id
+    lifted = json.dumps(fields.example("triage", triage.SCHEMA))
+    srv = FakeServer(spoil=lambda item, seed: lifted if item.id == "triage/thread_latest" and seed <= 2 else None)
+    r = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["triage"], style="examples")
+    bodies = [b for _, b in srv.requests if b and b.get("response_format")]
+    assert all("Beispiel für eine Antwort (die Werte sind erfunden)" in b["messages"][0]["content"] for b in bodies)
+    tri = r["dimensions"]["triage"]
+    assert tri["reliability"]["copied_example"] == 2 and r["prompt_style"] == "examples" and "-examples" in r["file"]
+    marked = [a for a in tri["items"]["triage/thread_latest"]["attempts"] if a.get("copied_example")]
+    assert len(marked) == 2 and marked[0]["copied_example"] == ["bestellnummer"]        # not the enum fields
+    plain = runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, only=["triage"])
+    assert plain["dimensions"]["triage"]["reliability"]["copied_example"] == 0
+    with pytest.raises(ValueError):
+        runner.run("http://x", "m", quick=True, out_dir=tmp_path, transport=srv, style="guess")

@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from ai_serve_benchmark import device, episode, sampling, sandbox
+from ai_serve_benchmark import device, episode, fields, sampling, sandbox
 from ai_serve_benchmark import item as I
 from ai_serve_benchmark.dimensions import ALL
 from ai_serve_benchmark.world import World
@@ -109,6 +109,8 @@ def summarise(items: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
         "reliability": {"invalid_json": sum(bool(a.get("invalid_json")) for a in attempts),
                         "schema_errors": sum(bool(a.get("schema_error")) for a in attempts),
                         "cut_off": sum(a.get("finish_reason") == "length" for a in attempts),
+                        # prompt style "examples": answers holding an invented value of the example answer
+                        "copied_example": sum(bool(a.get("copied_example")) for a in attempts),
                         "errors": sum("error" in a for a in attempts),
                         "retried_507": sum(a.get("retried_507", 0) for a in attempts),
                         # episodes with tools: calls naming no tool or breaking its schema, endless loops stopped
@@ -120,7 +122,10 @@ def summarise(items: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
 
 def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, out_dir: Path = Path("results"),
         transport: Transport = http, api_key: Optional[str] = None, only: Iterable[str] = (), world_seed: int = 1,
-        parallel: int = 4, progress: Callable[[str], None] = lambda _: None) -> Dict[str, Any]:
+        parallel: int = 4, progress: Callable[[str], None] = lambda _: None, style: str = "describe"
+        ) -> Dict[str, Any]:
+    if style not in fields.STYLES:
+        raise ValueError(f"prompt style must be one of {', '.join(fields.STYLES)}")
     base = base_url.rstrip("/")
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     runs = QUICK_RUNS if quick else RUNS
@@ -128,6 +133,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
     version = _get(base, "/api/version", headers, transport)
     result: Dict[str, Any] = {
         "model": model, "thinking": thinking, "runs": runs, "world_seed": world_seed, "base_url": base,
+        "prompt_style": style,      # "describe": every field explained; "examples": plus an invented example answer
         "started": started.isoformat(timespec="seconds"), "sampling": {},
         # the hardware, to compare machines later: the server's (ai-serve says what it is) and this one, which is
         # the same machine when the server is on loopback
@@ -189,7 +195,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                 user = [{"type": "image_url", "image_url": {
                     "url": f"data:{kind};base64,{base64.b64encode(data).decode()}"}} for kind, data in it.images]
                 user.append({"type": "text", "text": it.user})
-            body = {**common, "messages": [{"role": "system", "content": I.system_text(it)},
+            body = {**common, "messages": [{"role": "system", "content": I.system_text(it, style)},
                                            {"role": "user", "content": user}]}
             if it.schema:           # code is answered as source text, without a schema
                 body["response_format"] = {"type": "json_schema", "json_schema": {
@@ -205,6 +211,10 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
                            gen_tps=r["gen_tps"], prompt_tps=r["prompt_tps"], passed=False)
             if not it.tests:        # code is run afterwards, in the sandbox, from the main thread
                 attempt.update(I.check(it, r["message"].get("content")))
+                if style == "examples" and it.schema:       # did an invented value of the example end up in the answer?
+                    lifted = fields.copied(it.dimension, it.schema, I.parse(r["message"].get("content")), it.expected)
+                    if lifted:
+                        attempt["copied_example"] = lifted
             return attempt
         # an episode with tools: several requests, scored by the simulated system's state afterwards
         log: List[Dict[str, Any]] = []
@@ -249,7 +259,7 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         items: Dict[str, Dict[str, Any]] = {}
         dim_t0 = time.monotonic()
         for it in dim.build(world):
-            entry = items[it.id] = {"title": it.title, "prompt": I.shown(it), "attempts": []}
+            entry = items[it.id] = {"title": it.title, "prompt": I.shown(it, style), "attempts": []}
             # the very first item starts with GIVE_UP_AFTER runs alone, so a server that never answers is noticed
             alone = runs if parallel <= 1 else GIVE_UP_AFTER if asked == 0 else 1
             for seed in range(1, alone + 1):          # alone: these give the speed figures
@@ -295,7 +305,9 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
 def _save(result: Dict[str, Any], out_dir: Path, started: dt.datetime) -> Dict[str, Any]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    name = f"{started:%Y%m%d-%H%M%S}-{_slug(result['model'])}-{'think' if result['thinking'] else 'nothink'}.json"
+    style = "" if result.get("prompt_style", "describe") == "describe" else f"-{result['prompt_style']}"
+    name = (f"{started:%Y%m%d-%H%M%S}-{_slug(result['model'])}-{'think' if result['thinking'] else 'nothink'}"
+            f"{style}.json")
     (out_dir / name).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     result["file"] = str(out_dir / name)
     return result

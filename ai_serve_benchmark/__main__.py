@@ -20,7 +20,8 @@ from ai_serve_benchmark import runner
 
 
 def _report(result) -> str:
-    head = f"{result['model']}, thinking {'on' if result['thinking'] else 'off'}, {result['runs']} runs per item"
+    head = (f"{result['model']}, thinking {'on' if result['thinking'] else 'off'}, {result['runs']} runs per item, "
+            f"prompt style {result.get('prompt_style', 'schema not shown (before 2026-12-04)')}")
     if result.get("first_request_seconds") is not None:
         head += f", first request {result['first_request_seconds']:.1f} s"
     lines = [head]
@@ -78,6 +79,9 @@ def main(argv=None) -> int:
                    help=f"{runner.QUICK_RUNS} runs per item instead of {runner.RUNS}")
     r.add_argument("--thinking", choices=("off", "on", "both"), default="off")
     r.add_argument("--only", action="append", default=[], help="run only this dimension (repeatable)")
+    r.add_argument("--prompt-style", choices=("describe", "examples", "both"), default="describe",
+                   help="describe: every answer field explained in the prompt; examples: plus one example answer "
+                        "with invented values (counted when one of them turns up in a real answer)")
     r.add_argument("--parallel", type=int, default=4,
                    help="runs of an item sent side by side after the first, timed one (1 = one after another)")
     r.add_argument("--world-seed", type=int, default=1,
@@ -176,9 +180,10 @@ def main(argv=None) -> int:
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
         for model in a.model:
             for thinking in {"off": [False], "on": [True], "both": [False, True]}[a.thinking]:
-                result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
-                                    parallel=a.parallel, world_seed=a.world_seed)
-                print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
+                for style in (["describe", "examples"] if a.prompt_style == "both" else [a.prompt_style]):
+                    result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
+                                        parallel=a.parallel, world_seed=a.world_seed, style=style)
+                    print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
         return 0
     if a.cmd == "report":
         from ai_serve_benchmark import report

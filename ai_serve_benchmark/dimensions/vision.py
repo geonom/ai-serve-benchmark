@@ -5,7 +5,8 @@ here from the world's values (Pillow, the DejaVu fonts in assets/), so every exp
 Easy first: a slanted, compressed photo of a label; a table; a hand-corrected table; a chart without value labels;
 a date under a stamp; which words are printed in bold. Harder (2026-12-04, the 12B model had
 solved all nine): three labels of which one is past its date; a delivery note checked against the order; a
-temperature curve read off the grid.
+temperature curve read off the grid; an invoice with one line that does not add up; two weeks of sales side by
+side.
 
 Needs Pillow (`pip install pillow`); without it the dimension is skipped. Models that take no pictures are noted as
 such, not scored 0."""
@@ -16,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from ai_serve_benchmark.item import Item
-from ai_serve_benchmark.world import CERTIFICATES, COMPANY, DIAMETERS, FLAVOURS, World, days
+from ai_serve_benchmark.world import CERTIFICATES, COMPANY, DIAMETERS, FLAVOURS, World, days, euro
 
 ID = "vision"
 TITLE = "Bilder lesen"
@@ -289,4 +290,60 @@ def build(w: World) -> List[Item]:
         _obj(ueber_grenzwert=INT, uhrzeit={"type": "string", "description": "HH:MM"},
              temperatur_c={"type": "number"}),
         {"ueber_grenzwert": len(over), "uhrzeit": f"{hours[top]:02d}:00", "temperatur_c": temps[top]})
+    # a supplier's invoice as a photo: one line's total does not match quantity times price
+    r = w.rng("vis_invoice")
+    goods = r.sample([("Cashewkerne Bio 10 kg", 8950), ("Kokosöl 5 l", 2790), ("Haferflocken 25 kg", 3180),
+                      ("Rohrzucker 25 kg", 3640), ("Blaubeeren TK 5 kg", 2450), ("Mangopüree 3 kg", 1890),
+                      ("Zitronensaft 5 l", 1320), ("Mandeln blanchiert 5 kg", 4470), ("Vanille 250 g", 5990)], 7)
+    lines = [(name, r.randrange(2, 13), price) for name, price in goods]
+    wrong = r.randrange(len(lines))
+    off = r.choice((-1000, -300, 200, 900, 1800))                    # in cents; a slip in one digit
+    im, d = _page(1000, 600)
+    d.text((40, 28), f"RECHNUNG RE-{r.randrange(100000, 1000000)}", fill=INK, font=_font(28, bold=True))
+    d.text((40, 74), f"Elbe Naturkost GmbH  →  {COMPANY} Manufaktur", fill=INK, font=_font(20))
+    rows = [["Pos.", "Artikel", "Menge", "Einzelpreis", "Gesamt"]]
+    for i, (name, n, price) in enumerate(lines):
+        total = n * price + (off if i == wrong else 0)
+        rows.append([str(i + 1), name, str(n), f"{euro(price)} €", f"{euro(total)} €"])
+    _table(d, 40, 130, [80, 400, 110, 170, 170], rows, size=20, row_h=38)
+    add("invoice_check", "Eine Rechnung nachrechnen: eine Zeile stimmt nicht",
+        "In genau einer Zeile der Rechnung stimmt der Gesamtbetrag nicht mit Menge mal Einzelpreis überein. Welche "
+        "Position ist das, und wie hoch müsste ihr Gesamtbetrag in Euro richtig sein?",
+        _photo(im, r, r.choice((-2.0, 1.5))), _obj(position=INT, richtig_eur={"type": "number"}),
+        {"position": wrong + 1, "richtig_eur": lines[wrong][1] * lines[wrong][2] / 100})
+
+    # two weeks side by side: the bars end on grid lines; which flavour gained most, and by how much
+    r = w.rng("vis_two_weeks")
+    flav = list(FLAVOURS)
+    while True:
+        before = [r.randrange(2, 9) * 10 for _ in flav]
+        after = [r.randrange(2, 10) * 10 for _ in flav]
+        gains = [a - b for a, b in zip(after, before)]
+        if sorted(gains)[-1] > sorted(gains)[-2] and sorted(gains)[-1] > 0:      # one clear winner
+            break
+    im, d = _page(900, 600)
+    d.text((40, 20), "Verkaufte Kuchen je Sorte", fill=INK, font=_font(26, bold=True))
+    d.rectangle((560, 26, 584, 46), fill=(170, 195, 225), outline=INK)
+    d.text((592, 24), "Vorwoche", fill=INK, font=_font(18))
+    d.rectangle((710, 26, 734, 46), fill=(40, 80, 150), outline=INK)
+    d.text((742, 24), "diese Woche", fill=INK, font=_font(18))
+    x0, y0, h = 90, 500, 400
+    for g in range(0, 101, 10):
+        y = y0 - g * h // 100
+        d.line((x0, y, 860, y), fill=(205, 205, 205) if g else INK, width=1 if g else 2)
+        d.text((40, y - 11), str(g), fill=INK, font=_font(18))
+    for i, f in enumerate(flav):
+        x = x0 + 24 + i * 152
+        for k, (v, colour) in enumerate(((before[i], (170, 195, 225)), (after[i], (40, 80, 150)))):
+            d.rectangle((x + k * 54, y0 - v * h // 100, x + k * 54 + 50, y0), fill=colour, outline=INK)
+        name = FLAVOURS[f]
+        for k, part in enumerate(name.split("-")):
+            part = part + ("-" if k == 0 and "-" in name else "")
+            wd = d.textlength(part, font=_font(17))
+            d.text((x + 52 - wd / 2, y0 + 10 + 22 * k), part, fill=INK, font=_font(17))
+    best = max(range(len(flav)), key=lambda i: gains[i])
+    add("two_weeks", "Zwei Wochen im Vergleich: der größte Zuwachs",
+        "Das Diagramm zeigt die Verkäufe der Vorwoche (hell) und dieser Woche (dunkel); alle Balken enden auf "
+        "Rasterlinien. Welche Sorte hat gegenüber der Vorwoche am meisten zugelegt, und um wie viele Stück?",
+        _png(im), _obj(sorte=SORT, zuwachs=INT), {"sorte": flav[best], "zuwachs": gains[best]})
     return items
