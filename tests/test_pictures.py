@@ -138,3 +138,15 @@ def test_a_folder_filled_in_two_goes_keeps_the_other_models_pictures(tmp_path):
     out = P.make("http://x", ["b", "c"], tmp_path, transport=images, per_task=2)
     per = {m: sum(p["model"] == m for p in out["pictures"]) for m in "abc"}
     assert per == {"a": 2 * len(P.TASKS), "b": 4 * len(P.TASKS), "c": 4 * len(P.TASKS)}
+
+
+def test_the_gallery_shows_every_picture_with_its_description_and_every_tick(tmp_path):
+    out = P.make("http://x", ["model<b>one"], tmp_path, transport=images, per_task=1)
+    _, key = P.sheet(out, tmp_path, seed=1)
+    ids = {t["id"]: [c["id"] for c in t["checks"]] for t in P.TASKS}
+    person = [{"picture": pid, "ticks": {c: True for c in ids[p["task"]]}} for pid, p in key["pictures"].items()]
+    seer = [{"picture": pid, "ticks": {c: False for c in ids[p["task"]]}} for pid, p in key["pictures"].items()]
+    page = P.gallery(key, tmp_path, {"a person": person, "seer-model": seer})
+    assert page.count("data:image/") == len(key["pictures"]) and "model&lt;b&gt;one" in page and "model<b>one" not in page
+    assert "a person: yes" in page and "seer-model: no" in page and "Pferd" in page and "horse" in page
+    assert "give the same answer in 0 of" in page and "<script" not in page and "http" not in page

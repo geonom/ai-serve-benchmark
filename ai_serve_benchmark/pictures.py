@@ -329,3 +329,62 @@ def report(c: Dict[str, Any], who: str = "") -> str:
         lines.append(f"Both sets of ticks say the same in {a['same']} of {a['of']} answers:")
         lines.append("  " + ", ".join(f"{k} {x['same']}/{x['of']}" for k, x in a["checks"].items()))
     return "\n".join(lines)
+
+
+def gallery(key: Dict[str, Any], folder: Path, ticks: Dict[str, List[Dict[str, Any]]]) -> str:
+    """One page with every picture next to the description it was drawn from and the ticks it got -- from each
+    set of ticks given (`{"who ticked": ticks}`), so every count on the results page can be looked up."""
+    import html
+    e = lambda x: html.escape(str(x), quote=True)      # noqa: E731
+    tasks = {t["id"]: t for t in TASKS}
+    sets = {who: _valid(key, got) for who, got in ticks.items()}
+    out = ["<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,"
+           f"initial-scale=1'><title>ai-serve-benchmark: pictures</title><style>{_CSS}"
+           ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}"
+           ".card{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px}"
+           ".y{color:var(--bar)}.n{color:#b3541e}h2{font-size:18px;margin:30px 0 6px}h3{font-size:15px;margin:18px 0 6px}"
+           "table{border-collapse:collapse;margin:8px 0}td,th{padding:4px 9px;border-bottom:1px solid var(--line);"
+           "text-align:left;font-size:14px}</style><main><h1>Pictures made by models</h1>"
+           "<p>Each picture with the description it was drawn from and, per question, the answer of everyone who "
+           "ticked it. Nothing is judged for beauty.</p>"]
+    for who, got in ticks.items():
+        c = count(key, got)
+        out.append(f"<h2>Questions answered yes – ticked by {e(who)}</h2><table><tr><th>Model [version]</th>"
+                   "<th>yes</th><th>of</th><th>pictures</th></tr>")
+        for m, v in sorted(c["models"].items(), key=lambda kv: -(kv[1]["met"] / max(kv[1]["of"], 1))):
+            out.append(f"<tr><td>{e(m)}</td><td>{v['met']}</td><td>{v['of']}</td><td>{v['pictures']}</td></tr>")
+        out.append("</table>" + (f"<p>{c['missing']} picture(s) without ticks.</p>" if c["missing"] else ""))
+    names = list(ticks)
+    for a in range(len(names)):
+        for b in range(a + 1, len(names)):
+            agree = count(key, ticks[names[a]], ticks[names[b]])["agreement"]
+            out.append(f"<p>{e(names[a])} and {e(names[b])} give the same answer in {agree['same']} of "
+                       f"{agree['of']} questions: " + ", ".join(f"{e(k)} {x['same']}/{x['of']}"
+                                                                for k, x in agree["checks"].items()) + ".</p>")
+    groups: Dict[Tuple[str, str, str], List[str]] = {}
+    for pid, p in key["pictures"].items():
+        groups.setdefault((p["task"], p["model"], p.get("lang", "de")), []).append(pid)
+    for task_id, task in tasks.items():
+        if not any(g[0] == task_id for g in groups):
+            continue
+        out.append(f"<h2>{e(task['title'])}</h2><details><summary>The descriptions and the questions</summary>"
+                   f"<div class=asked>{e(task['prompt'])}</div><div class=asked>{e(task['prompt_en'])}</div>"
+                   "<div class=asked>layout: " + e(json.dumps(task["layout"], ensure_ascii=False)) + "</div>"
+                   + "".join(f"<div><b>{e(c['id'])}</b>: {e(c['question'])}</div>" for c in task["checks"])
+                   + "</details>")
+        for (tid, model, lang), pids in sorted(groups.items()):
+            if tid != task_id:
+                continue
+            out.append(f"<h3>{e(model)} [{e(lang)}]</h3><div class=grid>")
+            for pid in sorted(pids, key=lambda x: key["pictures"][x]["seed"]):
+                mime, b64 = _shown((Path(folder) / key["pictures"][pid]["file"]).read_bytes())
+                rows = []
+                for c in task["checks"]:
+                    marks = " ".join(f"<span class={'y' if s[pid][c['id']] else 'n'}>{e(who)}: "
+                                     f"{'yes' if s[pid][c['id']] else 'no'}</span>"
+                                     for who, s in sets.items() if pid in s)
+                    rows.append(f"<div><b>{e(c['id'])}</b> {marks or 'not ticked'}</div>")
+                out.append(f'<div class=card><img alt="picture" src="data:{mime};base64,{b64}">'
+                           f"<div>seed {key['pictures'][pid]['seed']}</div>{''.join(rows)}</div>")
+            out.append("</div>")
+    return "".join(out) + "</main></html>"

@@ -151,6 +151,10 @@ def main(argv=None) -> int:
             mine = json.loads(Path(a.ticks).read_text(encoding="utf-8"))
             other = json.loads(Path(a.other).read_text(encoding="utf-8")) if a.other else None
             print(pictures.report(pictures.count(key_file, mine, other)))
+            folder = Path(a.key).parent     # the page with every picture, its description and every tick
+            sets = {Path(a.ticks).stem: mine, **({Path(a.other).stem: other} if other is not None else {})}
+            (folder / "gallery.html").write_text(pictures.gallery(key_file, folder, sets), encoding="utf-8")
+            print(f"-> {folder / 'gallery.html'}")
         return 0
 
     if a.cmd in ("texts", "compare", "votes"):
