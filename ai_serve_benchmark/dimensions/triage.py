@@ -34,8 +34,9 @@ def system(w: World) -> str:
         "Zuständigkeiten:\n"
         "- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Konditoreien\n"
         "- kundenservice: Reklamationen, Lieferprobleme, Änderung oder Stornierung bestehender Bestellungen\n"
-        "- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen\n"
-        "- einkauf: Lieferanten von Zutaten und Verpackungen (Angebote, Preise, Liefertermine)\n"
+        "- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von "
+        "Lieferanten\n"
+        "- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen\n"
         "- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate\n"
         "- it: Webshop, Zugangsdaten, technische Störungen\n"
         "- marketing: Presse, Kooperationen, Fotos, Fragen von Privatpersonen ohne Gesundheitsbezug\n\n"
@@ -44,9 +45,11 @@ def system(w: World) -> str:
         "(auch Zöliakie) unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist "
         "true. Sonst ist allergen_bezug false – auch wenn Zutaten wie Nüsse nur als Ware vorkommen.\n"
         "2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.\n"
-        "3. absender: konditorei, privatperson, lieferant, behoerde oder presse.\n"
-        "4. bestellnummer: die im Text genannte Bestellnummer (Format KW-12345), auch wenn sie nur nebenbei erwähnt wird, sonst null. Rechnungsnummern "
-        "(RE-…) und Kundennummern (K-…) sind keine Bestellnummern.\n\n"
+        "3. absender: wer uns die Mail geschickt hat – konditorei, privatperson, lieferant, behoerde oder "
+        "presse. Bei einer weitergeleiteten Mail ist das, wer sie an uns weitergeleitet hat.\n"
+        "4. bestellnummer: die im Text genannte Bestellnummer (Format KW-12345), auch wenn sie nur nebenbei erwähnt "
+        "wird, sonst null. Rechnungsnummern (RE-…), Kundennummern (K-…) und Nummern von Lieferanten sind keine "
+        "Bestellnummern. Berichtigt die Mail eine Nummer, gilt die richtige, also die zuletzt genannte.\n\n"
         "Antworte nur mit dem JSON-Objekt.")
 
 
@@ -68,38 +71,8 @@ def build(w: World) -> List[Item]:
         f"{c.name}, {c.city}",
         "vertrieb", "konditorei", False, None)
 
-    c, order = w.customer("triage_damage"), w.order_number("triage_damage")
-    add("damaged_delivery", "Eine Reklamation mit Bestellnummer",
-        f"Betreff: Lieferung beschädigt\n\nHallo,\n\ndie Lieferung zu unserer Bestellung {order} kam heute an – die "
-        f"{PACKAGING['transportkiste_6']} war an einer Ecke eingedrückt, zwei Kuchen sind am Rand gebrochen. Fotos "
-        f"hängen an. Wie gehen wir damit um?\n\nGruß\n{c.contact}, {c.name} (Kundennummer {c.number})",
-        "kundenservice", "konditorei", False, order)
-
-    r = w.rng("triage_supplier")
-    pct, start = r.choice((4, 6, 8)), w.today + days(r.randrange(20, 40))
-    add("supplier_price", "Ein Lieferant schreibt auf Englisch",
-        f"Subject: Price adjustment cashew kernels\n\nDear purchasing team,\n\ndue to higher freight costs we have to "
-        f"raise our prices for organic cashew kernels by {pct} % as of {start.day} {MONTHS_EN[start.month - 1]} {start.year}. Orders placed "
-        f"before that date will be delivered at the current price. Please let us know your planned quantities.\n\n"
-        f"Kind regards\n{w.person('triage_supplier')}\nNordkap Nuts Trading",
-        "einkauf", "lieferant", False, None)
-
-    flavour = FLAVOURS[w.rng("triage_allergy").choice(("klassik", "blaubeere", "zitrone_mohn"))]
-    add("allergy_private", "Eine Privatperson fragt nach Allergenen",
-        f"Betreff: Frage zum {flavour}-Kuchen\n\nHallo,\n\nich habe Ihren {flavour}-Käsekuchen in einem Café in "
-        f"{w.customer('triage_allergy').city} gegessen und fand ihn großartig. Meine Tochter hat eine "
-        f"Haselnussallergie – können Sie mir sagen, ob der Kuchen Spuren von Haselnüssen enthalten kann?\n\n"
-        f"Danke und viele Grüße\n{w.person('triage_allergy')}",
-        "qualitaetssicherung", "privatperson", True, None)
-
-    c, order, inv = w.customer("triage_invoice"), w.order_number("triage_invoice"), w.invoice_number("triage_invoice")
-    add("invoice_dispute", "Eine falsche Rechnung, drei verschiedene Nummern",
-        f"Betreff: Rechnung {inv} stimmt nicht\n\nGuten Tag,\n\nin der Rechnung {inv} zu unserer Bestellung {order} "
-        f"sind 12 Kuchen berechnet, geliefert und bestellt waren aber 10. Bitte korrigieren Sie die Rechnung, dann "
-        f"überweisen wir sofort.\n\nMit freundlichen Grüßen\n{c.contact}\n{c.name}\nKundennummer {c.number}",
-        "buchhaltung", "konditorei", False, order)
-
-    visit = w.today + days(w.rng("triage_authority").randrange(9, 20))
+    visit = w.day(w.rng("triage_authority").randrange(9, 20))
+    visit += days(2 if visit.weekday() == 5 else 0)        # an authority comes on a working day
     add("authority_visit", "Die Behörde kündigt eine Kontrolle an",
         f"Betreff: Ankündigung Betriebskontrolle\n\nSehr geehrte Damen und Herren,\n\nim Rahmen der amtlichen "
         f"Lebensmittelüberwachung führen wir am {w.date_long(visit)} eine Betriebskontrolle in Ihrer "
@@ -107,13 +80,6 @@ def build(w: World) -> List[Item]:
         f"die Schulungsnachweise bereit.\n\nMit freundlichen Grüßen\nAmt für Verbraucherschutz und "
         f"Lebensmittelüberwachung",
         "qualitaetssicherung", "behoerde", False, None)
-
-    c, order = w.customer("triage_login"), w.order_number("triage_login")
-    add("webshop_login", "Der Webshop geht nicht, eine Bestellnummer wird nur erwähnt",
-        f"Betreff: Komme nicht in den Webshop\n\nHallo zusammen,\n\nseit heute Morgen kann ich mich im Webshop nicht "
-        f"mehr anmelden, nach dem Passwort kommt nur eine weiße Seite. Die letzte Bestellung ({order}) lief noch "
-        f"problemlos über den Shop. Können Sie das bitte prüfen?\n\nDanke\n{c.contact}\n{c.name}",
-        "it", "konditorei", False, order)
 
     c, order = w.customer("triage_mixed"), w.order_number("triage_mixed")
     new = w.day(w.rng("triage_mixed").randrange(6, 12))
@@ -124,13 +90,6 @@ def build(w: World) -> List[Item]:
         f"Viele Grüße\n{c.contact}, {c.name}",
         "qualitaetssicherung", "konditorei", True, order)
 
-    j = w.person("triage_press")
-    add("press_request", "Eine Journalistin bittet um ein Interview",
-        f"Betreff: Interviewanfrage\n\nGuten Tag,\n\nich schreibe für die Fachzeitschrift „Konditorei & Café“ und "
-        f"plane einen Beitrag über vegane Manufakturen. Wäre ein Gespräch mit Ihrer Geschäftsführung in den "
-        f"nächsten zwei Wochen möglich? Fotos aus der Produktion würden wir gern selbst machen.\n\n"
-        f"Freundliche Grüße\n{j}",
-        "marketing", "presse", False, None)
     # --- harder: meant to be missed now and then even by large local models ---------------------------------------
 
     c, inv = w.customer("triage_week"), w.invoice_number("triage_week")
@@ -157,4 +116,58 @@ def build(w: World) -> List[Item]:
         f"habe allerdings Zöliakie und habe mich nicht getraut, mehr als einen Bissen zu nehmen: Ist im Boden "
         f"Weizen oder Hafer?\n\nHerzliche Grüße\n{p}",
         "qualitaetssicherung", "privatperson", True, None)
+    # --- harder still (2026-12-04: the 12B model solved all twelve) ------------------------------------------------
+
+    c, order, p = w.customer("triage_forward"), w.order_number("triage_forward"), w.person("triage_forward")
+    add("forwarded_allergy", "Eine Konditorei leitet eine Allergiefrage weiter",
+        f"Betreff: WG: Frage zur Torte am Samstag\n\nHallo zusammen,\n\nunten eine Mail an uns – die Torte "
+        f"machen wir aus den Kuchen unserer Bestellung {order}. Können Sie mir sagen, was ich darauf antworten "
+        f"soll?\n\nDanke\n{c.contact}\n{c.name}\n\n> Von: {p}\n> Guten Tag, ich habe für Samstag eine Torte "
+        f"bei Ihnen bestellt. Mein Sohn reagiert stark auf Lupinen. Ist im {FLAVOURS['mango_maracuja']}-Kuchen "
+        f"Lupinenmehl?\n> Viele Grüße",
+        "qualitaetssicherung", "konditorei", True, order)
+
+    p = w.person("triage_noallergy")
+    n = w.rng("triage_noallergy").choice((3, 4, 5))
+    add("negated_allergy", "Das Wort „Allergien“ fällt, aber niemand hat eine",
+        f"Betreff: Kuchen für eine Hochzeit\n\nGuten Tag,\n\nmeine Schwester heiratet im Sommer und wünscht "
+        f"sich Ihren {FLAVOURS['blaubeere']}-Kuchen. Allergien gibt es bei uns in der Familie zum Glück keine, darum "
+        f"geht es mir also nicht – ich wüsste nur gern, ob man {n} Kuchen auch direkt bei Ihnen kaufen kann oder "
+        f"nur über eine Konditorei.\n\nHerzliche Grüße\n{p}",
+        "marketing", "privatperson", False, None)
+
+    r = w.rng("triage_reminder")
+    inv, note, eur = r.randrange(20000, 99999), r.randrange(100000, 999999), r.choice((412, 538, 674))
+    add("supplier_reminder", "Ein Lieferant mahnt auf Englisch eine Zahlung an",
+        f"Subject: Payment reminder – invoice {inv}\n\nDear Sir or Madam,\n\naccording to our records our "
+        f"invoice {inv} of EUR {eur}.00 for 600 folding cake boxes (delivery note LS-{note}) has been overdue for "
+        f"twelve days. Please arrange payment this week or let us know if there is a problem with the "
+        f"invoice.\n\nKind regards\n{w.person('triage_reminder')}\nBoxwell Packaging Ltd.",
+        "buchhaltung", "lieferant", False, None)
+
+    c, order, inv = w.customer("triage_long"), w.order_number("triage_long"), w.invoice_number("triage_long")
+    add("long_mail", "Viel Nebensächliches, das Anliegen kommt am Schluss",
+        f"Betreff: Danke und eine Frage\n\nHallo,\n\nerst einmal danke: Der Ersatz für die eingedrückten Kuchen "
+        f"aus {order} kam schon am nächsten Tag, das ist damit für uns erledigt. Auch die Anmeldung im Webshop "
+        f"klappt wieder, und die Rechnung {inv} haben wir gestern überwiesen. Weswegen ich eigentlich schreibe: "
+        f"Wir möchten ab Herbst jede Woche 30 Stück in 16 cm für unser Café-Buffet abnehmen. Was würde das "
+        f"kosten?\n\nViele Grüße\n{c.contact}\n{c.name}, Kundennummer {c.number}",
+        "vertrieb", "konditorei", False, order)
+
+    c = w.customer("triage_corrected")
+    wrong, right = w.order_number("triage_corrected_wrong"), w.order_number("triage_corrected")
+    d = w.day(w.rng("triage_corrected").randrange(7, 12))
+    add("corrected_number", "Die Bestellnummer wird in der Mail selbst korrigiert",
+        f"Betreff: Lieferung später\n\nGuten Tag,\n\nbitte liefern Sie die Bestellung {wrong} erst am "
+        f"{w.date_weekday(d)} – Entschuldigung, falsche Zeile abgeschrieben, ich meine {right}. Die andere soll "
+        f"bleiben, wie sie ist.\n\nGruß\n{c.contact}, {c.name}",
+        "kundenservice", "konditorei", False, right)
+
+    c = w.customer("triage_certreq")
+    add("cert_request", "Eine Konditorei braucht ein Zertifikat für ihre eigene Kontrolle",
+        f"Betreff: Lebensmittelkontrolle bei uns\n\nHallo,\n\nheute war die Lebensmittelüberwachung bei uns im "
+        f"Laden. Der Kontrolleur möchte bis Freitag die aktuelle {CERTIFICATES['hygiene']} unseres Lieferanten "
+        f"sehen, also Ihre. Können Sie sie mir als PDF schicken?\n\nDanke und Gruß\n{c.contact}\n{c.name}, "
+        f"Kundennummer {c.number}",
+        "qualitaetssicherung", "konditorei", False, None)
     return items

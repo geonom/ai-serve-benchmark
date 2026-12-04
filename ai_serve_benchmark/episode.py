@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from ai_serve_benchmark import item as I
 
-MAX_ROUNDS = 8
+MAX_ROUNDS = 14     # the longest careful path (list, look every order up, act on each) needs 9 requests
 # (messages, tools) -> the assistant message
 Chat = Callable[[List[Dict[str, Any]], List[Dict[str, Any]]], Dict[str, Any]]
 

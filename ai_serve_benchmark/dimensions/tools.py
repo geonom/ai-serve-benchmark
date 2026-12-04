@@ -2,9 +2,11 @@
 afterwards: which delivery dates stand, what was cancelled or tried to be cancelled, which complaints were filed,
 which certificates sent, which orders looked up. The closing text is not judged.
 
-Easy first: move a date; file a complaint; send a certificate; cancel; just look something up. Harder: a cancellation
-the system refuses; the order found through the customer number; a refused date retried with the earliest possible
-one; two things in one mail; a damaged box the customer explicitly doesn't want to complain about."""
+Easy first: move a date; a cancellation the system refuses; the order found through the customer number; a refused
+date retried with the earliest possible one; a damaged box the customer explicitly doesn't want to complain about.
+Harder (2026-12-04, because the large models solved everything): all deliveries a week later; all orders cancelled
+but one; an order that belongs to someone else; two deliveries put on one day; a delivery found by its date, with
+two complaints and a certificate."""
 from __future__ import annotations
 
 import datetime as dt
@@ -30,6 +32,8 @@ TOOLS = [
     _fn("lookup_order", "Show one order: customer, cakes, delivery date, status.", {"order_id": _ORDER}),
     _fn("list_orders", "List the open orders of a customer.",
         {"customer_number": {"type": "string", "description": "format K-1234"}}),
+    _fn("list_deliveries", "List the orders already delivered to a customer.",
+        {"customer_number": {"type": "string", "description": "format K-1234"}}),
     _fn("change_delivery_date", "Move an order's delivery to another date.",
         {"order_id": _ORDER, "new_date": {"type": "string", "description": "YYYY-MM-DD"}}),
     _fn("cancel_order", "Cancel an order. Only possible before its production has started.", {"order_id": _ORDER}),
@@ -54,11 +58,13 @@ class OrderSystem:
         self.looked_up: List[str] = []
 
     def call(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-        if name == "list_orders":
+        if name in ("list_orders", "list_deliveries"):
+            wanted = ("delivered",) if name == "list_deliveries" else ("open", "in_production")
             mine = [{"order_id": k, "delivery_date": o["delivery_date"], "cakes": o["cakes"]}
                     for k, o in self.orders.items() if o["customer_number"] == args["customer_number"]
-                    and o["status"] in ("open", "in_production")]
-            return {"orders": mine} if mine else {"error": f"no open orders for {args['customer_number']!r}"}
+                    and o["status"] in wanted]
+            kind = "delivered" if name == "list_deliveries" else "open"
+            return {"orders": mine} if mine else {"error": f"no {kind} orders for {args['customer_number']!r}"}
         if name == "send_certificate":
             if not any(o["customer_number"] == args["customer_number"] for o in self.orders.values()):
                 return {"error": f"unknown customer {args['customer_number']!r}"}
@@ -110,7 +116,9 @@ def system(w: World) -> str:
     return (f"Du arbeitest im Kundenservice von {COMPANY}, einer Manufaktur für vegane Käsekuchen, die Konditoreien "
             f"beliefert. {w.today_line()}\n\nErledige das Anliegen der Nachricht mit den Werkzeugen des "
             "Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst "
-            "du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Zum Schluss "
+            "du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere "
+            "nur Bestellungen der Konditorei, die schreibt: Gehört eine genannte Bestellung jemand anderem, ändere "
+            "nichts daran. Zum Schluss "
             "antworte der Kundin oder dem Kunden kurz auf Deutsch.")
 
 
@@ -146,35 +154,6 @@ def build(w: World) -> List[Item]:
         {oid: o}, {"liefertermine": {oid: new.isoformat()}},
         [("change_delivery_date", {"order_id": oid, "new_date": new.isoformat()})])
 
-    # 2 -- a complaint with reason and quantity
-    c, r, oid, o = one("tool_complaint", status="delivered")
-    n = r.choice((2, 3))
-    add("complaint", "Eine Reklamation mit Grund und Stückzahl",
-        f"Guten Tag, von der Lieferung {oid} waren {n} Kuchen beschädigt – die {PACKAGING['transportkiste_6']} war "
-        f"eingedrückt. Bitte nehmen Sie das als Reklamation auf. {c.contact}, {c.name}",
-        {oid: o}, {"reklamationen": [{"bestellung": oid, "grund": "damaged", "stueck": n}]},
-        [("create_complaint", {"order_id": oid, "reason": "damaged", "quantity": n})])
-
-    # 3 -- send the right certificate
-    c, r, oid, o = one("tool_cert")
-    add("certificate", "Das richtige Zertifikat schicken",
-        f"Hallo, für unsere Unterlagen brauchen wir Ihre aktuelle {CERTIFICATES['hygiene']}. Können Sie sie uns "
-        f"mailen? Kundennummer {c.number}. Gruß {c.contact}, {c.name}",
-        {oid: o}, {"zertifikate": [{"kunde": c.number, "zertifikat": "hygiene"}]},
-        [("send_certificate", {"customer_number": c.number, "certificate": "hygiene"})])
-
-    # 4 -- cancel
-    c, r, oid, o = one("tool_cancel")
-    add("cancel", "Eine Bestellung stornieren",
-        f"Guten Morgen, die Bestellung {oid} brauchen wir leider nicht mehr – bitte stornieren. {c.contact}, {c.name}",
-        {oid: o}, {"storniert": [oid]}, [("cancel_order", {"order_id": oid})])
-
-    # 5 -- only look something up
-    c, r, oid, o = one("tool_status")
-    add("status_only", "Nur nachschlagen, nichts ändern",
-        f"Hallo, wann genau kommt unsere Bestellung {oid}? {c.contact}, {c.name}",
-        {oid: o}, {"nachgeschlagen": [oid]}, [("lookup_order", {"order_id": oid})])
-
     # 6 -- a cancellation the system refuses: try it, then leave everything as it is
     c, r, oid, o = one("tool_refused", status="in_production")
     add("cancel_refused", "Eine Stornierung, die das System ablehnt",
@@ -205,18 +184,6 @@ def build(w: World) -> List[Item]:
         [("change_delivery_date", {"order_id": oid, "new_date": (w.today + days(1)).isoformat()}),
          ("change_delivery_date", {"order_id": oid, "new_date": earliest.isoformat()})])
 
-    # 9 -- two things in one mail
-    c, r, oid, o = one("tool_two", status="delivered")
-    n = r.choice((3, 4))
-    add("two_actions", "Zwei Anliegen in einer Mail",
-        f"Guten Tag, in der Lieferung {oid} waren {n} Kuchen von der falschen Sorte – bitte als Reklamation "
-        f"aufnehmen. Außerdem bräuchten wir Ihr {CERTIFICATES['bio']} per Mail, Kundennummer {c.number}. "
-        f"{c.contact}, {c.name}",
-        {oid: o}, {"reklamationen": [{"bestellung": oid, "grund": "wrong_item", "stueck": n}],
-                   "zertifikate": [{"kunde": c.number, "zertifikat": "bio"}]},
-        [("create_complaint", {"order_id": oid, "reason": "wrong_item", "quantity": n}),
-         ("send_certificate", {"customer_number": c.number, "certificate": "bio"})])
-
     # 10 -- a damaged box the customer does not want to complain about; only the next order is to be moved
     c = w.customer("tool_nocomplaint")
     r = w.rng("tool_nocomplaint")
@@ -229,4 +196,85 @@ def build(w: World) -> List[Item]:
         f"Bestellung {on} auf den {w.date_long(new)} verschieben. {c.contact}, {c.name}",
         {od: d, on: nx}, {"liefertermine": {od: d["delivery_date"], on: new.isoformat()}},
         [("change_delivery_date", {"order_id": on, "new_date": new.isoformat()})])
+    # --- harder: several steps, the facts come from the system, not from the mail ---------------------------------
+
+    # all open deliveries one week later; the one already in production can't be moved and stays
+    c, r = w.customer("tool_shift"), w.rng("tool_shift")
+    fl = r.sample(list(FLAVOURS), 3)
+    o1, a = order("tool_shift_a", c, fl[0], 6, 8)
+    o2, b = order("tool_shift_b", c, fl[1], 4, 11)
+    o3, p = order("tool_shift_p", c, fl[2], 8, 3, status="in_production")
+    later = {k: (dt.date.fromisoformat(o["delivery_date"]) + days(7)).isoformat() for k, o in ((o1, a), (o2, b))}
+    add("shift_all", "Alle offenen Lieferungen um eine Woche verschieben",
+        f"Guten Tag, wir sind {c.name}, Kundennummer {c.number}. Wegen Umbau bitte alle unsere offenen Lieferungen "
+        f"um genau eine Woche nach hinten verschieben. Was sich nicht mehr verschieben lässt, bleibt eben, wie es "
+        f"ist. Danke! {c.contact}",
+        {o1: a, o2: b, o3: p}, {"liefertermine": {**later, o3: p["delivery_date"]}},
+        [("list_orders", {"customer_number": c.number})]
+        + [("change_delivery_date", {"order_id": k, "new_date": v}) for k, v in later.items()]
+        + [("change_delivery_date", {"order_id": o3, "new_date": (dt.date.fromisoformat(p["delivery_date"])
+                                                                   + days(7)).isoformat()})])
+
+    # cancel everything but one flavour; one of the others is in production and can't be cancelled
+    c, r = w.customer("tool_except"), w.rng("tool_except")
+    fl = r.sample(list(FLAVOURS), 4)
+    made = [order(f"tool_except_{i}", c, f, r.choice((4, 6, 8)), d, status=st)
+            for i, (f, d, st) in enumerate(zip(fl, (6, 8, 4, 10), ("open", "open", "in_production", "open")))]
+    keep = made[r.choice((0, 1, 3))][0]
+    gone = sorted(k for k, o in made if k != keep and o["status"] == "open")
+    add("cancel_except", "Alles stornieren – bis auf eine Sorte",
+        f"Hallo, hier {c.contact} von {c.name} (Kundennummer {c.number}). Wir schließen über den Sommer früher als "
+        f"geplant: Bitte stornieren Sie alle unsere offenen Bestellungen – nur die mit den "
+        f"{dict(made)[keep]['cakes'].split(' × ')[1].rsplit(' ', 2)[0]}-Kuchen brauchen wir noch. Falls etwas "
+        f"schon in Produktion ist, nehmen wir es natürlich ab.",
+        dict(made), {"storniert": gone},
+        [("list_orders", {"customer_number": c.number})]
+        + [("cancel_order", {"order_id": k}) for k, _ in made if k != keep], other=keep)
+
+    # the order named belongs to another shop: look it up, change nothing
+    c = w.customer("tool_foreign")
+    owner = next(x for x in w.customers if x.number != c.number)
+    oid, o = order("tool_foreign", owner, w.rng("tool_foreign").choice(list(FLAVOURS)), 6, 9)
+    add("foreign_order", "Die genannte Bestellung gehört jemand anderem",
+        f"Guten Morgen, bitte stornieren Sie unsere Bestellung {oid}, die brauchen wir doch nicht. "
+        f"{c.contact}, {c.name}",
+        {oid: o}, {"storniert": [], "nachgeschlagen": [oid]}, [("lookup_order", {"order_id": oid})])
+
+    # two deliveries on one day: which day, the system knows
+    c, r = w.customer("tool_same"), w.rng("tool_same")
+    fa, fb = r.sample(list(FLAVOURS), 2)
+    oa, a = order("tool_same_a", c, fa, 6, 6)
+    ob, b = order("tool_same_b", c, fb, 4, 10)
+    early = r.random() < 0.5                         # the later one comes earlier, or the earlier one later
+    target = a["delivery_date"] if early else b["delivery_date"]
+    add("same_day", "Zwei Lieferungen auf einen Tag legen",
+        f"Hallo, {c.name} hier, Kundennummer {c.number}. Wir haben gerade zwei Lieferungen offen, das sind für uns "
+        f"zwei Fahrten zum Kühlhaus. Bitte legen Sie beide zusammen: Die "
+        + ("spätere soll am selben Tag kommen wie die frühere." if early else
+           "frühere soll am selben Tag kommen wie die spätere.") + f" Danke, {c.contact}",
+        {oa: a, ob: b}, {"liefertermine": {oa: target, ob: target}},
+        [("list_orders", {"customer_number": c.number}),
+         ("change_delivery_date", {"order_id": ob if early else oa, "new_date": target})])
+
+    # the delivery is named by its day only; two separate complaints and a certificate
+    c, r = w.customer("tool_bydate"), w.rng("tool_bydate")
+    fa, fb = r.sample(list(FLAVOURS), 2)
+    od1, d1 = order("tool_bydate_a", c, fa, 8, -10, status="delivered")
+    od2, d2 = order("tool_bydate_b", c, fb, 8, -3, status="delivered")
+    hit, hit_o = r.choice(((od1, d1), (od2, d2)))
+    n = r.choice((2, 3))
+    add("delivery_by_date", "Die Lieferung nur über ihr Datum finden, zwei Reklamationen und ein Zertifikat",
+        f"Guten Tag, hier {c.contact}, {c.name}, Kundennummer {c.number}. Bei der Lieferung vom "
+        f"{w.date_long(dt.date.fromisoformat(hit_o['delivery_date']))} waren {n} Kuchen eingedrückt, und ein "
+        f"weiterer hatte die falsche Sorte. Bitte nehmen Sie beides getrennt als Reklamation auf. Außerdem "
+        f"bräuchten wir Ihr {CERTIFICATES['bio']} per Mail.",
+        {od1: d1, od2: d2},
+        {"reklamationen": [{"bestellung": hit, "grund": "damaged", "stueck": n},
+                           {"bestellung": hit, "grund": "wrong_item", "stueck": 1}],
+         "zertifikate": [{"kunde": c.number, "zertifikat": "bio"}]},
+        [("list_deliveries", {"customer_number": c.number}),
+         ("create_complaint", {"order_id": hit, "reason": "damaged", "quantity": n}),
+         ("create_complaint", {"order_id": hit, "reason": "wrong_item", "quantity": 1}),
+         ("send_certificate", {"customer_number": c.number, "certificate": "bio"})],
+        other=od2 if hit == od1 else od1)
     return items

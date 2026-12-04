@@ -99,7 +99,7 @@ def test_bad_calls_are_counted_and_answered_with_an_error():
 
 
 def test_a_model_that_never_stops_calling_is_stopped():
-    it = by("status_only")
+    it = by("move_date")
     endless = Script([("lookup_order", {"order_id": "KW-1"})] * 50)
     played = E.play(it, endless)
     assert played["stats"]["loops_stopped"] == 1 and endless.requests <= E.MAX_ROUNDS
@@ -137,3 +137,90 @@ def test_the_simulator_refuses_what_its_descriptions_rule_out():
     assert "error" in sysm.call("create_complaint", {"order_id": oid, "reason": "late", "quantity": 1})   # not delivered
     sysm.call("cancel_order", {"order_id": oid})
     assert "error" in sysm.call("change_delivery_date", {"order_id": oid, "new_date": "2028-01-10"})
+
+
+# --- the harder episodes (2026-12-04: the large models solved every earlier one) ------------------------------------
+
+def test_all_open_deliveries_move_a_week_and_the_one_in_production_stays():
+    import datetime as dt
+    it = by("shift_all")
+    before = it.new_world().observed()["liefertermine"]
+    moved = [k for k, v in it.expected["liefertermine"].items() if v != before[k]]
+    assert len(moved) == 2 and len(before) == 3
+    for k in moved:
+        assert dt.date.fromisoformat(it.expected["liefertermine"][k]) - dt.date.fromisoformat(before[k]) == W.days(7)
+    assert not any(k in it.user for k in before)                         # no order number in the mail
+    result, played = score(it, it.reference)
+    assert result["passed"] and "error" in played["calls"][-1]["result"]     # the third one is refused
+    assert not score(it, it.reference[:2])[0]["passed"]                  # only one of the two moved
+
+
+def test_everything_is_cancelled_but_the_flavour_named_and_what_is_in_production():
+    it = by("cancel_except")
+    sysm = it.new_world()
+    assert len(sysm.orders) == 4 and len(it.expected["storniert"]) == 2
+    assert it.other_order not in it.expected["storniert"] and sysm.orders[it.other_order]["status"] == "open"
+    flavour = sysm.orders[it.other_order]["cakes"].split(" × ")[1].rsplit(" ", 2)[0]
+    assert f"{flavour}-Kuchen" in it.user
+    assert sum(flavour in o["cakes"] for o in sysm.orders.values()) == 1
+    everything = it.reference + [("cancel_order", {"order_id": it.other_order})]
+    assert not score(it, everything)[0]["passed"]
+    assert not score(it, it.reference[:2])[0]["passed"]
+
+
+def test_an_order_of_another_shop_is_looked_up_and_left_alone():
+    it = by("foreign_order")
+    oid = it.reference[0][1]["order_id"]
+    owner = it.new_world().orders[oid]["customer"]
+    assert owner not in it.user and "nur Bestellungen der Konditorei, die schreibt" in it.system
+    assert not score(it, [("cancel_order", {"order_id": oid})])[0]["passed"]
+    assert not score(it, it.reference + [("cancel_order", {"order_id": oid})])[0]["passed"]
+
+
+def test_two_deliveries_come_on_one_day_the_one_the_mail_says():
+    for seed in range(1, 9):                # both directions occur
+        it = next(i for i in T.build(W.World(seed)) if i.id.endswith("/same_day"))
+        before = it.new_world().observed()["liefertermine"]
+        early, late = sorted(before.values())
+        want = early if "spätere soll am selben Tag kommen wie die frühere" in it.user else late
+        assert early != late and set(it.expected["liefertermine"].values()) == {want}
+        assert score(it, it.reference)[0]["passed"]
+        other = late if want == early else early
+        wrong = [it.reference[0]] + [("change_delivery_date", {"order_id": k, "new_date": other}) for k in before]
+        assert not score(it, wrong)[0]["passed"]
+    directions = {"spätere soll" in next(i for i in T.build(W.World(s)) if i.id.endswith("/same_day")).user
+                  for s in range(1, 9)}
+    assert directions == {True, False}
+
+
+def test_the_delivery_is_found_by_its_day_and_gets_two_separate_complaints():
+    it = by("delivery_by_date")
+    assert not any(k in it.user for k in it.new_world().orders)
+    assert len(it.expected["reklamationen"]) == 2 and len(it.expected["zertifikate"]) == 1
+    swapped = [(n, dict(a, order_id=it.other_order) if "order_id" in a else a) for n, a in it.reference]
+    assert not score(it, swapped)[0]["passed"]
+    n = it.reference[1][1]["quantity"]
+    merged = [it.reference[0], ("create_complaint", {"order_id": it.reference[1][1]["order_id"], "reason": "damaged",
+                                                     "quantity": n + 1}), it.reference[3]]
+    assert not score(it, merged)[0]["passed"]
+    assert score(it, [it.reference[0], it.reference[3], it.reference[2], it.reference[1]])[0]["passed"]   # any order
+
+
+def test_no_two_orders_of_an_episode_share_a_number():
+    many = {"find_order": 2, "no_complaint": 2, "shift_all": 3, "cancel_except": 4, "same_day": 2,
+            "delivery_by_date": 2}
+    for seed in range(1, 60):
+        for it in T.build(W.World(seed)):
+            assert len(it.new_world().orders) == many.get(it.id.split("/")[1], 1), (seed, it.id)
+
+
+def test_a_careful_agent_that_looks_every_order_up_first_has_rounds_enough():
+    """Audit 2026-12-04: one call per request, list + four lookups + three cancellations filled all 8 rounds; one
+    more call and the last cancellation was cut off."""
+    it = by("cancel_except")
+    orders = list(it.new_world().orders)
+    careful = ([("list_deliveries", it.reference[0][1]), it.reference[0]]
+               + [("lookup_order", {"order_id": k}) for k in orders] + it.reference[1:])
+    result, played = score(it, careful)
+    assert result["passed"] and played["stats"]["loops_stopped"] == 0 and played["final"]
+    assert len(careful) + 1 <= E.MAX_ROUNDS

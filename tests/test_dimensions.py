@@ -68,7 +68,7 @@ def by_id(dim, suffix, seed=1):
 # --- triage: the inbox ----------------------------------------------------------------------------------------------
 
 def test_triage_fields_and_the_rules_in_the_prompt():
-    it = by_id(triage, "/allergy_private")
+    it = by_id(triage, "/celiac")
     assert it.expected == {"abteilung": "qualitaetssicherung", "absender": "privatperson", "allergen_bezug": True,
                            "bestellnummer": None}
     for dept in triage.DEPARTMENTS:
@@ -77,9 +77,9 @@ def test_triage_fields_and_the_rules_in_the_prompt():
 
 
 def test_triage_distractor_numbers_are_not_order_numbers():
-    it = by_id(triage, "/invoice_dispute")
+    it = by_id(triage, "/long_mail")
     order = it.expected["bestellnummer"]
-    assert order and order in it.user and it.expected["abteilung"] == "buchhaltung"
+    assert order and order in it.user and it.expected["abteilung"] == "vertrieb"
     assert "RE-" in it.user and "K-" in it.user            # an invoice and a customer number are in the mail too
     wrong = dict(it.expected, bestellnummer=next(w for w in it.user.split() if w.startswith("RE-")).strip(".,;:)"))
     assert not I.check(it, json.dumps(wrong))["passed"]
@@ -122,3 +122,21 @@ def test_numbers_spoken_as_words_in_a_phone_note():
     it = by_id(extraction, "/order_phone")
     assert not any(ch.isdigit() for ch in it.user.split("Kundennummer")[0][-200:].replace(it.expected["kundennummer"], ""))
     assert {p["durchmesser_cm"] for p in it.expected["positionen"]} <= {16, 20, 26}
+
+
+def test_triage_a_corrected_order_number_and_a_forwarded_mail():
+    it = by_id(triage, "/corrected_number")
+    numbers = [x.strip(".,;:") for x in it.user.split() if x.startswith("KW-")]
+    assert len(set(numbers)) == 2 and it.expected["bestellnummer"] == numbers[-1]
+    assert "die zuletzt genannte" in it.system
+    fw = by_id(triage, "/forwarded_allergy")
+    assert fw.expected["absender"] == "konditorei" and "weitergeleitet hat" in fw.system
+    assert by_id(triage, "/supplier_reminder").expected["bestellnummer"] is None
+
+
+def test_the_authority_comes_on_a_working_day():
+    import datetime as dt
+    import re
+    for seed in range(1, 41):
+        d = re.search(r"am (\d\d)\.(\d\d)\.(\d{4}) eine Betriebskontrolle", by_id(triage, "/authority_visit", seed).user)
+        assert dt.date(int(d.group(3)), int(d.group(2)), int(d.group(1))).weekday() < 5, seed
