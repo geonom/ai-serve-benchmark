@@ -8,7 +8,7 @@
 - the `Host` must name this machine (a page of another site cannot read the results through a rebound name);
   more names only through BENCHMARK_ALLOWED_HOSTS;
 - every answer forbids scripts and outside content (Content-Security-Policy), so even a page that held markup a
-  model wrote could do nothing;
+  model wrote could do nothing -- the front page (overview.py) alone may run its one script, allowed by its hash;
 - the site is rebuilt when a result file was added or changed.
 
 Threat: a web page open in the owner's browser, or another program on the machine, asking this port."""
@@ -53,11 +53,13 @@ def test_it_listens_on_loopback_only_and_refuses_another_address(tmp_path):
         serve.make(tmp_path, tmp_path / "site", port=0, bind="0.0.0.0")
 
 
-def test_the_pages_are_served_and_the_root_is_the_overview(running):
+def test_the_pages_are_served_and_the_root_is_the_front_page(running):
     srv, _ = running
     status, headers, body = ask(srv, "/")
     assert status == 200 and b"ai-serve-benchmark" in body and headers["Content-Type"].startswith("text/html")
-    assert ask(srv, "/index.html")[2] == body
+    assert ask(srv, "/overview.html")[2] == body and b'href="index.html"' in body     # every answer: one click
+    status, _, index = ask(srv, "/index.html")                   # the site's own overview stays where it was
+    assert status == 200 and b"m.gguf" in index and index != body
     assert ask(srv, "/style.css")[1]["Content-Type"].startswith("text/css")
     assert ask(srv, "/t-triage-stufe_1.html")[0] == 200
     assert ask(srv, "/health")[0] == 200
@@ -91,19 +93,30 @@ def test_the_host_must_name_this_machine(running, monkeypatch):
 
 
 def test_every_answer_forbids_scripts_and_outside_content(running):
-    for path in ("/", "/style.css", "/nope.html"):
+    for path in ("/index.html", "/style.css", "/nope.html", "/t-triage-stufe_1.html"):
         headers = ask(running[0], path)[1]
         csp = headers["Content-Security-Policy"]
         assert "default-src 'none'" in csp and "script-src" not in csp and "img-src data:" in csp
         assert headers["X-Content-Type-Options"] == "nosniff" and headers["Referrer-Policy"] == "no-referrer"
 
 
+def test_the_front_page_may_run_only_its_own_script(running):
+    from ai_serve_benchmark import overview
+    for path in ("/", "/overview.html"):
+        headers = ask(running[0], path)[1]
+        csp = headers["Content-Security-Policy"]
+        assert "default-src 'none'" in csp and "img-src data:" in csp
+        assert csp.split("script-src", 1)[1].split(";", 1)[0].strip() == f"'{overview.script_hash()}'"
+        assert headers["X-Content-Type-Options"] == "nosniff" and headers["Referrer-Policy"] == "no-referrer"
+
+
 def test_a_new_result_shows_up_without_a_restart(running):
     srv, tmp_path = running
-    assert b"second.gguf" not in ask(srv, "/")[2]
-    runner.run("http://127.0.0.1:1", "second.gguf", quick=True, out_dir=tmp_path / "results",
-               transport=FakeServer(), only=["triage"])
-    assert b"second.gguf" in ask(srv, "/")[2]
+    assert b'"second"' not in ask(srv, "/")[2] and b"second.gguf" not in ask(srv, "/index.html")[2]
+    first = json.loads(next((tmp_path / "results").glob("*.json")).read_text(encoding="utf-8"))
+    first.update(model="second.gguf", per_level=1)          # one case a level: what the front page shows
+    (tmp_path / "results" / "second.json").write_text(json.dumps(first), encoding="utf-8")
+    assert b'"second"' in ask(srv, "/")[2] and b"second.gguf" in ask(srv, "/index.html")[2]
 
 
 def test_the_manifest_is_what_ai_serve_expects():

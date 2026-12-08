@@ -33,6 +33,15 @@ sh setup.sh                                                                     
   Measured: gpt-oss-20b 36 minutes without thinking and 233 with; Granite 4.2 8B 309 minutes without. Over 12 models
   the quick test ranked them as the full run did (Spearman 0.97; per model and task 0.91, a typical difference of
   10 points).
+- **The front page** (`serve` at `/`, and `report` writes it as `overview.html` beside `report.html`): the quick
+  tests of a results folder for people who don't read benchmarks -- an overall rating that can be weighted by use
+  and by the memory of one's graphics card, and per task a page with a plain-language answer, every case, every run
+  and every fault with its severity. It counts per model, task and mode the newest quick-test run; it works offline,
+  in English and German. A speed table and a coding-tool comparison appear only when the folder holds an
+  `extra.json` with them (its form: `ai_serve_benchmark/overview.py`); there, too, a readable name and the file size
+  per model (`models`), which the result files mostly don't hold -- without a size a model counts as fitting every
+  graphics card. Every answer in detail stays one link away
+  (the site's `index.html`, or `report.html`).
 - `--base-url` points at another server (default: ai-serve on this machine, `http://127.0.0.1:8030`); a key comes
   from `AI_SERVE_API_KEY` or `OPENAI_API_KEY`.
 - `--thinking off|on|both|targeted` (default off; targeted: on only for inbox, documents, tables, tables with a

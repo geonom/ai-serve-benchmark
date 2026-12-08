@@ -1,6 +1,6 @@
 """python -m ai_serve_benchmark run --model <id> [--model <id> ...] [--quick] [--thinking off|on|both]
 python -m ai_serve_benchmark show <result.json> [--recheck] [--answers <item id>]
-python -m ai_serve_benchmark report [<folder>] [--out page.html]            everything in one file
+python -m ai_serve_benchmark report [<folder>] [--out page.html]            everything in one file, and overview.html beside it
 python -m ai_serve_benchmark site [<folder>]            the results as several small pages (<folder>/site)
 python -m ai_serve_benchmark speed --model <id> [--gpu 0|1|all]   reading and writing speed by filled context (not scored)
 python -m ai_serve_benchmark needle --model <id> [--gpu 0|1|all]  one line in 32 000 tokens: start, middle, end, all three
@@ -338,8 +338,12 @@ def main(argv=None) -> int:
                     print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
         return 0
     if a.cmd == "report":
-        from ai_serve_benchmark import report
-        print(report.write(Path(a.folder), Path(a.out or Path(a.folder) / "report.html")))
+        from ai_serve_benchmark import overview, report
+        out = report.write(Path(a.folder), Path(a.out or Path(a.folder) / "report.html"))
+        print(out)
+        front = out.parent / "overview.html"         # the front page beside it, linking to it for every answer
+        if front.resolve() != out.resolve():
+            print(overview.write(Path(a.folder), front, detail_href=out.name))
         return 0
     saved = json.loads(Path(a.result).read_text(encoding="utf-8"))
     if a.recheck:

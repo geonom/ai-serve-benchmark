@@ -7,7 +7,9 @@ like any other app (`llama-serve.service.json`). Rules (tests/test_serve.py hold
   from the request, so there is nothing to traverse; there are no directory listings.
 - The `Host` must name this machine, so a page of another site cannot read the results through a rebound name.
   More names only through BENCHMARK_ALLOWED_HOSTS (comma-separated), e.g. the machine's name in the owner's network.
-- Every answer carries a Content-Security-Policy without scripts and without outside content.
+- Every answer carries a Content-Security-Policy without outside content and without scripts -- except the front
+  page (overview.py, at `/`), which may run its one inline script, allowed by that script's hash and nothing else;
+  everything it shows from the results it sets as text.
 - The site is rebuilt when a result file was added or changed.
 
 Threat: a web page open in the owner's browser, or another program on this machine, asking this port."""
@@ -28,6 +30,7 @@ HEADERS = {
                                "base-uri 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
 OWN_NAMES = ("localhost", "127.0.0.1", "::1")
+FRONT = "overview.html"         # what `/` shows; the site's own index.html stays at /index.html
 
 
 def host_allowed(header: Optional[str]) -> bool:
@@ -63,9 +66,10 @@ class Site:
         with self._lock:
             now = self._signature()
             if now != self._seen:
-                from ai_serve_benchmark import needle, report, site, speed
+                from ai_serve_benchmark import needle, overview, report, site, speed
                 site.build(report.load(self.results.glob("*.json")), self.out, speed.load(self.results),
                            needle.load(self.results))
+                overview.write(self.results, self.out / FRONT, detail_href="index.html")
                 self._files = {p.name: p for p in self.out.iterdir() if p.is_file() and p.suffix in TYPES}
                 self._seen = now
             path = self._files.get(name)
@@ -86,11 +90,14 @@ def make(results: Path, out: Path, port: int = PORT, bind: str = BIND) -> Thread
         def log_message(self, *args) -> None:       # quiet: nothing of a request is written anywhere
             pass
 
-        def _send(self, status: int, body: bytes, kind: str = "text/plain; charset=utf-8") -> None:
+        def _send(self, status: int, body: bytes, kind: str = "text/plain; charset=utf-8", front: bool = False) -> None:
             self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             for k, v in HEADERS.items():
+                if front and k == "Content-Security-Policy":
+                    from ai_serve_benchmark import overview
+                    v = overview.csp()
                 self.send_header(k, v)
             self.end_headers()
             if self.command != "HEAD":
@@ -104,10 +111,11 @@ def make(results: Path, out: Path, port: int = PORT, bind: str = BIND) -> Thread
             name = self.path.split("?", 1)[0][1:] if self.path.startswith("/") else None
             if name == "health":
                 return self._send(200, b'{"status": "ok"}', "application/json")
-            body = pages.get("index.html" if name == "" else name) if name is not None else None
+            page = FRONT if name == "" else name
+            body = pages.get(page) if page is not None else None
             if body is None:
                 return self._send(404, b"no such page")
-            self._send(200, body, TYPES[Path(name or "index.html").suffix])
+            self._send(200, body, TYPES[Path(page).suffix], front=page == FRONT)
 
         do_HEAD = do_GET
 

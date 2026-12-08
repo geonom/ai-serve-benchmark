@@ -1,0 +1,75 @@
+<main>
+<div id="v-home">
+<div class="top"><div class="eyebrow">ai-serve-benchmark · <span id="asof"></span></div>
+<div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></div></div>
+<h1 data-i18n>What local models do with office work</h1>
+<p class="lede" data-i18n>Local language models did the work of Kernweiß, an invented factory for vegan cheesecakes: sorting mail, checking invoices, making plans, reading documents, fixing programs, building a game. At the top is an overall rating you can weight to your needs; below, every task has a page of its own.</p>
+<p class="small"><a href="__DETAIL__" data-i18n>Every answer in detail</a> <span data-i18n>– the prompts, each answer and what was expected, for every run kept.</span></p>
+<p class="small" id="empty" hidden data-i18n>No quick-test results yet. Run <code>python3 -m ai_serve_benchmark run --schnelltest --model …</code>, then this page fills itself.</p>
+
+<details>
+<summary data-i18n>How to read this page – the main terms</summary>
+<dl>
+<dt data-i18n>Model and size</dt><dd data-i18n>A language model is a file with billions of numbers (“parameters”). More parameters usually means: it can do more, but needs more memory on the graphics card. The size next to a name, e.g. “7 GB”, is about the graphics memory the model needs – plus some room for the text it is working on. Where no size is given, the result files did not record it.</dd>
+<dt data-i18n>Case and run</dt><dd data-i18n>Everything here comes from the <b>quick test</b>: per task three fixed, hand-written cases – an easy, a medium and a hard one – each asked five times. Models do not answer the same way every time; five runs show whether a model solves a case always, sometimes or never. Together that is 15 runs per task (the game: one game, five runs). The full test, with more cases per task, is for the final choice.</dd>
+<dt data-i18n>Thinking</dt><dd data-i18n>Many models can “think aloud” before they answer. That takes five to ten times as long. In the quick test the models think only in the tasks where it measurably helps across models: <span id="thinklist"></span>. A dark dot means “measured with thinking”, a light one “without”.</dd>
+<dt data-i18n>Token</dt><dd data-i18n>Models read and write in pieces of words, “tokens” – a German word is about one to three tokens. How many tokens an answer takes decides how long you wait: at 50 tokens per second, 2,000 tokens are 40 seconds.</dd>
+<dt data-i18n>Threshold</dt><dd data-i18n>How often a model has to be right depends on what a mistake costs: 90 % is enough where mistakes are easy to notice and fix, 95 % for data, receipts and invoices, 99.9 % for blacking out personal data or when someone tries to trick the model.</dd>
+<dt data-i18n>What 15 runs can show</dt><dd data-i18n>Even a model that gets all 15 runs of a task right is only shown to be “at least about 82 % reliable” by that (with 95 % certainty). 95 % would take 59 runs without a mistake, 99.9 % about 3,000. The quick test shows reliably which model is clearly better where; whether one really reaches a high threshold it cannot prove.</dd>
+<dt data-i18n>How bad a mistake is</dt><dd data-i18n><b>Severe</b> is what does harm quietly: an overlooked allergy, someone else’s order cancelled, a name still readable, a program that runs but calculates wrongly. <b>Medium</b> is a wrong value you notice while working on, a false alarm, or a program that does not start at all. <b>Light</b> is what shows at once or breaks nothing: an answer cut off, a wrong form, too much blacked out.</dd>
+<dt data-i18n>Cut off</dt><dd data-i18n>Every answer may be only so long. A model that thinks too long is cut off – that counts as not solved.</dd>
+</dl>
+</details>
+
+<div id="rating-part">
+<h2 id="rating" data-i18n>Overall rating</h2>
+<p data-i18n>For each model, per task the share of solved runs is taken, severe mistakes are taken off on top, and a weighted average is made of it. Set below what matters to you – the order changes at once. A task a model cannot do (pictures without a picture part, for instance) counts as 0.</p>
+<div class="ctl">
+  <label for="preset" data-i18n>What do you want to use the model for?</label>
+  <select id="preset"><option value="all" data-i18n>everything equally</option><option value="office" data-i18n>office and data</option><option value="code" data-i18n>programming</option><option value="safe" data-i18n>safety first</option><option value="own" data-i18n>own weights</option></select>
+  <label for="malus" data-i18n>A severe mistake counts as <span class="v" id="malus-v"></span> extra wrong runs</label>
+  <input type="range" id="malus" min="0" max="3" step="0.5" value="1">
+  <label for="effort" data-i18n>Take effort into account (tokens per answer)</label>
+  <input type="range" id="effort" min="0" max="1" step="0.25" value="0">
+  <label for="card" data-i18n>My graphics card has</label>
+  <select id="card"><option value="99" data-i18n>any amount of memory</option><option value="8">8 GB</option><option value="12">12 GB</option><option value="16">16 GB</option><option value="24">24 GB</option><option value="40" data-i18n>two cards, 40 GB</option></select>
+</div>
+<details id="weights"><summary data-i18n>See and change the weight of each task</summary><div class="wgrid" id="wgrid"></div></details>
+<div class="cases"><table class="rank" id="rank"></table></div>
+<p class="small" id="rank-note"></p>
+<details><summary data-i18n>How the rating is calculated</summary>
+<p class="small" data-i18n><b>Per task:</b> points = (solved runs − malus × severe mistakes) ÷ all runs, not below 0. With malus 1 a severe mistake costs twice: it is not solved and takes off one more run. Medium and light mistakes cost only the run itself.</p>
+<p class="small" data-i18n><b>Overall:</b> the sum of points × weight over all tasks, divided by the sum of the weights. 100 would mean: every run of every task solved.</p>
+<p class="small" data-i18n><b>Effort:</b> at 0 only whether the answer was right counts. Above that the rating is multiplied by (fewest tokens of all models ÷ tokens of this model) to the power of the value set – at 1 a model that needs twice the tokens for the same result counts only half. Tokens rather than seconds, because seconds depend on the graphics card.</p>
+<p class="small" data-i18n><b>Graphics card:</b> models that do not fit on the chosen card with 1.5 GB to spare are shown in grey and not ranked. A model whose size is not known always counts as fitting.</p>
+<p class="small" data-i18n><b>What the rating cannot do:</b> it averages over very different tasks. A model that fails at blacking out can still stand high if it does the rest well – for a particular use the page of that task counts for more than the rank.</p>
+</details>
+
+<h2 data-i18n>The tasks</h2>
+<p data-i18n>Every task has a page of its own: what exactly it checks, what that stands for in general, what the mistakes there mean, how reliability and speed are rated – and all cases with every run.</p>
+<div class="qlist" id="qlist"></div>
+</div>
+
+<div id="quant-part" hidden>
+<h2 id="quant" data-i18n>What does squeezing a model cost?</h2>
+<p data-i18n>The same model in different quantizations: the fewer bits per number, the smaller the file – and the more the model may lose. The overall rating (with the weights set above) shows how much each level costs.</p>
+<div class="cases" id="quanttab"></div>
+</div>
+
+<div id="speed-part" hidden>
+<h2 id="speed" data-i18n>How fast is which graphics card?</h2>
+<p data-i18n>How many tokens per second a model writes (the higher, the faster), as entered in this folder’s extra.json. An empty cell means: not measured, or it does not fit on the card.</p>
+<div class="cases" id="speedtab"></div>
+</div>
+
+<div id="harness-part" hidden>
+<h2 id="harness" data-i18n>Does a coding tool like kilo or aider help?</h2>
+<p data-i18n>The same model and the same task – asked directly once, and once through tools that read and change files and run commands themselves – as entered in this folder’s extra.json.</p>
+<p class="small" id="hmodel"></p>
+<div class="cases" id="harnesstab"></div>
+<p class="small" data-i18n>“From the cache” means: the text had been read before and costs hardly any computing time.</p>
+</div>
+</div>
+
+<div id="v-q" hidden></div>
+</main>
