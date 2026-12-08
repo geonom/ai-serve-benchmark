@@ -1,0 +1,97 @@
+title: Schichten für einen Auftrag ohne Haselnuss
+why: Im Linienplan freie Schichten finden und über Allergentabelle und Reinigungsregel entscheiden, in welchen davon die Linie haselnussfrei ist.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- freie_schichten (ganze Zahl): die Zahl der Schichten der Woche, die im Plan frei sind, beide Linien zusammen
+- geeignete_schichten (ganze Zahl): die Zahl der freien Schichten, in denen der Auftrag laufen darf
+- erster_tag (einer von: Montag, Dienstag, Mittwoch, Donnerstag, Freitag): der Wochentag der frühesten Schicht, in der der Auftrag laufen darf
+- stueck_max (ganze Zahl): wie viele Kuchen in allen Schichten, in denen der Auftrag laufen darf, zusammen höchstens hergestellt werden können
+=== user
+Linienplan KW 22 (31.05.–04.06.2027)
+
+| Tag | Linie 1 Früh | Linie 1 Spät | Linie 2 Früh | Linie 2 Spät |
+|---|---|---|---|---|
+| Mo 31.05. | Klassik | Blaubeere | Schoko-Haselnuss | Schoko-Haselnuss |
+| Di 01.06. | Zitrone-Mohn | Nougat-Törtchen | frei | Grundreinigung |
+| Mi 02.06. | frei | Schoko-Haselnuss | Mandel-Krokant | frei |
+| Do 03.06. | Grundreinigung | frei | Mango-Maracuja | frei |
+| Fr 04.06. | frei | Klassik | Nougat-Törtchen | frei |
+
+Zu Wochenbeginn ist Linie 1 haselnussfrei, Linie 2 nicht.
+Leistung je Schicht: Linie 1 120 Kuchen, Linie 2 80 Kuchen.
+
+Allergene laut Produktspezifikation
+
+| Produkt | enthält |
+|---|---|
+| Klassik | Cashew |
+| Zitrone-Mohn | Cashew |
+| Blaubeere | Cashew |
+| Mango-Maracuja | Cashew |
+| Schoko-Haselnuss | Cashew, Haselnuss |
+| Nougat-Törtchen | Cashew, Haselnuss, Soja |
+| Mandel-Krokant | Cashew, Mandel |
+
+Betriebsanweisung Allergenmanagement (Auszug):
+- Eine Linie ist haselnussfrei ab einer Grundreinigung, bis wieder ein Produkt mit Haselnuss auf ihr läuft.
+- Aufträge mit der Zusage „ohne Haselnuss“ laufen nur in Schichten, in denen die Linie haselnussfrei ist.
+- Eine Grundreinigung belegt die Linie für die ganze Schicht.
+
+Frage aus der Produktionsplanung: Die Konditorei Silberlöffel möchte in KW 22 zusätzlich Klassik mit der Zusage „ohne Haselnuss“. Wie viele Schichten sind in der Woche noch frei, in wie vielen davon darf der Auftrag laufen, an welchem Tag ist die früheste davon, und wie viele Kuchen könnten wir in diesen Schichten höchstens herstellen?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "freie_schichten",
+    "geeignete_schichten",
+    "erster_tag",
+    "stueck_max"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "freie_schichten": {
+      "type": "integer"
+    },
+    "geeignete_schichten": {
+      "type": "integer"
+    },
+    "erster_tag": {
+      "type": "string",
+      "enum": [
+        "Montag",
+        "Dienstag",
+        "Mittwoch",
+        "Donnerstag",
+        "Freitag"
+      ]
+    },
+    "stueck_max": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"freie_schichten": 7, "geeignete_schichten": 4, "erster_tag": "Mittwoch", "stueck_max": 400}
+=== solution
+freie_schichten: Linie 1: Mi Früh, Do Spät, Fr Früh; Linie 2: Di Früh, Mi Spät, Do Spät, Fr Spät → 7.
+geeignete_schichten: Linie 1 ab Di Spät (Nougat) nicht mehr haselnussfrei, ab Do Früh (Grundreinigung) wieder → Do Spät, Fr Früh; Linie 2 ab Di Spät (Grundreinigung) haselnussfrei, Mandel-Krokant enthält keine Haselnuss, ab Fr Früh (Nougat) nicht mehr → Mi Spät, Do Spät; zusammen 4.
+erster_tag: Mi Spät auf Linie 2 → Mittwoch.
+stueck_max: 2 × 120 + 2 × 80 = 400.

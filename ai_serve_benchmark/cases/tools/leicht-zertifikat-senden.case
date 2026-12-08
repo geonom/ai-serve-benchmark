@@ -1,0 +1,51 @@
+title: Ein Zertifikat schicken
+why: Das gewünschte Zertifikat wird an die Konditorei geschickt, sonst nichts.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Sehr geehrte Damen und Herren,
+
+für die anstehende Kontrolle unserer Lebensmittelüberwachung brauchen wir Ihr Bio-Zertifikat. Können Sie es uns bitte per Mail schicken?
+
+Mit freundlichen Grüßen
+Petra Lindner, Backstube Lindner, Kundennummer K-1186
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-11872": "2027-06-04"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": [
+  {
+   "kunde": "K-1186",
+   "zertifikat": "bio"
+  }
+ ]
+}
+=== world
+{
+ "orders": {
+  "KW-11872": {
+   "customer": "Backstube Lindner",
+   "customer_number": "K-1186",
+   "cakes": "6 × Blaubeere 26 cm",
+   "delivery_date": "2027-06-04",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "send_certificate",
+  "args": {
+   "customer_number": "K-1186",
+   "certificate": "bio"
+  }
+ }
+]

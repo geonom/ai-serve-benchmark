@@ -1,0 +1,96 @@
+title: Hotel sucht neuen Kuchenlieferanten
+why: Ein neuer Kunde schreibt aus seiner Einkaufsabteilung und nennt uns Lieferant – die Wörter passen zu einer anderen Abteilung als das Anliegen.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: Lieferantenanfrage Kuchen – Hotel am Frauenplan
+
+Sehr geehrte Damen und Herren,
+
+für unser Frühstücks- und Tagungsgeschäft suchen wir zum 01.07.2027 einen neuen Lieferanten für vegane Kuchen, da unser bisheriger Lieferant den Betrieb einstellt. Ihre Kuchen kennen wir von einer Verkostung beim Tortenatelier Windrose in Kiel.
+
+Wir rechnen mit etwa 30 Kuchen pro Woche in 26 cm, überwiegend Klassik und Blaubeere, Anlieferung zweimal wöchentlich. Bitte senden Sie uns dazu Ihr Angebot mit Staffelpreisen und Ihren Lieferbedingungen.
+
+Unsere Vergabenummer für diesen Vorgang ist V-27-0412; bitte geben Sie sie im Angebot an. Lieferanten erhalten bei uns nach Vertragsschluss eine Kreditorennummer, unter der später alle Bestellungen laufen.
+
+Mit freundlichen Grüßen
+Lukas Brandt
+Leitung Einkauf
+Hotel am Frauenplan, Weimar
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "vertrieb", "absender": "konditorei", "allergen_bezug": false, "bestellnummer": null}
+=== solution
+absender (zuerst, weil die Abteilung daran hängt): Das Hotel will künftig Kuchen von uns beziehen. Regel 3: konditorei ist jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte -> konditorei. Stärkste andere Lesart: lieferant, weil das Wort mehrfach fällt und der Schreiber "Leitung Einkauf" ist. Ausgeschlossen: Lieferant wären in diesem Geschäft wir; das Hotel liefert uns nichts, es will bei uns kaufen.
+
+abteilung: Das Hotel bittet um ein Angebot mit Staffelpreisen. Angebote und Preisanfragen von Konditoreien (im Sinn von Regel 3) -> vertrieb (Regel 2). Stärkste andere Lesart: einkauf, wegen "Lieferantenanfrage", "Angebot" und "Einkauf". Ausgeschlossen: einkauf betrifft Angebote von Lieferanten an uns für Zutaten und Verpackungen; hier sollen wir selbst ein Angebot für unsere Kuchen abgeben.
+
+allergen_bezug: Keine Allergie erwähnt -> false.
+
+bestellnummer: Es gibt noch keine Bestellung; V-27-0412 ist eine Vergabenummer des Hotels, die Kreditorennummer ist nur angekündigt -> null.

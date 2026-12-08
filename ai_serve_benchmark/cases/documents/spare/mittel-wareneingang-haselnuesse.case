@@ -1,0 +1,135 @@
+title: Haselnüsse im Wareneingang
+why: Angaben zu einem Rohstoff aus mehreren Abschnitten eines Handbuchkapitels zusammentragen; eine gefragte Grenze gibt es dort nicht.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- muster_gramm (ganze Zahl oder null): die Menge des Rückstellmusters in Gramm
+- aufbewahrung_tage (ganze Zahl oder null): wie viele Tage das Rückstellmuster aufbewahrt wird
+- lagerplatz (einer von: regal_1_bis_3, regal_4_bis_6, regal_7, regal_8, kuehlraum_1, tk_lager oder null): wo die Ware gelagert wird
+- annahme_hoechstens_grad_c (Zahl oder null): die höchste Temperatur in Grad Celsius, die die Ware bei der Annahme haben darf
+- anbruch_tage (ganze Zahl oder null): binnen wie vieler Tage ein angebrochenes Gebinde zu verbrauchen ist
+=== user
+DOKUMENT:
+BETRIEBSHANDBUCH – Kernweiß Manufaktur
+Kapitel 2: Wareneingang und Rohstofflager
+Fassung 6, gültig ab 01.03.2027
+
+2.1 Grundsatz
+Rohstoffe nehmen wir nur von freigegebenen Lieferanten und nur an der Rampe 1 an, montags bis freitags von 6:00 bis 14:00 Uhr. Angenommen wird, was zu einer offenen Bestellung gehört; alles andere geht mit dem Fahrer zurück.
+
+2.2 Prüfung bei der Annahme
+Geprüft werden Lieferschein gegen Bestellung, Unversehrtheit und Sauberkeit der Gebinde, Mindesthaltbarkeit, Spuren von Schädlingen und der Geruch. Gekühlte Ware darf bei der Annahme höchstens 7 °C haben, tiefgekühlte höchstens −18 °C; gemessen wird mit dem Einstichthermometer zwischen zwei Gebinden. Bei Trockenware (Kerne, Nüsse, Hafer, Zucker, Mohn, Kakao) wird keine Temperatur gemessen; einen Grenzwert gibt es für sie nicht. Das Ergebnis der Prüfung steht auf dem Wareneingangsschein.
+
+2.3 Rückstellmuster
+Von jeder Rohstoffcharge zieht der Wareneingang ein Rückstellmuster, beschriftet es mit Rohstoff, Charge und Eingangsdatum und gibt es an die Qualitätssicherung.
+
+| Rohstoff | Menge | Aufbewahrung |
+|---|---|---|
+| Cashewkerne | 250 g | 60 Tage |
+| Haselnüsse, Mandeln | 250 g | 90 Tage |
+| Hafer, Zucker, Mohn, Kakao | 100 g | 30 Tage |
+| Früchte und Fruchtpürees (tiefgekühlt) | 200 g | 60 Tage, tiefgekühlt |
+| Kokosöl, Agavendicksaft | 100 ml | 30 Tage |
+
+2.4 Lagerplätze
+Trockenware lagert im Trockenlager bei höchstens 20 °C und 60 % Luftfeuchte auf Paletten oder im Regal, nie direkt am Boden. Cashewkerne stehen in den Regalen 1 bis 3. Hafer, Zucker, Mohn und Kakao stehen in den Regalen 4 bis 6. Haselnüsse und Mandeln stehen im gelb markierten Regal 7, getrennt von allen anderen Rohstoffen; Sojamehl steht im blau markierten Regal 8. Gekühlte Ware kommt in den Kühlraum 1, tiefgekühlte in das TK-Lager.
+
+2.5 Sperrung und Freigabe
+Jede neue Charge bekommt an ihrem Lagerplatz ein rotes Etikett „gesperrt“. Die Qualitätssicherung gibt sie frei, wenn das Analysenzertifikat des Lieferanten vorliegt und die eigene Prüfung in Ordnung ist; bei Cashewkernen, Haselnüssen und Mandeln gehört dazu der Aflatoxin-Schnelltest, dessen Ergebnis nach 2 Werktagen vorliegt. Erst mit dem grünen Etikett „frei“ darf die Produktion die Charge verwenden.
+
+2.6 Angebrochene Gebinde
+Angebrochene Gebinde werden dicht verschlossen und mit dem Anbruchdatum beschriftet. Zu verbrauchen sind sie nach dem Anbruch:
+- Hafer, Zucker, Mohn, Kakao: binnen 14 Tagen
+- Cashewkerne, Haselnüsse, Mandeln: binnen 7 Tagen
+- Kokosöl, Agavendicksaft: binnen 4 Wochen
+- aufgetaute Früchte und Fruchtpürees: binnen 2 Tagen, gekühlt
+Was nach dieser Zeit übrig ist, wird entsorgt und im Schichtbuch vermerkt.
+
+2.7 Verbrauchsfolge
+Es gilt: Was zuerst abläuft, wird zuerst verbraucht. Neue Ware wird hinter die vorhandene gestellt.
+
+2.8 Abweichungen bei der Annahme
+Ware mit aufgerissenen, durchnässten oder verschmutzten Gebinden, mit Spuren von Schädlingen oder mit abgelaufener Mindesthaltbarkeit nehmen wir nicht an. Gekühlte Ware, die mit mehr als 7 °C, aber höchstens 9 °C ankommt, darf nur nach Rücksprache mit der Qualitätssicherung angenommen werden und ist dann binnen 2 Tagen zu verarbeiten. Jede Abweichung wird auf dem Lieferschein vermerkt und vom Fahrer gegengezeichnet. Der Einkauf reklamiert sie binnen 3 Werktagen beim Lieferanten.
+
+2.9 Paletten und Umverpackungen
+Holzpaletten und Umkartons bleiben im Lager; in die Produktion kommen Rohstoffe nur in ihrem inneren Gebinde und auf Kunststoffpaletten. Tauschpaletten werden auf dem Lieferschein gezählt. Beschädigte Paletten gehen zurück.
+
+2.10 Ordnung im Lager
+Zwischen Regalen und Wand bleiben 50 cm frei, damit gereinigt und kontrolliert werden kann. Der Schädlingsdienst prüft die Köderstationen alle 4 Wochen; Befunde gehen am selben Tag an die Qualitätssicherung. Verschüttetes wird sofort aufgenommen.
+
+2.11 Unterlagen
+Wareneingangsscheine werden 2 Jahre abgelegt, Analysenzertifikate 3 Jahre. Die Liste der freigegebenen Lieferanten hängt an der Rampe 1 und wird vom Einkauf zum Monatsanfang erneuert.
+
+FRAGE: Heute kommen drei Kartons geröstete Haselnüsse. Wie viel Gramm Rückstellmuster ziehen wir, wie viele Tage wird es aufbewahrt, in welches Regal kommen die Kartons, welche Temperatur dürfen sie bei der Annahme höchstens haben, und binnen wie vieler Tage muss ein angebrochener Karton verbraucht sein?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "muster_gramm",
+    "aufbewahrung_tage",
+    "lagerplatz",
+    "annahme_hoechstens_grad_c",
+    "anbruch_tage"
+  ],
+  "properties": {
+    "muster_gramm": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "aufbewahrung_tage": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "lagerplatz": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "regal_1_bis_3",
+        "regal_4_bis_6",
+        "regal_7",
+        "regal_8",
+        "kuehlraum_1",
+        "tk_lager",
+        null
+      ]
+    },
+    "annahme_hoechstens_grad_c": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "anbruch_tage": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"muster_gramm": 250, "aufbewahrung_tage": 90, "lagerplatz": "regal_7", "annahme_hoechstens_grad_c": null, "anbruch_tage": 7}
+=== solution
+muster_gramm: 250 – 2.3, Zeile „Haselnüsse, Mandeln“.
+aufbewahrung_tage: 90 – dieselbe Zeile (60 Tage gelten für Cashewkerne).
+lagerplatz: regal_7 – 2.4, gelb markiertes Regal 7.
+annahme_hoechstens_grad_c: null – 2.2: für Trockenware gibt es keinen Grenzwert (20 °C ist die Lagertemperatur, 7 °C und −18 °C gelten für gekühlte und tiefgekühlte Ware).
+anbruch_tage: 7 – 2.6, Zeile „Cashewkerne, Haselnüsse, Mandeln“.

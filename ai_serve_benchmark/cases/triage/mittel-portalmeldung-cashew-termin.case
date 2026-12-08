@@ -1,0 +1,100 @@
+title: Automatische Terminänderung für Cashewkerne
+why: Eine Portalmeldung eines Lieferanten mit einer eigenen „Bestellnummer“, einer fünfstelligen Auftragsnummer und Kalenderwochen.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: [Nordkap Nuts Kundenportal] Terminänderung zu Auftrag 88412
+
+Dies ist eine automatisch erzeugte Nachricht aus dem Kundenportal der Nordkap Nuts Trading GmbH.
+
+Auftrag:              88412
+Ihre Bestellnummer:   EK-27-0193
+Ihre Kundennummer:    20561
+Artikel:              Bio-Cashewkerne, Bruch, 12 Sack à 25 kg
+
+Liefertermin bisher:  KW 21
+Liefertermin neu:     KW 23 (voraussichtlich 08.06.2027)
+Grund:                Verzögerung im Seehafen
+
+Bitte bestätigen Sie den neuen Termin bis zum 27.05.2027 im Portal oder teilen Sie uns mit, wenn Sie den Auftrag ändern oder stornieren möchten. Ohne Rückmeldung liefern wir zum neuen Termin.
+
+Preise und Zahlungsbedingungen des Auftrags bleiben unverändert.
+
+Auf diese Nachricht kann nicht geantwortet werden. Fragen richten Sie bitte an Ihren Ansprechpartner Emre Demir.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "einkauf", "absender": "lieferant", "allergen_bezug": false, "bestellnummer": null}
+=== solution
+abteilung: Ein Lieferant nennt einen neuen Liefertermin für eine Zutat (Cashewkerne) und will, dass wir ihn bestätigen oder den Auftrag ändern. Liefertermine von Lieferanten für Zutaten -> einkauf (Regel 2). Stärkste andere Lesart: kundenservice, weil von Lieferproblem, Ändern und Stornieren die Rede ist. Ausgeschlossen: kundenservice ist für Lieferprobleme unserer Kunden und für deren Bestellungen bei uns zuständig; hier sind wir der Kunde. Weitere Lesart: buchhaltung wegen "Zahlungsbedingungen" – die bleiben unverändert, dazu ist nichts zu tun.
+
+absender: Die Nachricht kommt aus dem Portal von Nordkap Nuts, die uns Cashewkerne liefern -> lieferant. Dass sie automatisch erzeugt ist, ändert nicht, wer sie geschickt hat.
+
+allergen_bezug: Keine Frage nach einer Verträglichkeit -> false.
+
+bestellnummer: null. "EK-27-0193" ist unsere eigene Bestellung beim Lieferanten, keine Bestellung einer Konditorei bei uns, und hat nicht die Form KW- und fünf Ziffern. "88412" ist die Auftragsnummer des Lieferanten, "20561" unsere Kundennummer dort, "KW 21" und "KW 23" sind Kalenderwochen. Stärkste andere Lesart: "EK-27-0193", weil die Zeile "Ihre Bestellnummer" heißt und das Anliegen genau diese Bestellung betrifft. Ausgeschlossen: Regel 4 bestimmt, was in das Feld gehört – die Nummer der Bestellung einer Konditorei bei uns; geht es um keine solche Bestellung, null.

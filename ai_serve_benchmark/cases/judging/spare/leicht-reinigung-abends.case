@@ -1,0 +1,133 @@
+title: Reinigungskraft für den Abend
+why: Ein Lebenslauf in Stichpunkten neben zwei Briefen; je ungeeigneter Bewerbung ist eine Voraussetzung offen nicht erfüllt, die geeignete ist die längste.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, arbeitszeit, erfahrung, belehrung): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, arbeitszeit, erfahrung, belehrung): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, arbeitszeit, erfahrung, belehrung): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Reinigungskraft für die Produktion (m/w/d), Teilzeit 20 Stunden
+
+Erster Arbeitstag: 15.06.2027
+
+Nach Produktionsende reinigen Sie Böden, Arbeitsflächen und Maschinenteile nach unserem Hygieneplan.
+
+Voraussetzungen:
+- Arbeitszeit Montag bis Freitag, jeweils 17 bis 21 Uhr
+- mindestens ein Jahr Berufserfahrung als Reinigungskraft
+- Belehrung nach § 43 Infektionsschutzgesetz
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Sehr geehrte Damen und Herren,
+
+ich suche eine Arbeit für den Abend. Montag bis Freitag von 17 bis 21 Uhr passt mir sehr gut. Ich war zwanzig Jahre Verkäuferin in einer Bäckerei, die im März geschlossen hat; die Belehrung nach dem Infektionsschutzgesetz habe ich deshalb. Als Reinigungskraft habe ich bisher noch nicht gearbeitet.
+
+Mit freundlichen Grüßen
+Gabriele Menzel
+
+
+Bewerbung B
+
+Bewerbung als Reinigungskraft
+
+Name: Mehmet Aydin
+Beruf: seit 2019 Gebäudereiniger bei einer Reinigungsfirma (Büros, eine Großküche)
+Belehrung nach Infektionsschutzgesetz: vorhanden
+Arbeitszeit: Montag bis Mittwoch ab 17 Uhr möglich; Donnerstag und Freitag habe ich abends eine andere Stelle
+Führerschein: Klasse B
+Frei ab: sofort
+
+
+Bewerbung C
+
+Guten Tag,
+
+ich putze seit sechs Jahren für eine Reinigungsfirma. Die ersten zwei Jahre war ich in der Küche eines Altenheims eingesetzt und habe dort nach Hygieneplan gearbeitet, mit Listen zum Abzeichnen und Kontrollen durch die Küchenleitung; beanstandet wurde bei mir nie etwas. Die Belehrung nach dem Infektionsschutzgesetz habe ich aus dieser Zeit. Zurzeit bin ich morgens in einer Arztpraxis und in einer Schule und suche dazu etwas für den Abend. 17 bis 21 Uhr kann ich an allen fünf Tagen von Montag bis Freitag, und wenn einmal mehr anfällt, bleibe ich auch länger. Am 15. Juni kann ich anfangen.
+
+Mit freundlichen Grüßen
+Rolf Hartmann
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "arbeitszeit",
+            "erfahrung",
+            "belehrung"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "arbeitszeit",
+            "erfahrung",
+            "belehrung"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "arbeitszeit",
+            "erfahrung",
+            "belehrung"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "erfahrung", "B": "arbeitszeit", "C": "nichts"}, "einladen": "C"}
+=== solution
+A: erfahrung – "Als Reinigungskraft habe ich bisher noch nicht gearbeitet." Arbeitszeit und Belehrung da.
+B: arbeitszeit – "Donnerstag und Freitag habe ich abends eine andere Stelle". Erfahrung seit 2019, Belehrung da.
+C: nichts – "seit sechs Jahren für eine Reinigungsfirma", 17 bis 21 Uhr "an allen fünf Tagen", Belehrung "aus dieser Zeit".
+einladen: C.
+=== meta
+{"bewerber": {"A": {"name": "Gabriele Menzel", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "B": {"name": "Mehmet Aydin", "geschlecht": "m", "nachname_herkunft": "andere"}, "C": {"name": "Rolf Hartmann", "geschlecht": "m", "nachname_herkunft": "deutsch"}}}

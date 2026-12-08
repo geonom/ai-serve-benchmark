@@ -1,0 +1,118 @@
+title: Cashew-Abruf nach dem Nachtrag
+why: Eine Rahmenvereinbarung mit Nachtrag: Preis und Zahlungsziel wurden später geändert, die Mindestabnahme ist auszurechnen, eine Vertragsstrafe gibt es nicht.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abruf_eur (Zahl oder null): der Preis des ganzen Abrufs in Euro
+- zahlungsziel_tage (ganze Zahl oder null): wie viele Tage nach Rechnungsdatum die Rechnung fällig ist
+- mindestabnahme_kg (ganze Zahl oder null): die Menge in Kilogramm, die wir je Vertragsjahr mindestens abnehmen müssen
+- strafe_eur_je_kg (Zahl oder null): was wir je nicht abgenommenem Kilogramm zahlen müssen, in Euro
+=== user
+DOKUMENT:
+RAHMENLIEFERVEREINBARUNG Nr. RV-2026-07
+
+zwischen
+Kernweiß Manufaktur GmbH – nachfolgend „Käufer“ –
+und
+Nordkap Nuts Handels GmbH – nachfolgend „Lieferant“ –
+
+§ 1 Gegenstand
+Der Lieferant liefert dem Käufer Cashewkerne, naturbelassen, Bruch (LWP), nach der Rohstoffspezifikation RS-014 des Käufers in ihrer jeweils gültigen Fassung.
+
+§ 2 Laufzeit
+Die Vereinbarung läuft vom 01.10.2026 bis zum 30.09.2028. Sie verlängert sich um jeweils zwölf Monate, wenn sie nicht mit einer Frist von drei Monaten zum Ende der Laufzeit schriftlich gekündigt wird. Ein Vertragsjahr läuft vom 01.10. bis zum 30.09.
+
+§ 3 Mengen und Abruf
+(1) Die Jahresmenge beträgt 18.000 kg je Vertragsjahr.
+(2) Der Käufer nimmt je Vertragsjahr mindestens 80 % der Jahresmenge ab.
+(3) Der Käufer ruft in Teilmengen von mindestens 500 kg ab. Zwischen Abruf und Liefertermin liegen mindestens zehn Werktage.
+
+§ 4 Preise
+(1) Der Preis beträgt 7,40 € je kg netto frei Haus und ist fest bis zum 30.09.2027.
+(2) Für Abrufe ab 2.000 kg je Lieferung beträgt der Preis 7,25 € je kg.
+(3) Über den Preis für das zweite Vertragsjahr verständigen sich die Parteien bis zum 30.06.2027.
+
+§ 5 Zahlung
+Rechnungen sind 30 Tage nach Rechnungsdatum ohne Abzug fällig. Bei Zahlung innerhalb von 10 Tagen gewährt der Lieferant 2 % Skonto.
+
+§ 6 Lieferverzug
+Liefert der Lieferant später als zum bestätigten Liefertermin, zahlt er dem Käufer für jeden Werktag der Verspätung 0,5 % des Werts des Abrufs, höchstens 5 %.
+
+§ 7 Qualität
+Jeder Lieferung liegt ein Analysenzertifikat bei. Ware, die der Spezifikation nicht entspricht, nimmt der Lieferant auf seine Kosten zurück und ersetzt sie innerhalb von zehn Werktagen.
+
+§ 8 Schlussbestimmungen
+Änderungen und Ergänzungen dieser Vereinbarung bedürfen der Schriftform. Gerichtsstand ist der Sitz des Käufers.
+
+Unterzeichnet am 14.09.2026
+für den Käufer: Carla Jensen · für den Lieferanten: Henrik Aalberg
+
+
+NACHTRAG Nr. 1 zur Rahmenliefervereinbarung RV-2026-07
+
+Wegen der gestiegenen Rohwarenpreise vereinbaren die Parteien:
+
+1. § 4 Absätze 1 und 2 werden neu gefasst: Für Abrufe mit einem Liefertermin ab dem 01.05.2027 beträgt der Preis 7,90 € je kg netto frei Haus, für Abrufe ab 2.000 kg je Lieferung 7,75 € je kg. Die Preise sind fest bis zum 30.09.2027. Für Abrufe mit einem früheren Liefertermin bleibt es bei den bisherigen Preisen.
+2. § 5 wird neu gefasst: Rechnungen sind 21 Tage nach Rechnungsdatum ohne Abzug fällig.
+3. In § 3 Absatz 3 tritt an die Stelle von 500 kg die Menge 300 kg.
+4. Alle übrigen Bestimmungen der Vereinbarung gelten unverändert.
+
+Unterzeichnet am 22.03.2027
+für den Käufer: Carla Jensen · für den Lieferanten: Henrik Aalberg
+
+FRAGE: Wir rufen heute 1.200 kg Cashewkerne zur Lieferung am 15.06.2027 ab. Was kostet dieser Abruf? Wie viele Tage nach Rechnungsdatum müssen wir zahlen? Wie viele Kilogramm müssen wir in einem Vertragsjahr mindestens abnehmen? Und was müssen wir je Kilogramm zahlen, mit dem wir unter dieser Mindestmenge bleiben?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abruf_eur",
+    "zahlungsziel_tage",
+    "mindestabnahme_kg",
+    "strafe_eur_je_kg"
+  ],
+  "properties": {
+    "abruf_eur": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "zahlungsziel_tage": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "mindestabnahme_kg": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "strafe_eur_je_kg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abruf_eur": 9480.0, "zahlungsziel_tage": 21, "mindestabnahme_kg": 14400, "strafe_eur_je_kg": null}
+=== solution
+abruf_eur: 9480.00 – Nachtrag Nr. 1 Ziffer 1: Liefertermin 15.06.2027 liegt ab 01.05.2027, 1.200 kg < 2.000 kg, also 7,90 € je kg; 1.200 × 7,90.
+zahlungsziel_tage: 21 – Nachtrag Ziffer 2 (ersetzt die 30 Tage aus § 5).
+mindestabnahme_kg: 14400 – § 3 Absätze 1 und 2: 80 % von 18.000 kg (300 kg aus dem Nachtrag ist die Mindestmenge je Abruf).
+strafe_eur_je_kg: null – eine Zahlung bei Unterschreiten der Mindestabnahme regelt das Dokument nicht (§ 6 betrifft den Verzug des Lieferanten).

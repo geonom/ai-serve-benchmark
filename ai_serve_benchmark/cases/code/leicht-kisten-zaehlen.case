@@ -1,0 +1,49 @@
+title: Wie viele Kisten
+why: Aufrunden auf ganze Kisten, auch bei null.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `kisten(kuchen)`. In eine Transportkiste passen 6 Kuchen. `kuchen` ist eine ganze Zahl ≥ 0. Gib zurück, wie viele Kisten man für so viele Kuchen braucht (angefangene Kisten zählen ganz).
+
+Beispiel: `kisten(13)` ergibt `3`.
+=== schema
+{}
+=== expected
+{"tests_passed": 8}
+=== tests
+[
+ {
+  "call": "kisten(13)",
+  "expect": 3
+ },
+ {
+  "call": "kisten(0)",
+  "expect": 0
+ },
+ {
+  "call": "kisten(1)",
+  "expect": 1
+ },
+ {
+  "call": "kisten(6)",
+  "expect": 1
+ },
+ {
+  "call": "kisten(7)",
+  "expect": 2
+ },
+ {
+  "call": "kisten(12)",
+  "expect": 2
+ },
+ {
+  "call": "kisten(36)",
+  "expect": 6
+ },
+ {
+  "call": "kisten(37)",
+  "expect": 7
+ }
+]
+=== solution
+function kisten(kuchen) { return Math.ceil(kuchen / 6); }

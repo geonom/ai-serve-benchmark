@@ -1,0 +1,73 @@
+title: Fracht der Woche nach Tarif
+why: Jede Sendung einer Versandliste in der Tariftabelle nach Gewicht und Zone einordnen; ein Selbstabholer zählt nicht, eine Sendung hat einen Zuschlag.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- sendungen (ganze Zahl): die Zahl der Sendungen der Woche, die mit der Spedition gingen
+- fracht_eur (Zahl): was die Spedition für diese Sendungen nach Tarif berechnet, Zuschläge eingeschlossen, in Euro
+=== user
+Tarif Kühlspedition Frostweg 2027, Preis je Sendung
+
+| Gewicht der Sendung | Zone 1 | Zone 2 | Zone 3 |
+|---|---|---|---|
+| bis 50 kg | 24,00 € | 31,00 € | 39,50 € |
+| über 50 bis 100 kg | 36,00 € | 46,50 € | 58,00 € |
+| über 100 bis 200 kg | 52,00 € | 67,00 € | 84,50 € |
+| über 200 bis 400 kg | 78,00 € | 99,00 € | 126,00 € |
+
+Zuschlag Samstagszustellung: 18,00 € je Sendung
+
+Versandliste KW 20 (17.05.–22.05.2027)
+
+| Tag | Kunde | Zone | Gewicht | Vermerk |
+|---|---|---|---|---|
+| Mo 17.05. | Konditorei Blütenzucker, Leipzig | 2 | 86 kg | |
+| Di 18.05. | Café Zuckerbogen, Kassel | 1 | 42 kg | |
+| Di 18.05. | Tortenatelier Windrose, Kiel | 3 | 134 kg | |
+| Mi 19.05. | Backstube Morgenrot, Freiburg | 3 | 48 kg | |
+| Do 20.05. | Konditorei Silberlöffel, Münster | 2 | 215 kg | |
+| Do 20.05. | Patisserie Lindenhof, Bamberg | 2 | 63 kg | holt selbst ab, ohne Spedition |
+| Fr 21.05. | Konditorei Sandmann & Töchter, Erfurt | 1 | 118 kg | |
+| Sa 22.05. | Café Zuckerbogen, Kassel | 1 | 57 kg | Samstagszustellung |
+| Summe | | | 763 kg | |
+
+Frage aus der Buchhaltung: Wie viele Sendungen sind in KW 20 mit Frostweg gegangen, und welche Fracht muss auf deren Rechnung für die Woche stehen?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "sendungen",
+    "fracht_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "sendungen": {
+      "type": "integer"
+    },
+    "fracht_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"sendungen": 7, "fracht_eur": 399.5}
+=== solution
+sendungen: 8 Zeilen − 1 Selbstabholer (Lindenhof) = 7.
+fracht_eur: 46,50 (86 kg, Z2) + 24,00 (42 kg, Z1) + 84,50 (134 kg, Z3) + 39,50 (48 kg, Z3) + 99,00 (215 kg, Z2) + 52,00 (118 kg, Z1) + 36,00 + 18,00 (57 kg, Z1, Samstag) = 399,50.

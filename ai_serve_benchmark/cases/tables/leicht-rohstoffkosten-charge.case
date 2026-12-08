@@ -1,0 +1,59 @@
+title: Rohstoffkosten einer Charge
+why: Menge mal Preis über sechs Zeilen addieren und auf den einzelnen Kuchen umlegen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- kosten_charge_eur (Zahl): was die Rohstoffe einer Charge zusammen kosten, in Euro
+- kosten_je_kuchen_eur (Zahl): die Rohstoffkosten je Kuchen in Euro
+=== user
+Kalkulationsblatt Klassik 20 cm – eine Charge ergibt 40 Kuchen
+
+| Zutat | Menge je Charge | Einkaufspreis |
+|---|---|---|
+| Cashewkerne | 14,0 kg | 8,60 € je kg |
+| Kokosöl | 3,5 kg | 4,40 € je kg |
+| Agavendicksaft | 2,5 kg | 5,20 € je kg |
+| Zitronensaft | 2,0 l | 2,90 € je l |
+| Haferflocken (Boden) | 6,0 kg | 1,90 € je kg |
+| Datteln (Boden) | 4,0 kg | 6,50 € je kg |
+
+Frage aus dem Controlling: Was kosten die Rohstoffe für eine Charge, und was macht das je Kuchen?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "kosten_charge_eur",
+    "kosten_je_kuchen_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "kosten_charge_eur": {
+      "type": "number"
+    },
+    "kosten_je_kuchen_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"kosten_charge_eur": 192.0, "kosten_je_kuchen_eur": 4.8}
+=== solution
+kosten_charge_eur: 120,40 + 15,40 + 13,00 + 5,80 + 11,40 + 26,00 = 192,00.
+kosten_je_kuchen_eur: 192,00 / 40 = 4,80.

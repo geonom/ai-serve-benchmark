@@ -1,0 +1,291 @@
+title: Ein Jump-and-Run über Kühlregale
+why: Laufen, springen, sammeln, ausweichen, ein Ziel am Ende der Strecke.
+=== system
+Du entwickelst kleine Browser-Spiele für Kernweiß, eine Manufaktur für vegane Käsekuchen. Antworte nur mit einem einzigen Codeblock (```html … ```): das vollständige Spiel als eine HTML-Datei. Stil und Skript stehen in der Datei; nichts wird aus dem Netz geladen – Dateien aus dem Ordner assets/ dürfen mit relativer Adresse (assets/<name>) geladen werden, wenn die Aufgabe welche anbietet. Keine Erklärung davor oder danach.
+
+Für alle Spiele gilt:
+- Die Eingabetaste startet das Spiel. Nach dem Ende startet die Taste R es neu, mit null Punkten.
+- Während des Spiels sind die Punkte die ganze Zeit zu sehen.
+- Der Startbildschirm und der Bildschirm nach dem Ende machen mit einem kurzen, humorvollen Spruch Werbung für Kernweiß und unsere veganen Käsekuchen; der Name Kernweiß ist dort zu lesen.
+- Für unsere automatischen Tests stellt die Seite die Funktion window.spielstand() bereit. Sie gibt ein Objekt zurück mit punkte (Zahl) und zustand: "start" (vor dem ersten Start), "laeuft", "pause", "verloren" oder "gewonnen".
+=== user
+Bau mir ein Jump-and-Run: Eine Käsetorte läuft mit den Pfeiltasten nach links und rechts und springt mit der Leertaste – über Kühlregale und Lücken im Boden. Unterwegs sammelt sie Erdbeeren, das gibt Punkte; Wespen fliegen hin und her. Fällt die Torte in eine Lücke oder berührt sie eine Wespe, ist das Spiel verloren. Am Ende der Strecke wartet die Kühltheke: Wer sie erreicht, hat gewonnen.
+=== schema
+{}
+=== expected
+{"tests_passed": 8}
+=== meta
+{
+ "keys": [
+  "ArrowLeft",
+  "ArrowRight",
+  "Space"
+ ]
+}
+=== tests
+[
+ {
+  "call": "startet ohne Fehler",
+  "expect": true
+ },
+ {
+  "call": "bewegt sich von selbst",
+  "expect": true
+ },
+ {
+  "call": "reagiert auf die Tasten",
+  "expect": true
+ },
+ {
+  "call": "Punkte steigen beim Spielen",
+  "expect": true
+ },
+ {
+  "call": "man kann verlieren",
+  "expect": true
+ },
+ {
+  "call": "R startet neu mit null Punkten",
+  "expect": true
+ },
+ {
+  "call": "die Punkte sind beim Spielen zu sehen",
+  "expect": true
+ },
+ {
+  "call": "Werbung für Kernweiß am Anfang und am Ende",
+  "expect": true
+ }
+]
+=== solution
+```html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kernweiß – Torten-Lauf</title>
+<style>
+  body{margin:0;background:#2b2233;color:#fff;font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+  canvas{background:#bfe8ff;border:4px solid #fff;max-width:100%}
+  #hud{width:800px;max-width:100%;display:flex;justify-content:space-between;font-size:22px;font-weight:bold;margin-bottom:6px}
+  #hilfe{margin-top:8px;font-size:14px;opacity:.8}
+</style>
+</head>
+<body>
+<div id="hud"><span>Kernweiß Torten-Lauf</span><span>Punkte: <span id="pk">0</span></span></div>
+<canvas id="c" width="800" height="400"></canvas>
+<div id="hilfe">Pfeiltasten: laufen · Leertaste: springen · P: Pause · Enter: Start · R: Neustart nach dem Ende</div>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var W=800,H=400,GY=340,LEN=4200,GOAL=4020;
+var zustand='start',punkte=0;
+var gaps=[[600,100],[1300,110],[2000,120],[2800,120],[3400,110]];
+var fridges=[[400,44,60],[950,44,70],[1700,44,60],[2400,44,70],[3100,44,60],[3700,44,70]];
+var P,beeren,wespen,cam,keys={};
+
+function reset(){
+  punkte=0;
+  P={x:60,y:GY-32,w:32,h:32,vx:0,vy:0,ground:true};
+  cam=0;
+  beeren=[];
+  var bx=[250,520,650,820,1100,1250,1355,1500,1850,2060,2250,2600,2860,3000,3250,3455,3600,3850];
+  bx.forEach(function(x){
+    var inGap=gaps.some(function(g){return x>g[0]-5&&x<g[0]+g[1]+5});
+    beeren.push({x:x,y:inGap?GY-90:GY-30-(x%3)*20,got:false});
+  });
+  wespen=[
+    {cx:800,r:80,y:GY-45,s:0.03,t:0},
+    {cx:1550,r:90,y:GY-60,s:0.025,t:1},
+    {cx:2200,r:80,y:GY-40,s:0.035,t:2},
+    {cx:2650,r:70,y:GY-55,s:0.03,t:0.5},
+    {cx:3250,r:90,y:GY-45,s:0.03,t:3},
+    {cx:3900,r:60,y:GY-50,s:0.035,t:1.5}
+  ];
+  wespen.forEach(function(w){w.x=w.cx;});
+  P.prevB=P.y+P.h;
+}
+reset();
+
+function setState(s){zustand=s;}
+window.spielstand=function(){return {punkte:punkte,zustand:zustand};};
+
+function overGround(cx){
+  if(cx<0||cx>LEN)return false;
+  for(var i=0;i<gaps.length;i++){if(cx>gaps[i][0]&&cx<gaps[i][0]+gaps[i][1])return false;}
+  return true;
+}
+
+function step(){
+  var left=keys.ArrowLeft,right=keys.ArrowRight;
+  P.vx=(right?4.2:0)-(left?4.2:0);
+  if(keys.Space&&P.ground){P.vy=-12.8;P.ground=false;}
+  // horizontal
+  P.x+=P.vx;
+  if(P.x<0)P.x=0;
+  fridges.forEach(function(f){
+    var fy=GY-f[2];
+    if(P.x+P.w>f[0]&&P.x<f[0]+f[1]&&P.y+P.h>fy+1&&P.y<GY){
+      if(P.vx>0)P.x=f[0]-P.w;else if(P.vx<0)P.x=f[0]+f[1];
+    }
+  });
+  // vertical
+  var prevB=P.y+P.h;
+  P.vy+=0.62;if(P.vy>16)P.vy=16;
+  P.y+=P.vy;
+  var b=P.y+P.h;
+  P.ground=false;
+  if(P.vy>=0){
+    fridges.forEach(function(f){
+      var fy=GY-f[2];
+      if(P.x+P.w>f[0]&&P.x<f[0]+f[1]&&prevB<=fy+1&&b>=fy){P.y=fy-P.h;P.vy=0;P.ground=true;}
+    });
+    b=P.y+P.h;
+    if(!P.ground&&prevB<=GY+1&&b>=GY&&overGround(P.x+P.w/2)){P.y=GY-P.h;P.vy=0;P.ground=true;}
+  } else {
+    fridges.forEach(function(f){
+      var fy=GY-f[2];
+      if(P.x+P.w>f[0]&&P.x<f[0]+f[1]&&P.y<GY&&P.y+P.h>fy&&prevB-P.vy>fy+0){}
+    });
+  }
+  // fall
+  if(P.y>H+20){setState('verloren');return;}
+  // berries
+  beeren.forEach(function(s){
+    if(!s.got&&Math.abs(s.x-(P.x+P.w/2))<24&&Math.abs(s.y-(P.y+P.h/2))<28){s.got=true;punkte+=10;}
+  });
+  // wasps
+  wespen.forEach(function(w){
+    w.t+=w.s;
+    w.x=w.cx+Math.sin(w.t)*w.r;
+    w.dir=Math.cos(w.t)>=0?1:-1;
+    if(Math.abs(w.x-(P.x+P.w/2))<22&&Math.abs(w.y-(P.y+P.h/2))<22){setState('verloren');}
+  });
+  if(zustand!=='laeuft')return;
+  // goal
+  if(P.x+P.w>=GOAL){punkte+=50;setState('gewonnen');}
+  cam=Math.max(0,Math.min(LEN+100-W,P.x-250));
+}
+
+function strawberry(x,y){
+  ctx.fillStyle='#e0203a';ctx.beginPath();ctx.moveTo(x-9,y-6);ctx.quadraticCurveTo(x,y+16,x+9,y-6);ctx.quadraticCurveTo(x,y-12,x-9,y-6);ctx.fill();
+  ctx.fillStyle='#2e9b3a';ctx.fillRect(x-6,y-10,12,4);
+}
+function wasp(w){
+  var x=w.x-cam,y=w.y;
+  ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(x,y-10,8,5,0,0,7);ctx.fill();
+  ctx.fillStyle='#f4c20d';ctx.beginPath();ctx.ellipse(x,y,14,9,0,0,7);ctx.fill();
+  ctx.fillStyle='#222';ctx.fillRect(x-5,y-9,3,18);ctx.fillRect(x+3,y-8,3,16);
+  ctx.beginPath();ctx.arc(x+w.dir*13,y-2,4,0,7);ctx.fill();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#bfe8ff';ctx.fillRect(0,0,W,H);
+  // ground
+  ctx.fillStyle='#6b4a3a';
+  var x0=-cam,i,segStart=0;
+  var segs=[],cur=0;
+  gaps.forEach(function(g){segs.push([cur,g[0]]);cur=g[0]+g[1];});
+  segs.push([cur,LEN+200]);
+  segs.forEach(function(s){ctx.fillStyle='#6b4a3a';ctx.fillRect(s[0]-cam,GY,s[1]-s[0],H-GY);ctx.fillStyle='#5fbf4a';ctx.fillRect(s[0]-cam,GY,s[1]-s[0],8);});
+  // fridges
+  fridges.forEach(function(f){
+    var x=f[0]-cam,y=GY-f[2];
+    ctx.fillStyle='#e8f4f8';ctx.fillRect(x,y,f[1],f[2]);
+    ctx.strokeStyle='#7aa0b0';ctx.lineWidth=2;ctx.strokeRect(x,y,f[1],f[2]);
+    ctx.beginPath();ctx.moveTo(x,y+f[2]/2);ctx.lineTo(x+f[1],y+f[2]/2);ctx.stroke();
+    ctx.fillStyle='#7aa0b0';ctx.fillRect(x+f[1]-9,y+8,3,12);
+  });
+  // goal
+  var gx=GOAL-cam;
+  ctx.fillStyle='#fff';ctx.fillRect(gx,GY-110,160,110);ctx.strokeStyle='#4a90b0';ctx.lineWidth=3;ctx.strokeRect(gx,GY-110,160,110);
+  ctx.fillStyle='#bfe8ff';ctx.fillRect(gx+10,GY-90,140,60);
+  ctx.fillStyle='#4a90b0';ctx.font='bold 16px Arial';ctx.textAlign='center';ctx.fillText('KÜHLTHEKE',gx+80,GY-96);
+  ctx.textAlign='left';
+  beeren.forEach(function(s){if(!s.got)strawberry(s.x-cam,s.y);});
+  wespen.forEach(wasp);
+  // player cake
+  var px=P.x-cam,py=P.y;
+  ctx.fillStyle='#f5deb3';ctx.fillRect(px,py+8,P.w,P.h-8);
+  ctx.fillStyle='#fffaf0';ctx.fillRect(px,py+2,P.w,8);
+  ctx.fillStyle='#e0203a';ctx.beginPath();ctx.arc(px+P.w/2,py+2,5,0,7);ctx.fill();
+  ctx.fillStyle='#222';ctx.fillRect(px+8,py+16,4,5);ctx.fillRect(px+20,py+16,4,5);
+  ctx.fillRect(px+12,py+25,8,2);
+  // hud in canvas
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(8,8,170,32);
+  ctx.fillStyle='#fff';ctx.font='bold 20px Arial';ctx.fillText('Punkte: '+punkte,16,31);
+  document.getElementById('pk').textContent=punkte;
+  if(zustand!=='laeuft')overlay();
+}
+
+function overlay(){
+  ctx.fillStyle='rgba(30,20,40,.78)';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.fillStyle='#fff';
+  var t1,t2,t3;
+  if(zustand==='start'){
+    t1='Kernweiß Torten-Lauf';
+    t2='Kernweiß: Vegane Käsekuchen – so cremig, dass sogar die Wespen vegan werden wollen.';
+    t3='Enter drücken zum Start';
+  } else if(zustand==='pause'){
+    t1='Pause';t2='';t3='P drücken zum Weiterspielen';
+  } else if(zustand==='verloren'){
+    t1='Verloren – Punkte: '+punkte;
+    t2='Kernweiß: Unsere Kuchen fallen nie durch – nur manchmal in Lücken.';
+    t3='R drücken für einen neuen Versuch';
+  } else {
+    t1='Gewonnen! Punkte: '+punkte;
+    t2='Kernweiß: Frisch aus der Kühltheke, ganz ohne Kuh – und ohne Reue.';
+    t3='R drücken zum Neustart';
+  }
+  ctx.font='bold 38px Arial';ctx.fillText(t1,W/2,130);
+  ctx.font='italic 19px Arial';ctx.fillStyle='#ffd9e0';
+  wrap(t2,W/2,190,640,26);
+  ctx.fillStyle='#fff';ctx.font='bold 22px Arial';ctx.fillText(t3,W/2,300);
+  ctx.textAlign='left';
+}
+function wrap(text,x,y,maxw,lh){
+  var words=text.split(' '),line='';
+  words.forEach(function(w){
+    var test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxw&&line){ctx.fillText(line,x,y);line=w;y+=lh;}else line=test;
+  });
+  if(line)ctx.fillText(line,x,y);
+}
+
+function key(e){
+  var k=e.code||e.key;
+  if(e.key===' '||e.key==='Spacebar')k='Space';
+  if(e.key==='Enter')k='Enter';
+  return k;
+}
+window.addEventListener('keydown',function(e){
+  var k=key(e);
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].indexOf(k)>=0)e.preventDefault();
+  keys[k]=true;
+  if((k==='Enter'||k==='NumpadEnter')&&zustand==='start'){reset();setState('laeuft');}
+  else if(k==='KeyR'&&(zustand==='verloren'||zustand==='gewonnen')){reset();setState('laeuft');}
+  else if(k==='KeyP'){
+    if(zustand==='laeuft')setState('pause');else if(zustand==='pause')setState('laeuft');
+  }
+});
+window.addEventListener('keyup',function(e){keys[key(e)]=false;});
+window.addEventListener('blur',function(){keys={};});
+
+var last=0,acc=0;
+function loop(t){
+  if(!last)last=t;
+  acc+=Math.min(100,t-last);last=t;
+  while(acc>=1000/60){
+    if(zustand==='laeuft')step();
+    acc-=1000/60;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+```

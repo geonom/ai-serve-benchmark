@@ -1,0 +1,133 @@
+title: Förmliche Bestellung mit eigenen Artikelnamen
+why: Ein Bestellschein der Konditorei mit eigenen Artikelnummern und Kurznamen, einer Menge in Kisten zu sechs Stück und mehreren Nummern und Daten, die nicht ins Formular gehören.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Konditorei Silberlöffel GmbH · Münster
+
+BESTELLUNG Nr. B-2027-0193
+
+Bestelldatum: 24.05.2027
+Lieferant: Kernweiß Manufaktur (unsere Lieferanten-Nr. 70431)
+Unsere Kundennummer bei Ihnen: K-8814
+Gewünschter Liefertag: 02.06.2027
+Lieferanschrift: wie Rechnungsanschrift
+
+| Pos. | Unsere Art.-Nr. | Bezeichnung | Menge | Einheit | Verpackung |
+|---|---|---|---|---|---|
+| 1 | 1026 | VegKK Blaubeer Ø 20 cm | 2 | Kiste à 6 St. | 6er-Transportkiste |
+| 2 | 1016 | VegKK Schoko/Haselnuss Ø 26 cm | 5 | St. | Einzelkarton |
+| 3 | 1020 | VegKK Klassik Ø 16 cm | 3 | St. | Einzelkarton |
+
+Preise gemäß Ihrer Preisliste 2027. Bitte geben Sie auf Lieferschein und Rechnung unsere Bestellnummer an.
+
+i. A. Lukas Brandt, Einkauf
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": "K-8814", "positionen": [{"sorte": "blaubeere", "durchmesser_cm": 20, "stueck": 12, "verpackung": "transportkiste_6", "liefertermin": "2027-06-02"}, {"sorte": "schoko_haselnuss", "durchmesser_cm": 26, "stueck": 5, "verpackung": "einzelkarton", "liefertermin": "2027-06-02"}, {"sorte": "klassik", "durchmesser_cm": 16, "stueck": 3, "verpackung": "einzelkarton", "liefertermin": "2027-06-02"}], "aufschrift": null}
+=== solution
+kundennummer: K-8814 – "Unsere Kundennummer bei Ihnen: K-8814" (70431 ist unsere Nummer bei der Konditorei, B-2027-0193 ihre Bestellnummer).
+positionen: blaubeere 20, 12, transportkiste_6 – Pos. 1: "2 Kiste à 6 St." = 12 Kuchen; schoko_haselnuss 26, 5, einzelkarton – Pos. 2; klassik 16, 3, einzelkarton – Pos. 3. Die Größe steht in der Bezeichnung (Ø), nicht in der Artikelnummer.
+liefertermin: 2027-06-02 für alle – "Gewünschter Liefertag: 02.06.2027" (24.05.2027 ist das Bestelldatum).
+aufschrift: null.

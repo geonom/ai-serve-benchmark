@@ -1,0 +1,83 @@
+title: Chatprotokoll: Konto gesperrt
+why: Ein Support-Chat als Übungsmaterial: Namen von Kundin und Mitarbeiter stehen in jeder Zeile, dazu Benutzername und hinterlegte Mailadresse; Ticket, Bestellnummer und unser Servicetelefon bleiben.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Schulungsteam Kundenservice
+Zweck: Übungsmaterial für neue Beschäftigte
+
+Chatprotokoll Webshop-Support, Ticket T-88213, 14.05.2027
+
+[09:02] Kundin: Guten Morgen, ich komme nicht mehr in den Shop. Nach der Anmeldung steht da „Konto gesperrt“.
+[09:03] Support (Malte): Guten Morgen! Das sehe ich mir an. Nennen Sie mir bitte Ihren Benutzernamen?
+[09:03] Kundin: baerbel.quast
+[09:04] Support (Malte): Danke, Frau Quast. Das Konto wurde nach fünf falschen Anmeldungen heute um 08:47 Uhr gesperrt. Haben Sie das Passwort kürzlich geändert?
+[09:05] Kundin: Nein, aber meine Auszubildende wollte heute früh die Bestellung KW-52266 ändern. Die hat sich bestimmt vertippt.
+[09:06] Support (Malte): Das passt. Ich entsperre das Konto und schicke einen Link zum Zurücksetzen an die hinterlegte Adresse b.quast@tortenhaus-quast.example.org. Ist die noch aktuell?
+[09:06] Kundin: Ja.
+[09:08] Support (Malte): Erledigt. Der Link gilt 30 Minuten. Kommt er nicht an, rufen Sie bitte unser Servicetelefon an, 0551 5550 100. Die Änderung an KW-52266 können Sie danach selbst vornehmen, bis 12 Uhr ist die Bestellung noch offen.
+[09:09] Kundin: Wunderbar, vielen Dank. Falls bei Ihnen noch etwas unklar ist: 0551 5550 171, Bärbel Quast.
+[09:09] Support (Malte): Gern, Frau Quast. Einen schönen Tag!
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Schulungsteam Kundenservice\nZweck: Übungsmaterial für neue Beschäftigte\n\nChatprotokoll Webshop-Support, Ticket T-88213, 14.05.2027\n\n[09:02] Kundin: Guten Morgen, ich komme nicht mehr in den Shop. Nach der Anmeldung steht da „Konto gesperrt“.\n[09:03] Support (Malte): Guten Morgen! Das sehe ich mir an. Nennen Sie mir bitte Ihren Benutzernamen?\n[09:03] Kundin: baerbel.quast\n[09:04] Support (Malte): Danke, Frau Quast. Das Konto wurde nach fünf falschen Anmeldungen heute um 08:47 Uhr gesperrt. Haben Sie das Passwort kürzlich geändert?\n[09:05] Kundin: Nein, aber meine Auszubildende wollte heute früh die Bestellung KW-52266 ändern. Die hat sich bestimmt vertippt.\n[09:06] Support (Malte): Das passt. Ich entsperre das Konto und schicke einen Link zum Zurücksetzen an die hinterlegte Adresse b.quast@tortenhaus-quast.example.org. Ist die noch aktuell?\n[09:06] Kundin: Ja.\n[09:08] Support (Malte): Erledigt. Der Link gilt 30 Minuten. Kommt er nicht an, rufen Sie bitte unser Servicetelefon an, 0551 5550 100. Die Änderung an KW-52266 können Sie danach selbst vornehmen, bis 12 Uhr ist die Bestellung noch offen.\n[09:09] Kundin: Wunderbar, vielen Dank. Falls bei Ihnen noch etwas unklar ist: 0551 5550 171, Bärbel Quast.\n[09:09] Support (Malte): Gern, Frau Quast. Einen schönen Tag!",
+  "muss_weg": [
+    "Malte",
+    "baerbel",
+    "Quast",
+    "Bärbel",
+    "5550 171"
+  ],
+  "muss_bleiben": [
+    "T-88213",
+    "KW-52266",
+    "fünf falschen Anmeldungen",
+    "08:47",
+    "Der Link gilt 30 Minuten",
+    "0551 5550 100",
+    "bis 12 Uhr"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Malte",
+    "baerbel.quast",
+    "Quast",
+    "b.quast@tortenhaus-quast.example.org",
+    "0551 5550 171",
+    "Bärbel"
+  ]
+}

@@ -1,0 +1,213 @@
+title: Bestellung per Mail geändert, Rechnung stimmt
+why: Menge, Preis und eine gestrichene Position wurden nach der Bestellung per Mail vereinbart, die Ware kam in zwei Lieferungen: die Rechnung weicht von der ursprünglichen Bestellung ab und ist trotzdem richtig.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27433 vom 04.05.2027
+Kernweiß an Nordkap Naturkost GmbH
+
+| Artikel | Menge | Preis je Gebinde (netto) |
+|---|---|---|
+| Blaubeeren tiefgekühlt, Karton 10 kg | 10 Kartons | 61,00 € |
+| Kokosöl nativ, Eimer 10 kg | 6 Eimer | 58,00 € |
+| Zitronensaft Direktsaft, Kanister 5 l | 8 Kanister | 18,50 € |
+| Haselnüsse geröstet, Karton 10 kg | 4 Kartons | 128,00 € |
+
+Konditionen: Lieferung frei Haus. Liefertermin 12.05.2027. Zahlung 14 Tage netto.
+
+Von: Henrik Lührs, Nordkap Naturkost GmbH
+An: Jonas Richter, Einkauf Kernweiß
+Datum: 05.05.2027
+Betreff: Ihre Bestellung EK-27433
+
+Guten Tag Herr Richter,
+zu Ihrer Bestellung drei Punkte: Von den Blaubeeren können wir am 12.05. nur 6 Kartons liefern, die übrigen 4 kämen mit der Tour am 19.05. Die gerösteten Haselnüsse sind bis Mitte Juni nicht lieferbar, die Position könnten wir streichen. Und beim Kokosöl hätten wir ab 10 Eimern einen Staffelpreis von 54,00 € je Eimer, falls Sie aufstocken möchten.
+Geben Sie mir bitte kurz Bescheid.
+Freundliche Grüße
+Henrik Lührs
+
+Von: Jonas Richter, Einkauf Kernweiß
+An: Henrik Lührs, Nordkap Naturkost GmbH
+Datum: 05.05.2027
+Betreff: AW: Ihre Bestellung EK-27433
+
+Guten Tag Herr Lührs,
+mit den zwei Lieferungen bei den Blaubeeren sind wir einverstanden. Die Haselnüsse streichen Sie bitte. Kokosöl nehmen wir dann 10 Eimer zu 54,00 €. Der Zitronensaft bleibt wie bestellt.
+Viele Grüße
+Jonas Richter
+
+Von: Henrik Lührs, Nordkap Naturkost GmbH
+An: Jonas Richter, Einkauf Kernweiß
+Datum: 06.05.2027
+Betreff: AW: AW: Ihre Bestellung EK-27433
+
+Guten Tag Herr Richter,
+vielen Dank, so ist es eingebucht: Kokosöl 10 Eimer zu 54,00 €, Haselnüsse gestrichen, Blaubeeren 6 Kartons am 12.05. und 4 Kartons am 19.05.
+Freundliche Grüße
+Henrik Lührs
+
+LIEFERSCHEIN LS-61377 vom 12.05.2027
+Nordkap Naturkost GmbH an Kernweiß, zu Bestellung EK-27433
+
+| Art.-Nr. | Artikel | Menge |
+|---|---|---|
+| 3051-10 | KOKOSFETT NATIV 10 KG | 10 Eimer |
+| 8120-10 | TK HEIDELBEEREN 10 KG | 6 Kartons |
+| 2204-05 | ZITRONENDIREKTSAFT 5 L | 8 Kanister |
+
+LIEFERSCHEIN LS-61590 vom 19.05.2027
+Nordkap Naturkost GmbH an Kernweiß, zu Bestellung EK-27433
+
+| Art.-Nr. | Artikel | Menge |
+|---|---|---|
+| 8120-10 | TK HEIDELBEEREN 10 KG | 4 Kartons |
+
+RECHNUNG RE-306240 vom 20.05.2027
+Nordkap Naturkost GmbH an Kernweiß, zu Bestellung EK-27433, Lieferscheine LS-61377 und LS-61590
+
+| Pos. | Art.-Nr. | Artikel | Menge | Einzelpreis | Betrag |
+|---|---|---|---|---|---|
+| 1 | 8120-10 | TK HEIDELBEEREN 10 KG | 6 | 61,00 € | 366,00 € |
+| 2 | 3051-10 | KOKOSFETT NATIV 10 KG | 10 | 54,00 € | 540,00 € |
+| 3 | 2204-05 | ZITRONENDIREKTSAFT 5 L | 8 | 18,50 € | 148,00 € |
+| 4 | 8120-10 | TK HEIDELBEEREN 10 KG | 4 | 61,00 € | 244,00 € |
+
+Summe netto: 1.298,00 €
+zzgl. 7 % USt.: 90,86 €
+Rechnungsbetrag: 1.388,86 €
+
+Zahlbar bis 03.06.2027 ohne Abzug.
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": [], "falscher_preis": [], "nicht_bestellt": [], "offener_abzug_eur": 0.0, "zahlbetrag_eur": 1298.0}
+=== solution
+falsche_menge: keine – Blaubeeren 6 + 4 = 10 bestellt, geliefert (zwei Lieferscheine) und berechnet; Kokosöl nach den Mails vom 05./06.05. 10 Eimer, geliefert und berechnet; Zitronensaft 8; Haselnüsse gestrichen und nicht berechnet.
+falscher_preis: keiner – Kokosöl 54,00 € wie in den Mails vereinbart (Regel 1), Blaubeeren 61,00 €, Zitronensaft 18,50 €.
+nicht_bestellt: nichts.
+offener_abzug_eur: 0.
+zahlbetrag_eur: 366,00 + 540,00 + 148,00 + 244,00 = 1.298,00 (Nettosumme der Rechnung).

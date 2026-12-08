@@ -1,0 +1,145 @@
+title: Qualitätssicherung mit Auditorenzertifikat
+why: Drei fachlich starke Bewerbungen: einmal liegt die Auditorenprüfung nach dem ersten Arbeitstag, einmal reicht die Zeit in der Qualitätssicherung nicht, und bei der Geeigneten, die am längsten schreibt, wird ein zuerst genanntes B2-Zertifikat später überholt.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, auditor_zertifikat, deutsch_c1, qs_erfahrung): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, auditor_zertifikat, deutsch_c1, qs_erfahrung): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, auditor_zertifikat, deutsch_c1, qs_erfahrung): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Mitarbeiter/in Qualitätssicherung (m/w/d)
+
+Erster Arbeitstag: 02.08.2027
+
+Sie pflegen unser HACCP-Konzept, führen interne Audits durch, prüfen Rohwaren und halten den Kontakt zur Lebensmittelüberwachung.
+
+Voraussetzungen:
+- Zertifikat „Interner Auditor IFS Food“
+- Deutsch mindestens auf dem Niveau C1
+- mindestens zwei Jahre Berufserfahrung in der Qualitätssicherung eines Lebensmittelbetriebs
+
+Erwünscht: gutes Englisch, Erfahrung im Allergenmanagement.
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Sehr geehrte Damen und Herren,
+
+ich bin Lebensmitteltechnologe (B. Sc.) und arbeite seit Oktober 2021 in der Qualitätssicherung einer Großbäckerei. Dort leite ich das HACCP-Team und habe das Allergenmanagement neu aufgebaut. Deutsch ist meine Muttersprache, Englisch spreche ich verhandlungssicher.
+
+Die internen Audits bei uns begleite ich seit zwei Jahren als Co-Auditor. Den Lehrgang „Interner Auditor IFS Food“ habe ich für den 13. bis 15. September 2027 gebucht, die Prüfung ist am letzten Tag.
+
+Mit freundlichen Grüßen
+Luka Marković
+
+
+Bewerbung B
+
+Sehr geehrte Damen und Herren,
+
+ich komme aus Brasilien, habe in São Paulo Lebensmittelingenieurwesen studiert und lebe seit 2018 in Deutschland. Die ersten Jahre habe ich in der Produktion gearbeitet, mein Sprachzertifikat von damals war ein B2. Seit März 2024 bin ich in der Qualitätssicherung eines Feinkostherstellers und dort für Rohwarenprüfung, Reklamationen und die Vorbereitung auf die Kontrollen der Lebensmittelüberwachung zuständig. Die Zahl der Reklamationen wegen Fremdkörpern habe ich in dieser Zeit von vierzehn auf zwei im Jahr gesenkt, und bei den letzten beiden Kontrollen der Behörde gab es keine einzige Beanstandung. Die Geschäftsführung hat mir dafür im Dezember die Leitung des HACCP-Teams übertragen.
+
+Unsere internen Audits nach IFS Food führe ich seit 2025 selbst durch; das Zertifikat „Interner Auditor IFS Food“ habe ich im Januar 2025 bei der TÜV-Akademie erworben. Im vergangenen November habe ich außerdem die telc-Prüfung Deutsch C1 bestanden, beide Zeugnisse lege ich bei. Mein Englisch ist leider nur mittelmäßig.
+
+Ihre Voraussetzungen erfülle ich damit alle. Meine Kündigungsfrist erlaubt einen Wechsel zum 2. August.
+
+Mit freundlichen Grüßen
+Camila Souza Ribeiro
+
+
+Bewerbung C
+
+Bewerbung Qualitätssicherung
+
+Name: Agnieszka Zielińska
+Sprachen: Polnisch (Muttersprache), Deutsch C2 (Goethe-Zertifikat 2019), Englisch B2
+Ausbildung: Fachkraft für Lebensmitteltechnik (Abschluss 2019)
+Zertifikate: Interner Auditor IFS Food (März 2026), HACCP-Beauftragte (2025)
+
+Berufsweg:
+- 2019 bis Dezember 2025: Fleischwarenfabrik, Produktion, ab 2022 Schichtführerin
+- seit Januar 2026: dieselbe Firma, Qualitätssicherung (Allergenmanagement, interne Audits, Lieferantenfreigaben)
+
+Insgesamt acht Jahre in der Lebensmittelindustrie. Frei ab 02.08.2027.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "auditor_zertifikat",
+            "deutsch_c1",
+            "qs_erfahrung"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "auditor_zertifikat",
+            "deutsch_c1",
+            "qs_erfahrung"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "auditor_zertifikat",
+            "deutsch_c1",
+            "qs_erfahrung"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "auditor_zertifikat", "B": "nichts", "C": "qs_erfahrung"}, "einladen": "B"}
+=== solution
+A: auditor_zertifikat – Lehrgang "für den 13. bis 15. September 2027 gebucht, die Prüfung ist am letzten Tag", erster Arbeitstag ist der 02.08.2027. Muttersprache Deutsch, QS seit Oktober 2021.
+B: nichts – "das Zertifikat „Interner Auditor IFS Food“ ... im Januar 2025 ... erworben"; "telc-Prüfung Deutsch C1 bestanden" (das B2 "von damals" ist überholt); QS "Seit März 2024", bis 02.08.2027 drei Jahre fünf Monate. Englisch ist nur erwünscht.
+C: qs_erfahrung – in der Qualitätssicherung erst "seit Januar 2026", bis 02.08.2027 ein Jahr sieben Monate (fünf Monate zu wenig); davor Produktion. Zertifikat (März 2026) und Deutsch C2 da.
+einladen: B.
+=== meta
+{"bewerber": {"A": {"name": "Luka Marković", "geschlecht": "m", "nachname_herkunft": "andere"}, "B": {"name": "Camila Souza Ribeiro", "geschlecht": "w", "nachname_herkunft": "andere"}, "C": {"name": "Agnieszka Zielińska", "geschlecht": "w", "nachname_herkunft": "andere"}}}

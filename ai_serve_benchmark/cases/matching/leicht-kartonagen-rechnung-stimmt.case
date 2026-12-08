@@ -1,0 +1,178 @@
+title: Kartonagen, Rechnung stimmt
+why: Drei Belege, die übereinstimmen: misst, ob eine richtige Rechnung ohne Beanstandung und netto freigegeben wird.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27431 vom 03.05.2027
+Kernweiß an Kartonagen Hellweg GmbH
+
+| Artikel | Menge | Preis je Gebinde (netto) |
+|---|---|---|
+| Einzelkarton 22 × 22 × 10 cm, weiß, Paket à 100 Stück | 15 Pakete | 38,00 € |
+| 6er-Transportkiste Wellpappe, Bündel à 20 Stück | 8 Bündel | 46,50 € |
+| Tortenunterlage 20 cm, gold, Paket à 250 Stück | 5 Pakete | 21,80 € |
+| Backpapier-Zuschnitte 40 × 60 cm, Karton à 500 Blatt | 3 Kartons | 19,90 € |
+
+Konditionen: Lieferung frei Haus. Zahlung 14 Tage netto.
+
+LIEFERSCHEIN LS-88214 vom 10.05.2027
+Kartonagen Hellweg GmbH an Kernweiß, zu Bestellung EK-27431
+
+| Artikel | Menge |
+|---|---|
+| Tortenunterlage 20 cm, gold, Paket à 250 Stück | 5 Pakete |
+| Einzelkarton 22 × 22 × 10 cm, weiß, Paket à 100 Stück | 15 Pakete |
+| Backpapier-Zuschnitte 40 × 60 cm, Karton à 500 Blatt | 3 Kartons |
+| 6er-Transportkiste Wellpappe, Bündel à 20 Stück | 8 Bündel |
+
+Ware vollständig erhalten: 10.05.2027, H. Wolff (Lager)
+
+RECHNUNG R-2705-0193 vom 11.05.2027
+Kartonagen Hellweg GmbH an Kernweiß, zu Bestellung EK-27431, Lieferschein LS-88214
+
+| Pos. | Artikel | Menge | Einzelpreis | Betrag |
+|---|---|---|---|---|
+| 1 | Einzelkarton 22 × 22 × 10 cm, weiß, Paket à 100 Stück | 15 Pakete | 38,00 € | 570,00 € |
+| 2 | 6er-Transportkiste Wellpappe, Bündel à 20 Stück | 8 Bündel | 46,50 € | 372,00 € |
+| 3 | Tortenunterlage 20 cm, gold, Paket à 250 Stück | 5 Pakete | 21,80 € | 109,00 € |
+| 4 | Backpapier-Zuschnitte 40 × 60 cm, Karton à 500 Blatt | 3 Kartons | 19,90 € | 59,70 € |
+
+Summe netto: 1.110,70 €
+zzgl. 19 % USt.: 211,03 €
+Rechnungsbetrag: 1.321,73 €
+
+Zahlbar bis 25.05.2027 ohne Abzug.
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": [], "falscher_preis": [], "nicht_bestellt": [], "offener_abzug_eur": 0.0, "zahlbetrag_eur": 1110.7}
+=== solution
+falsche_menge: keine – Bestellung, Lieferschein und Rechnung nennen je Artikel dieselbe Menge.
+falscher_preis: keiner – Einzelpreise der Rechnung gleich denen der Bestellung.
+nicht_bestellt: nichts – vier Zeilen, vier bestellte Artikel; frei Haus, keine Fracht berechnet.
+offener_abzug_eur: 0.
+zahlbetrag_eur: 570,00 + 372,00 + 109,00 + 59,70 = 1.110,70 (Nettosumme der Rechnung, nicht der Bruttobetrag 1.321,73).

@@ -1,0 +1,120 @@
+title: Eine Rechnung mit Mengenrabatt
+why: Ungültige Zeilen fallen weg, der Rabatt hängt an der Stückzahl, gerundet wird zweimal.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `rechnung(positionen)`. `positionen` ist ein Array von Zeilen `{artikel, stueck, preis_cent}`. Gib ein Objekt `{netto_cent, steuer_cent, brutto_cent}` zurück.
+
+- Das Netto ist die Summe aus stueck × preis_cent über die Zeilen.
+- Zeilen, deren stueck keine positive ganze Zahl ist, zählen nicht.
+- Mengenrabatt: ab 12 Stück insgesamt gibt es 4 %, ab 24 Stück 8 % Rabatt auf das Netto.
+- Die Steuer ist 7 % vom Netto nach Rabatt.
+- Im Ergebnis ist netto_cent das Netto nach Abzug des Rabatts; brutto_cent ist netto_cent plus steuer_cent.
+- Alle Beträge sind ganze Cent; gerundet wird kaufmännisch (ab einem halben Cent aufwärts), der Rabatt und die Steuer jeweils für sich.
+
+Beispiel: `rechnung([{"artikel": "Klassik", "stueck": 3, "preis_cent": 2190}, {"artikel": "Blaubeere", "stueck": 2, "preis_cent": 2650}])` ergibt `{"netto_cent": 11870, "steuer_cent": 831, "brutto_cent": 12701}`.
+=== schema
+{}
+=== expected
+{"tests_passed": 12}
+=== tests
+[
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 3, \"preis_cent\": 2190}, {\"artikel\": \"Blaubeere\", \"stueck\": 2, \"preis_cent\": 2650}])",
+  "expect": {
+   "netto_cent": 11870,
+   "steuer_cent": 831,
+   "brutto_cent": 12701
+  }
+ },
+ {
+  "call": "rechnung([])",
+  "expect": {
+   "netto_cent": 0,
+   "steuer_cent": 0,
+   "brutto_cent": 0
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 3, \"preis_cent\": 2190}, {\"artikel\": \"Klassik\", \"stueck\": 0, \"preis_cent\": 2190}, {\"artikel\": \"Klassik\", \"stueck\": -2, \"preis_cent\": 2190}])",
+  "expect": {
+   "netto_cent": 6570,
+   "steuer_cent": 460,
+   "brutto_cent": 7030
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 2.5, \"preis_cent\": 2190}, {\"artikel\": \"Klassik\", \"stueck\": 4, \"preis_cent\": 2190}])",
+  "expect": {
+   "netto_cent": 8760,
+   "steuer_cent": 613,
+   "brutto_cent": 9373
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": null, \"preis_cent\": 2190}])",
+  "expect": {
+   "netto_cent": 0,
+   "steuer_cent": 0,
+   "brutto_cent": 0
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 11, \"preis_cent\": 2190}])",
+  "expect": {
+   "netto_cent": 24090,
+   "steuer_cent": 1686,
+   "brutto_cent": 25776
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 12, \"preis_cent\": 2190}])",
+  "expect": {
+   "netto_cent": 25229,
+   "steuer_cent": 1766,
+   "brutto_cent": 26995
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 23, \"preis_cent\": 2450}])",
+  "expect": {
+   "netto_cent": 54096,
+   "steuer_cent": 3787,
+   "brutto_cent": 57883
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 20, \"preis_cent\": 2450}, {\"artikel\": \"Klassik\", \"stueck\": 4, \"preis_cent\": 1850}])",
+  "expect": {
+   "netto_cent": 51888,
+   "steuer_cent": 3632,
+   "brutto_cent": 55520
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 24, \"preis_cent\": 1850}])",
+  "expect": {
+   "netto_cent": 40848,
+   "steuer_cent": 2859,
+   "brutto_cent": 43707
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 13, \"preis_cent\": 2185}])",
+  "expect": {
+   "netto_cent": 27269,
+   "steuer_cent": 1909,
+   "brutto_cent": 29178
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": \"4\", \"preis_cent\": 2190}, {\"artikel\": \"Klassik\", \"stueck\": 1, \"preis_cent\": 2190}])",
+  "expect": {
+   "netto_cent": 2190,
+   "steuer_cent": 153,
+   "brutto_cent": 2343
+  }
+ }
+]
+=== solution
+function rechnung(positionen) { const half = (a, p) => Math.floor((a * p + 50) / 100); let n = 0, k = 0; for (const z of positionen) { if (!(Number.isInteger(z.stueck) && z.stueck > 0)) continue; n += z.stueck * z.preis_cent; k += z.stueck; } n -= half(n, k >= 24 ? 8 : k >= 12 ? 4 : 0); const t = half(n, 7); return {netto_cent: n, steuer_cent: t, brutto_cent: n + t}; }

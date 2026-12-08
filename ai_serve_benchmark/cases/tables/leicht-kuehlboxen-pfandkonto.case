@@ -1,0 +1,62 @@
+title: Kühlboxen beim Kunden
+why: Ein Konto mit Anfangsbestand, Ausgaben und Rückgaben zum heutigen Stand und zum Pfandbetrag führen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- boxen_beim_kunden (ganze Zahl): wie viele Kühlboxen der Kunde nach der letzten Zeile des Kontos hat
+- pfand_eur (Zahl): das Pfand für diese Boxen zusammen in Euro
+=== user
+Mehrweg-Kühlboxen, Konto Café Zuckerbogen, Kassel – Mai 2027
+Bestand beim Kunden am 30.04.2027: 7 Boxen
+
+| Datum | Lieferschein | ausgegeben | zurückgenommen |
+|---|---|---|---|
+| 04.05. | LS-5521 | 4 | 3 |
+| 07.05. | LS-5540 | 3 | 4 |
+| 11.05. | LS-5563 | 5 | 2 |
+| 14.05. | LS-5588 | 4 | 5 |
+| 18.05. | LS-5607 | 3 | 3 |
+| 21.05. | LS-5629 | 5 | 4 |
+
+Pfand je Box: 35,00 €
+
+Frage aus dem Kundenservice: Wie viele unserer Kühlboxen stehen jetzt beim Café Zuckerbogen, und wie viel Pfand ist das?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "boxen_beim_kunden",
+    "pfand_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "boxen_beim_kunden": {
+      "type": "integer"
+    },
+    "pfand_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"boxen_beim_kunden": 10, "pfand_eur": 350.0}
+=== solution
+boxen_beim_kunden: 7 + (4+3+5+4+3+5 = 24 ausgegeben) − (3+4+2+5+3+4 = 21 zurück) = 10.
+pfand_eur: 10 × 35,00 = 350,00.

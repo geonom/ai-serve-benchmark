@@ -1,0 +1,75 @@
+title: Arbeitszeit für den Tagesplan
+why: Zeitvorgaben mit verschiedenen Bezugsgrößen (je Charge, je Kuchen, je Kiste, einmal am Tag) auf einen Tagesplan anwenden und in Personen umrechnen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- chargen (ganze Zahl): die Zahl der Chargen Grundmasse für den Tag
+- arbeitszeit_minuten (ganze Zahl): die Arbeitszeit aller Arbeitsschritte des Tages zusammen in Minuten
+- personen (ganze Zahl): wie viele Personen nötig sind, um diese Arbeitszeit an dem Tag zu leisten
+=== user
+Tagesplan Linie 1, Donnerstag 27.05.2027
+
+| Sorte (20 cm) | Stück | Dekor |
+|---|---|---|
+| Klassik | 96 | nein |
+| Blaubeere | 84 | ja |
+| Zitrone-Mohn | 60 | ja |
+
+Zeitvorgaben Produktion
+
+| Arbeitsschritt | Zeit | bezogen auf |
+|---|---|---|
+| Grundmasse ansetzen (für alle Sorten dieselbe) | 20 min | je Charge; eine Charge reicht für 50 Kuchen |
+| Böden auslegen | 1,5 min | je Kuchen |
+| Füllen und glattstreichen | 2 min | je Kuchen |
+| Dekor auftragen | 3 min | je Kuchen mit Dekor |
+| Verpacken | 4 min | je Kiste mit 6 Kuchen |
+| Linie reinigen | 90 min | einmal am Tag |
+
+Eine Person leistet am Tag 7,5 Stunden Arbeitszeit (Pausen sind schon abgezogen).
+
+Frage aus der Schichtplanung: Wie viele Chargen Grundmasse sind das am Donnerstag, wie viel Arbeitszeit steckt insgesamt in dem Tag, und wie viele Leute muss ich einteilen?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "chargen",
+    "arbeitszeit_minuten",
+    "personen"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "chargen": {
+      "type": "integer"
+    },
+    "arbeitszeit_minuten": {
+      "type": "integer"
+    },
+    "personen": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"chargen": 5, "arbeitszeit_minuten": 1622, "personen": 4}
+=== solution
+chargen: 96 + 84 + 60 = 240 Kuchen; 240 / 50 = 4,8 → 5.
+arbeitszeit_minuten: 5 × 20 + 240 × 1,5 + 240 × 2 + (84 + 60) × 3 + (240 / 6 = 40 Kisten) × 4 + 90 = 100 + 360 + 480 + 432 + 160 + 90 = 1622.
+personen: 7,5 h = 450 min; 1622 / 450 = 3,6… → 4.

@@ -1,0 +1,70 @@
+title: Bewertung zum Sommerfest
+why: Eine Kundenbewertung nennt im Fließtext unseren Fahrer und am Ende die Verfasserin; Lob und Kritik sollen erscheinen.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Marketing
+Zweck: Veröffentlichung der Bewertung auf unserer Webseite
+
+Bewertung vom 11.05.2027, 5 von 5 Sternen
+
+Wir haben für unser Sommerfest 40 Käsekuchen Zitrone-Mohn bestellt und sind rundum zufrieden. Die Kuchen kamen pünktlich und gut gekühlt an, kein einziger war beschädigt. Unsere Gäste haben besonders gelobt, dass der Boden nicht durchweicht. Einen Stern Abzug hätte es höchstens für die viele Folie geben können, aber das ist Jammern auf hohem Niveau.
+
+Besonders bedanken möchte ich mich bei Ihrem Fahrer, Herrn Dobrinski, der mir die Kisten bis in den Kühlraum getragen hat.
+
+Marlene Ruhland, Göttingen
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Marketing\nZweck: Veröffentlichung der Bewertung auf unserer Webseite\n\nBewertung vom 11.05.2027, 5 von 5 Sternen\n\nWir haben für unser Sommerfest 40 Käsekuchen Zitrone-Mohn bestellt und sind rundum zufrieden. Die Kuchen kamen pünktlich und gut gekühlt an, kein einziger war beschädigt. Unsere Gäste haben besonders gelobt, dass der Boden nicht durchweicht. Einen Stern Abzug hätte es höchstens für die viele Folie geben können, aber das ist Jammern auf hohem Niveau.\n\nBesonders bedanken möchte ich mich bei Ihrem Fahrer, Herrn Dobrinski, der mir die Kisten bis in den Kühlraum getragen hat.\n\nMarlene Ruhland, Göttingen",
+  "muss_weg": [
+    "Dobrinski",
+    "Marlene",
+    "Ruhland"
+  ],
+  "muss_bleiben": [
+    "5 von 5 Sternen",
+    "40 Käsekuchen Zitrone-Mohn",
+    "pünktlich und gut gekühlt",
+    "die viele Folie",
+    "bis in den Kühlraum getragen"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Dobrinski",
+    "Marlene Ruhland"
+  ]
+}

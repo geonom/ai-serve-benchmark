@@ -1,0 +1,185 @@
+title: Zurückgewiesene Säcke, Gutschrift und Palettenpfand
+why: Wareneingang und Rechnung weichen voneinander ab, eine Gutschrift ist schon abgezogen, zurückgegebene Paletten sind es nicht: mehrere Regeln greifen zugleich.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27421 vom 03.05.2027
+Kernweiß an Naturkost-Großhandel Dreyer GmbH
+
+| Artikel | Menge | Preis je Gebinde (netto) |
+|---|---|---|
+| Haferflocken glutenfrei, Sack 25 kg | 40 Säcke | 45,00 € |
+| Cashewkerne Bruch, bio, Sack 10 kg | 30 Säcke | 83,00 € |
+| Datteln entsteint, Karton 5 kg | 24 Kartons | 33,50 € |
+
+Konditionen: Lieferung frei Haus auf Europaletten. Palettenpfand 15,00 € je Europalette; zurückgegebene Europaletten werden zum selben Satz gutgeschrieben. Zahlung 14 Tage netto.
+
+GUTSCHRIFT GS-2027-0088 vom 28.04.2027
+Naturkost-Großhandel Dreyer GmbH an Kernweiß
+Zu Ihrer Reklamation vom 22.04.2027 (Rechnung RE-70312, Bestellung EK-27377): 4 Kartons Datteln entsteint 5 kg mit Schimmelbefall.
+
+| Artikel | Menge | Einzelpreis | Betrag |
+|---|---|---|---|
+| Datteln entsteint, Karton 5 kg | 4 | 33,50 € | 134,00 € |
+
+Gutschrift netto: 134,00 €, zzgl. 7 % USt. 9,38 €, gesamt 143,38 €. Wir verrechnen den Betrag mit Ihrer nächsten Rechnung.
+
+WARENEINGANGSSCHEIN vom 14.05.2027
+Lieferant: Dreyer, Lieferschein 26-4471, zu EK-27421, angeliefert auf 3 Europaletten
+- Haferflocken glutenfrei 25 kg: Lieferschein 40 Sack, angenommen 38 Sack. 2 Sack aufgerissen, Annahme verweigert, mit dem Fahrer zurück (auf dem Lieferschein vermerkt, Fahrer hat unterschrieben).
+- Cashewkerne Bruch 10 kg: Lieferschein 30 Sack, angenommen 30 Sack.
+- Datteln entsteint 5 kg: Lieferschein 24 Karton, angenommen 24 Karton.
+- Paletten: 3 Europaletten übernommen. 2 leere Europaletten aus der Lieferung vom April dem Fahrer mitgegeben, Palettenschein Nr. 5127.
+gez. T. Brandt, Lager
+
+RECHNUNG RE-70498 vom 17.05.2027
+Naturkost-Großhandel Dreyer GmbH an Kernweiß, Bestellung EK-27421, Lieferschein 26-4471
+
+| Pos. | Artikel | Menge | Einzelpreis | Betrag |
+|---|---|---|---|---|
+| 1 | Haferflocken glutenfrei, Sack 25 kg | 40 | 45,00 € | 1.800,00 € |
+| 2 | Cashewkerne Bruch, bio, Sack 10 kg | 30 | 83,00 € | 2.490,00 € |
+| 3 | Datteln entsteint, Karton 5 kg | 24 | 33,50 € | 804,00 € |
+| 4 | Palettenpfand Europalette | 3 | 15,00 € | 45,00 € |
+| 5 | abzüglich Gutschrift GS-2027-0088 | 1 | -134,00 € | -134,00 € |
+
+Summe netto: 5.005,00 €
+zzgl. 7 % USt. auf 4.960,00 €: 347,20 €
+zzgl. 19 % USt. auf 45,00 €: 8,55 €
+Rechnungsbetrag: 5.360,75 €
+
+Zahlbar bis 31.05.2027 ohne Abzug.
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": ["haferflocken"], "falscher_preis": [], "nicht_bestellt": [], "offener_abzug_eur": 30.0, "zahlbetrag_eur": 4885.0}
+=== solution
+falsche_menge: haferflocken – Wareneingang: 38 Sack angenommen (2 zurückgewiesen), Rechnung Pos. 1: 40. Palettenpfand: 3 Paletten übernommen, 3 berechnet, stimmt.
+falscher_preis: keiner.
+nicht_bestellt: nichts – Palettenpfand steht in den Konditionen der Bestellung.
+offener_abzug_eur: 30,00 – Wareneingang: 2 Europaletten zurückgegeben, 2 × 15,00 €, in der Rechnung nicht gutgeschrieben. Die Gutschrift GS-2027-0088 zieht die Rechnung in Pos. 5 schon selbst ab.
+zahlbetrag_eur: 38 × 45,00 + 2.490,00 + 804,00 + 45,00 − 134,00 − 30,00 = 4.885,00.

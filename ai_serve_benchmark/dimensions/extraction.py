@@ -1,9 +1,22 @@
-"""Reading data out of messages (Vertrieb, Buchhaltung): an order mail or a supplier's invoice comes in, the model
-fills the form the order system or the accounting needs. Every expected value is computed when the text is built.
+"""Reading an order out of a mail (Vertrieb): a pastry shop orders, the model fills the form the order system
+needs. ONE task on three levels (owner, 2026-12-04: few tasks, clearly different in difficulty; no handholding).
 
-Orders, easy first: one line with a full date; two lines and a date without the year; a correction in a PS; a
-relative date ("übermorgen") and a lettering; a reply above the quoted older mail; a phone note with numbers spoken
-as words. Invoices: one tax rate with a printed due date; two tax rates and a due date to compute from the terms."""
+_order_mail() knows six additions (its depth), each keeping everything before it:
+
+  1  a tidy order: a full date, digits, the packaging by its name
+  2  + as people write: the date without its year, numbers as words, "26er", "in der Kühlbox"
+  3  + a longer mail: cakes, dates and numbers that are mentioned but not ordered
+  4  + one line is first written with another quantity or size; a later sentence gives what is wanted
+  5  + one more line that the writer drops again further down
+  6  + the mail replaces an older order quoted below it (other date, other quantities)
+  7  + one quantity is given by last week's ("letzte Woche hatten wir 6, diesmal bitte 4 mehr")
+  8  + a second delivery for a later day is announced but not ordered yet
+  9  + the first line's quantity is split over two places ("vier für den Laden und zwei für den Marktstand")
+
+Run k is the same order on every level, so the expected form is identical; what changes is how much has to be
+read past. Neither the prompt nor the mail says which statement counts. The benchmark runs DEPTHS.
+
+build_all() keeps the earlier single tasks (orders and supplier invoices); they are not part of a run."""
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
@@ -80,7 +93,132 @@ def _spaced(iban: str) -> str:
     return " ".join(iban[i:i + 4] for i in range(0, len(iban), 4))
 
 
+DEPTHS = (2, 5, 9)        # from runs of all nine depths, 2026-12-04
+STEPS = ("leicht: eine Bestellung, wie Leute sie schreiben – Datum ohne Jahr, Zahlen als Wörter",
+         "mittel: dazu eine längere Mail mit Kuchen und Zahlen, die nicht bestellt werden, eine Angabe, die "
+         "später anders lautet, und eine Position, die wieder wegfällt",
+         "schwer: dazu die ältere Bestellung im Zitat, eine Menge als „letzte Woche plus zwei“, eine angekündigte "
+         "zweite Lieferung und eine Menge, die auf zwei Orte verteilt ist")
+WORDS = {1: "einen", 2: "zwei", 3: "drei", 4: "vier", 5: "fünf", 6: "sechs", 7: "sieben", 8: "acht", 9: "neun",
+         10: "zehn", 11: "elf", 12: "zwölf", 13: "dreizehn", 14: "vierzehn", 15: "fünfzehn", 16: "sechzehn"}
+PACK_SAID = {"einzelkarton": "einzeln im Karton", "transportkiste_6": "in der Sechserkiste",
+             "mehrweg_kuehlbox": "in der Kühlbox", None: ""}
+
+
+def ladder_system(w: World) -> str:
+    return (
+        f"Du erfasst Bestellungen für {COMPANY}, eine Manufaktur für vegane Käsekuchen. {w.today_line()}\n\n"
+        "Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll:\n"
+        "- kundennummer: Format K-1234, sonst null\n"
+        "- liefertermin: als YYYY-MM-DD, sonst null\n"
+        f"- positionen: je Kuchensorte eine Zeile; sorte ist eine von {', '.join(FLAVOURS)}; durchmesser_cm ist "
+        f"{', '.join(map(str, DIAMETERS))}; verpackung ist einzelkarton, transportkiste_6 oder mehrweg_kuehlbox – "
+        "null, wenn keine genannt ist\n"
+        "- aufschrift: der gewünschte Text auf dem Kuchen, wörtlich und ohne Anführungszeichen, sonst null\n\n"
+        "Antworte nur mit dem JSON-Objekt.")
+
+
+def _order_case(w: World, seed: int) -> Dict[str, Any]:
+    r = w.rng(f"ex_case:{seed}")
+    c = r.choice(w.customers)
+    flavours = r.sample(list(FLAVOURS), 5)
+    n_pos = (1, 2, 2, 3)[(seed - 1) % 4]
+    packs = list(PACKAGING) + [None]
+    pos = [_pos(f, r.choice(DIAMETERS), r.choice((2, 3, 4, 5, 6, 8, 10, 12)), r.choice(packs)) for f in flavours[:n_pos]]
+    wish = (None, f"Alles Gute, {r.choice(('Mira', 'Jonas', 'Oma Hilde', 'Team Küche'))}!",
+            None, f"{r.choice((25, 30, 40, 50))} Jahre {c.name.split()[-1]}")[(seed - 1) % 4 if seed % 3 else 0]
+    return {"customer": c, "number": c.number if seed % 4 else None, "day": w.day(r.choice((2, 3, 4, 5, 8, 9, 10, 11, 12))),
+            "pos": pos, "dropped": flavours[3], "mentioned": flavours[4], "wish": wish}
+
+
+def _line(p: Dict[str, Any], said: bool, n: Optional[int] = None, cm: Optional[int] = None) -> str:
+    n, cm = n or p["stueck"], cm or p["durchmesser_cm"]
+    if not said:
+        pack = f", Verpackung: {PACKAGING[p['verpackung']]}" if p["verpackung"] else ""
+        return f"{n} × {FLAVOURS[p['sorte']]}, {cm} cm{pack}"
+    count = WORDS[n] if n > 1 else "einen"
+    pack = (" " + PACK_SAID[p["verpackung"]]) if p["verpackung"] else ""
+    return f"{count} {FLAVOURS[p['sorte']]} in {cm}er Größe{pack}" if n > 1 else f"einen {cm}er {FLAVOURS[p['sorte']]}{pack}"
+
+
+def _order_mail(w: World, seed: int, depth: int) -> str:
+    case = _order_case(w, seed)
+    r = w.rng(f"ex_noise:{seed}")               # one stream for all depths: a depth only adds, never redraws
+    c, pos, said = case["customer"], case["pos"], depth >= 2
+    first = pos[0]
+    wrong_cm = r.choice([x for x in DIAMETERS if x != first["durchmesser_cm"]])
+    wrong_n = first["stueck"] + r.choice((2, 4))
+    by_size, old_day = r.randrange(2) or len(pos) == 1, w.day((case["day"] - w.today).days + r.choice((1, 2)))
+    old_n, gone_n, seen_n, phone = r.choice((3, 5, 7, 9)), r.choice((2, 3, 4)), r.choice((7, 9, 11)), r.randrange(2000, 9999)
+    # the day stays a date on every depth: working a date out from "Donnerstag nächster Woche" failed nearly every
+    # model in every run (measured 2026-12-04) and so decided all higher levels alone -- one factor for everything
+    when = w.date_weekday(case["day"]) if said else f"den {w.date_long(case['day'])}"
+    more, later_n = r.choice((2, 3, 4)), r.choice((15, 20, 25))
+    lines = [_line(p, said) for p in pos]
+    fix = ""
+    if depth >= 4:                              # the first line is written with another quantity or size
+        lines[0] = _line(first, said, cm=wrong_cm) if by_size else _line(first, said, n=wrong_n)
+        fix = (f"Vom {FLAVOURS[first['sorte']]} nehmen wir doch lieber die {first['durchmesser_cm']}er, die passen "
+               f"besser in unsere Vitrine." if by_size else
+               f"Vom {FLAVOURS[first['sorte']]} reichen uns {WORDS[first['stueck']] if first['stueck'] > 1 else 'einer'}"
+               f"{'' if first['stueck'] > 1 else ''}, am Wochenende ist hier wenig los.")
+    if depth >= 7:                              # the last line's quantity is last week's plus some more
+        last = pos[-1]
+        shown_cm = wrong_cm if len(pos) == 1 else last["durchmesser_cm"]     # the only line: its size is put right later
+        pack = (" " + PACK_SAID[last["verpackung"]]) if last["verpackung"] else ""
+        was = last["stueck"] - more if last["stueck"] > more else last["stueck"] + more
+        change = f"{WORDS[more]} mehr" if last["stueck"] > more else f"{WORDS[more]} weniger"
+        lines[-1] = (f"{FLAVOURS[last['sorte']]} in {shown_cm}er Größe{pack} – letzte Woche hatten wir "
+                     f"{WORDS[was] if was > 1 else 'einen'}, diesmal bitte {change}")
+    if depth >= 9:
+        whole = first["stueck"] if by_size else wrong_n      # the quantity the first line is written with
+        a = whole // 2 + r.choice((0, 1)) if whole > 3 else 1
+        pack = (" " + PACK_SAID[first["verpackung"]]) if first["verpackung"] else ""
+        shown = wrong_cm if by_size else first["durchmesser_cm"]
+        lines[0] = (f"{FLAVOURS[first['sorte']]} in {shown}er Größe{pack}, und zwar {WORDS[a] if a > 1 else 'einen'} "
+                    f"für den Laden und {WORDS[whole - a] if whole - a > 1 else 'einen'} für "
+                    f"den Marktstand")
+    drop = ""
+    if depth >= 5:                              # one more line, dropped again further down
+        gone = _pos(case["dropped"], 20, gone_n, None)
+        lines.insert(1, _line(gone, said))
+        drop = f"Den {FLAVOURS[case['dropped']]} lassen wir diesmal weg, der lief zuletzt schlecht."
+    order = (f"für {when} brauchen wir:\n" + "\n".join("- " + x for x in lines) if seed % 2 else
+             f"wir bestellen für {when} " + " und ".join(lines) + ".")
+    wish = f"Auf den {FLAVOURS[pos[-1]['sorte']]} bitte „{case['wish']}“ schreiben." if case["wish"] else ""
+    before = (f"danke für die letzte Lieferung, alles kam gut an. Vom {FLAVOURS[case['mentioned']]} hatten wir "
+              f"{seen_n} Stück in der Auslage, die waren am Samstag um elf schon weg.") if depth >= 3 else ""
+    after = (f"Für den {w.date_long(w.day(20))} planen wir eine größere Feier, dazu melde ich mich noch. Unsere "
+             f"neue Durchwahl ist übrigens -{phone}.") if depth >= 3 else ""
+    opening = "die Feier wurde verlegt, deshalb werfe ich unsere Bestellung von unten noch einmal um." if depth >= 6 else ""
+    later = (f"Für {w.date_weekday(w.day((case['day'] - w.today).days + 7))} bräuchten wir wahrscheinlich noch "
+             f"einmal {later_n} {FLAVOURS[pos[0]['sorte']]} in 26er Größe, das hängt aber noch an einer Zusage – "
+             f"ich melde mich dazu.") if depth >= 8 else ""
+    body = [x for x in (opening, before, order, fix, wish, drop, later, after) if x]
+    body = [body[0]] + [x[0].upper() + x[1:] for x in body[1:]]
+    sign = f"{c.contact}\n{c.name}" + (f"\nKundennummer {case['number']}" if case["number"] else f"\nTel. 0{phone} 55{seen_n}")
+    text = "Hallo,\n\n" + "\n\n".join(body) + f"\n\nViele Grüße\n{sign}"
+    if depth >= 6:                              # the older order, quoted: another day, other quantities
+        old = [_line(dict(p, stueck=p["stueck"] + (1 if i else old_n)), False) for i, p in enumerate(pos)]
+        text += (f"\n\n> Am {w.date_long(w.today - days(4))} schrieb {c.contact}:\n> Guten Tag, wir bestellen für den "
+                 f"{w.date_long(old_day)}:\n> " + "\n> ".join(old))
+    return text
+
+
+def order_expected(w: World, seed: int) -> Dict[str, Any]:
+    case = _order_case(w, seed)
+    return {"kundennummer": case["number"], "liefertermin": case["day"].isoformat(), "positionen": case["pos"],
+            "aufschrift": case["wish"]}
+
+
 def build(w: World) -> List[Item]:
+    from ai_serve_benchmark.item import ladder
+    sys = ladder_system(w)
+    return ladder(ID, STEPS, DEPTHS, lambda seed, depth: Item(
+        "", ID, "", sys, _order_mail(w, seed, depth), ORDER_SCHEMA, order_expected(w, seed)))
+
+
+def build_all(w: World) -> List[Item]:
     items: List[Item] = []
 
     def order(name: str, title: str, text: str, kundennummer, liefertermin, positionen, aufschrift=None) -> None:

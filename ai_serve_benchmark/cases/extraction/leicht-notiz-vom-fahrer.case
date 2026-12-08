@@ -1,0 +1,116 @@
+title: Notiz vom Fahrer
+why: Eine Bestellung, die der Fahrer beim Ausladen aufgenommen hat: der Liefertag ist „nächsten Donnerstag“, die Kundennummer fehlt, andere Zahlen stehen daneben.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Notiz von Tour 3 (Benedikt Kraus), Montag, 24.05.2027, 10:20 Uhr
+
+Bei der Konditorei Seerose in Celle hat mir Herr Özdemir beim Ausladen gesagt, sie brauchen nächsten Donnerstag zehn Klassik in 26 cm, wieder in den Kühlboxen wie heute. Die Kundennummer hatte er nicht im Kopf, ich hab gesagt, die findet ihr schon. Die drei leeren Kühlboxen von letzter Woche hab ich mitgenommen.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": null, "positionen": [{"sorte": "klassik", "durchmesser_cm": 26, "stueck": 10, "verpackung": "mehrweg_kuehlbox", "liefertermin": "2027-05-27"}], "aufschrift": null}
+=== solution
+kundennummer: null – keine genannt.
+positionen: klassik, 26, zehn Stück, mehrweg_kuehlbox ("in den Kühlboxen"). Die drei leeren Kühlboxen sind Leergut, Tour 3 die Tour.
+liefertermin: "nächsten Donnerstag" -> der nächste Donnerstag nach Montag, 24.05.2027 = 2027-05-27 (Regel 3). aufschrift: null.

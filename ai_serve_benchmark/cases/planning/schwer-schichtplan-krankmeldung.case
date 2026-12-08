@@ -1,0 +1,109 @@
+title: Schichtplan nach Krankmeldung
+why: Schichten besetzen bei Abwesenheiten, Ruhezeit nach der Spätschicht und einer Obergrenze je Person; ein Nachtrag ändert, wer wann fehlt.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Von: Herr Brandt (Leitung Verpackung)
+Betreff: Schichtplan Verpackung, Montag 31.05. bis Donnerstag 03.06.
+
+In der Verpackung sind nächste Woche von Montag bis Donnerstag jeden Tag eine Frühschicht und eine Spätschicht zu besetzen, jede Schicht mit einer Person. Zur Verfügung stehen Aylin, Bernd, Chiara und Dragan.
+
+Was gilt:
+- Niemand macht an einem Tag beide Schichten.
+- Wer eine Spätschicht hatte, macht am Tag darauf keine Frühschicht.
+- Niemand macht in diesen vier Tagen mehr als zwei Schichten.
+- Bernd hat am Montag und am Dienstag Urlaub.
+- Chiara macht wegen der Kinderbetreuung keine Spätschichten.
+- Dragan ist am Mittwoch in der Berufsschule.
+
+Nachtrag von heute Mittag: Aylin hat sich bis einschließlich Dienstag krankgemeldet. Bernd hat dafür den Dienstag zurückgegeben, sein Urlaub ist nur noch am Montag.
+
+Bitte teile jeder Schicht eine Person zu.
+
+Kennungen für den Plan – Posten (die Schichten): mo-frueh, mo-spaet, di-frueh, di-spaet, mi-frueh, mi-spaet, do-frueh, do-spaet. Plätze (die Personen): aylin, bernd, chiara, dragan.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["mo-frueh", "mo-spaet", "di-frueh", "di-spaet", "mi-frueh", "mi-spaet", "do-frueh", "do-spaet"],
+  "slots": ["aylin", "bernd", "chiara", "dragan"],
+  "apart": [
+    ["mo-frueh", "mo-spaet"],
+    ["di-frueh", "di-spaet"],
+    ["mi-frueh", "mi-spaet"],
+    ["do-frueh", "do-spaet"],
+    ["mo-spaet", "di-frueh"],
+    ["di-spaet", "mi-frueh"],
+    ["mi-spaet", "do-frueh"]
+  ],
+  "capacity": [
+    {"max": 2}
+  ],
+  "closed": [
+    {"things": ["mo-frueh", "mo-spaet", "di-frueh", "di-spaet"], "slots": ["aylin"]},
+    {"things": ["mo-frueh", "mo-spaet"], "slots": ["bernd"]},
+    {"things": ["mo-spaet", "di-spaet", "mi-spaet", "do-spaet"], "slots": ["chiara"]},
+    {"things": ["mi-frueh", "mi-spaet"], "slots": ["dragan"]}
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Nach dem Nachtrag fehlen Aylin am Montag und Dienstag, Bernd nur am Montag. Montag bleiben Chiara (nur früh) und Dragan: Chiara früh, Dragan spät. Dienstag: Dragan nicht früh (Spätschicht am Montag), also Bernd früh, Dragan spät – Dragan hat damit zwei Schichten. Mittwoch: Aylin früh, Bernd spät. Donnerstag: Bernd nicht früh und schon zwei Schichten, also Chiara früh, Aylin spät. Jede Person hat zwei Schichten.",
+  "plan": [
+    {"posten": "mo-frueh", "platz": "chiara"},
+    {"posten": "mo-spaet", "platz": "dragan"},
+    {"posten": "di-frueh", "platz": "bernd"},
+    {"posten": "di-spaet", "platz": "dragan"},
+    {"posten": "mi-frueh", "platz": "aylin"},
+    {"posten": "mi-spaet", "platz": "bernd"},
+    {"posten": "do-frueh", "platz": "chiara"},
+    {"posten": "do-spaet", "platz": "aylin"}
+  ]
+}

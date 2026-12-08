@@ -1,0 +1,101 @@
+title: Zitrone-Mohn zwischen Mini und alter Rezeptur
+why: Die richtige Zeile des Produktdatenblatts finden, neben der Mini-Größe und der ausgelaufenen Rezeptur derselben Sorte.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- gekuehlt_tage (ganze Zahl oder null): die Haltbarkeit gekühlt in Tagen
+- tiefgekuehlt_tage (ganze Zahl oder null): die Haltbarkeit tiefgekühlt in Tagen
+- allergene (Liste oder null): alle Allergene, die dieser Kuchen laut Dokument enthält
+  - jeder Eintrag (einer von: cashew, haselnuss, mandel, soja, gluten, lupine): ein Allergen
+- kcal_pro_100g (ganze Zahl oder null): der Brennwert in Kilokalorien je 100 g
+=== user
+DOKUMENT:
+PRODUKTDATENBLATT – Sortiment vegane Käsekuchen
+Kernweiß Manufaktur · Stand 12.04.2027
+
+Alle Sorten sind vegan. Lagerung gekühlt bei 2–7 °C, tiefgekühlt bei −18 °C oder kälter. Haltbarkeit gekühlt ab Lieferung, tiefgekühlt ab Herstellung. Größen 16, 20 und 26 cm, wenn nichts anderes dasteht; Minis haben 12 cm und einen Mandelboden.
+
+| Sorte | Größe | gekühlt haltbar | tiefgekühlt haltbar | Enthält | Brennwert je 100 g |
+|---|---|---|---|---|---|
+| Klassik | 16 / 20 / 26 cm | 8 Tage | 180 Tage | Cashewkerne, Gluten (Hafer) | 301 kcal |
+| Klassik Mini | 12 cm | 6 Tage | 90 Tage | Cashewkerne, Mandeln | 309 kcal |
+| Zitrone-Mohn Mini | 12 cm | 5 Tage | 90 Tage | Cashewkerne, Mandeln | 334 kcal |
+| Zitrone-Mohn, Rezeptur 2025 (ausgelaufen am 31.12.2026, nicht mehr lieferbar) | 16 / 20 / 26 cm | 9 Tage | 150 Tage | Cashewkerne, Gluten (Hafer), Soja | 326 kcal |
+| Zitrone-Mohn | 16 / 20 / 26 cm | 7 Tage | 120 Tage | Cashewkerne, Gluten (Hafer) | 318 kcal |
+| Blaubeere | 16 / 20 / 26 cm | 6 Tage | 150 Tage | Cashewkerne, Mandeln, Gluten (Hafer) | 287 kcal |
+| Blaubeere Mini | 12 cm | 4 Tage | 60 Tage | Cashewkerne, Mandeln | 296 kcal |
+| Schoko-Haselnuss | 16 / 20 / 26 cm | 9 Tage | 180 Tage | Cashewkerne, Haselnüsse, Gluten (Hafer), Soja | 352 kcal |
+| Mango-Maracuja | 16 / 20 cm | 5 Tage | 60 Tage | Cashewkerne | 279 kcal |
+
+Nach dem Auftauen (12 Stunden im Kühlschrank) sind alle Sorten 3 Tage gekühlt haltbar und dürfen nicht wieder eingefroren werden.
+
+Hinweis: In unserer Produktion werden auch Haselnüsse und Mandeln verarbeitet.
+
+FRAGE: Eine Konditorei fragt nach dem Zitrone-Mohn mit 20 cm: Wie viele Tage ist er gekühlt haltbar, wie viele Tage tiefgekühlt, welche Allergene enthält er, und wie viele Kilokalorien hat er je 100 g?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "gekuehlt_tage",
+    "tiefgekuehlt_tage",
+    "allergene",
+    "kcal_pro_100g"
+  ],
+  "properties": {
+    "gekuehlt_tage": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "tiefgekuehlt_tage": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "allergene": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "haselnuss",
+          "mandel",
+          "soja",
+          "gluten",
+          "lupine"
+        ]
+      }
+    },
+    "kcal_pro_100g": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"gekuehlt_tage": 7, "tiefgekuehlt_tage": 120, "allergene": ["cashew", "gluten"], "kcal_pro_100g": 318}
+=== solution
+Maßgeblich ist die Zeile „Zitrone-Mohn | 16 / 20 / 26 cm“ (nicht Mini, nicht Rezeptur 2025).
+gekuehlt_tage: 7 – Spalte „gekühlt haltbar“.
+tiefgekuehlt_tage: 120 – Spalte „tiefgekühlt haltbar“.
+allergene: cashew, gluten – Spalte „Enthält“ (der Hinweis zur Produktion ist kein „enthält“).
+kcal_pro_100g: 318 – Spalte Brennwert.

@@ -1,0 +1,98 @@
+title: Ofenplan mit drei Temperaturen
+why: Chargen auf Backfenster legen: eine Temperatur je Fenster, begrenzte Bleche, Böden vor den Füllungen.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Zettel der Backstubenleitung – Ofenplan für morgen, Dienstag, 25.05.
+
+Der Etagenofen hat morgen fünf Backfenster: 06:00, 07:30, 09:00, 10:30 und 12:00 Uhr. In ein Fenster passen höchstens 8 Bleche. Der Ofen läuft in einem Fenster mit einer einzigen Temperatur, Chargen mit verschiedenen Temperaturen können also nicht ins selbe Fenster. Eine Charge wird nicht auf zwei Fenster verteilt.
+
+Chargen:
+- B1: Mürbeteigböden, 160 °C, 4 Bleche
+- B2: Mürbeteigböden glutenfrei, 160 °C, 3 Bleche
+- K1: Käsekuchen Klassik, 150 °C, 5 Bleche. Wird auf die Böden aus B1 gefüllt und kommt deshalb in ein späteres Fenster als B1.
+- K2: Käsekuchen Blaubeere, 150 °C, 4 Bleche. Wird auf die Böden aus B2 gefüllt, also in ein späteres Fenster als B2.
+- K3: Käsekuchen Zitrone, 150 °C, 3 Bleche. Die Böden dafür sind von heute.
+- S1: Streusel, 180 °C, 2 Bleche
+- H1: Haferkekse für die Keksböden von übermorgen, 180 °C, 3 Bleche
+
+Bitte jede Charge einem Fenster zuordnen.
+
+Kennungen für den Plan – Posten: B1, B2, K1, K2, K3, S1, H1. Plätze: 06:00, 07:30, 09:00, 10:30, 12:00.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"B1": 4, "B2": 3, "K1": 5, "K2": 4, "K3": 3, "S1": 2, "H1": 3},
+  "slots": ["06:00", "07:30", "09:00", "10:30", "12:00"],
+  "capacity": [
+    {"max": 8}
+  ],
+  "apart": [
+    [["B1", "B2"], ["K1", "K2", "K3"], ["S1", "H1"]]
+  ],
+  "after": [
+    ["K1", "B1"],
+    ["K2", "B2"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "06:00 mit 160 °C: B1 + B2 = 7 Bleche. 07:30 mit 150 °C: K1 + K3 = 8 Bleche, nach B1. 09:00 mit 150 °C: K2 = 4 Bleche, nach B2. 10:30 mit 180 °C: S1 + H1 = 5 Bleche. Alle drei Käsekuchen zusammen wären 12 Bleche.",
+  "plan": [
+    {"posten": "B1", "platz": "06:00"},
+    {"posten": "B2", "platz": "06:00"},
+    {"posten": "K1", "platz": "07:30"},
+    {"posten": "K2", "platz": "09:00"},
+    {"posten": "K3", "platz": "07:30"},
+    {"posten": "S1", "platz": "10:30"},
+    {"posten": "H1", "platz": "10:30"}
+  ]
+}

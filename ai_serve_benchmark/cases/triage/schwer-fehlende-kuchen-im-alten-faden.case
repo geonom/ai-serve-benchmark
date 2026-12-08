@@ -1,0 +1,102 @@
+title: Fehlende Kuchen, gemeldet im alten Faden
+why: Antwort auf einen erledigten Rechnungsfaden: die Bestellnummer wird im Text berichtigt, eine Bitte wird zurückgestellt, eine Allergie wird nur erwähnt.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: AW: AW: Rechnungskopie April
+
+Hallo Frau Krüger,
+
+die Kopie ist angekommen, danke, damit ist der April bei uns durch.
+
+Ich nutze die Mail gleich für etwas anderes. Heute früh kam unsere Lieferung, und bei KW-70264 fehlen zwei Kuchen: Bestellt waren 6 Zitrone-Mohn in 20 cm, in der Kiste waren 4. Der Fahrer hatte es eilig und hat nichts notiert. Moment, ich habe mir gerade den Lieferschein geholt: KW-70264 war die Lieferung vom 18.05., und die war vollständig. Die von heute ist KW-70426, bei der fehlen die zwei. Können Sie die bis Donnerstag nachliefern? Am Freitag haben wir eine Hochzeit im Haus, die Braut hat eine Nussallergie und hat sich deshalb ausdrücklich Zitrone-Mohn und nichts mit Haselnuss ausgesucht.
+
+Eigentlich wollte ich Sie auch noch um ein Angebot für die 16-cm-Größe bitten, aber das hat Zeit bis nach dem Sommer, ich melde mich dann wieder.
+
+Viele Grüße
+Tom Fischer
+Backstube Morgenrot, Freiburg
+Kd.-Nr. K-5127
+
+> Am 20.05.2027 schrieb Mila Krüger:
+> Guten Tag Herr Fischer, anbei die Kopie der Rechnung RE-198840 zur Bestellung KW-69981.
+>
+>> Am 19.05.2027 schrieb Tom Fischer:
+>> Hallo, mir fehlt für den Steuerberater noch die Rechnung zu KW-69981 vom April. Können Sie mir die noch einmal schicken?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "kundenservice", "absender": "konditorei", "allergen_bezug": false, "bestellnummer": "KW-70426"}
+=== solution
+abteilung: Offen ist genau ein Anliegen: In der heutigen Lieferung fehlen zwei Kuchen, sie sollen bis Donnerstag nachgeliefert werden. Das ist eine Reklamation / ein Lieferproblem eines Kunden -> kundenservice (Regel 2). Andere Lesarten: (a) buchhaltung wegen Betreff und Zitat (Rechnungskopie) – ausgeschlossen, die Kopie "ist angekommen", dazu ist nichts mehr zu tun. (b) vertrieb wegen des Angebots für 16 cm – ausgeschlossen, der Schreiber stellt die Bitte selbst zurück ("das hat Zeit bis nach dem Sommer, ich melde mich dann wieder"); wir sollen dazu jetzt nichts tun. (c) qualitaetssicherung wegen der Nussallergie der Braut – siehe allergen_bezug.
+
+absender: Tom Fischer, Backstube Morgenrot, Kunde mit Kundennummer -> konditorei. Die zitierte Nachricht von Mila Krüger ist unsere eigene Antwort und nicht die Mail, die uns geschickt wurde.
+
+allergen_bezug: Die Nussallergie der Braut wird als Grund für die Sortenwahl erzählt. Niemand fragt, ob sie den Kuchen verträgt -> Regel 1 trifft nicht zu, false. Stärkste andere Lesart: true, weil eine Allergie vorkommt. Ausgeschlossen: Regel 1 verlangt, dass die Mail nach der Verträglichkeit fragt; die einzige Frage der Mail ist "Können Sie die bis Donnerstag nachliefern?".
+
+bestellnummer: Der Schreiber nennt zuerst KW-70264 und berichtigt sich dann: Das war die vollständige Lieferung vom 18.05.; die heutige mit den fehlenden Kuchen ist KW-70426 -> "KW-70426". Stärkste andere Lesart: KW-70264, weil sie zuerst und im Satz mit dem Mangel steht. Ausgeschlossen durch die ausdrückliche Berichtigung. KW-69981 gehört zur erledigten Rechnungskopie im Zitat, RE-198840 ist eine Rechnungsnummer, K-5127 die Kundennummer.

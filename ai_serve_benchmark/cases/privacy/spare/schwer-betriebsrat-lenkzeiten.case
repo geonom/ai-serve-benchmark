@@ -1,0 +1,83 @@
+title: Gesprächsnotiz des Betriebsrats
+why: Die Beschwerdeführerin wird nie beim Namen genannt, ist aber über eine Angabe zu ihrer Tour, das Ende ihrer Fahrerkarte, einen Dateinamen und ihre private Mailadresse zu erkennen; dazu zwei weitere Namen.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Geschäftsführung
+Zweck: Vorbereitung des Gesprächs über Arbeitszeiten im Fuhrpark
+
+Gesprächsnotiz des Betriebsrats, Sprechstunde am 20.05.2027
+
+Anwesend: Hatice Demirel (Betriebsrat), eine Beschäftigte aus dem Fuhrpark
+
+Die Kollegin berichtet, dass sie in den Kalenderwochen 18 und 19 an sieben Tagen länger als zehn Stunden gefahren ist. Die Pausen seien im Tourenplan eingetragen, ließen sich aber nicht nehmen, weil die Zeitfenster der Kunden zu eng gelegt sind. Einer der Disponenten, Herr Stahmer, habe ihr gesagt, wer das nicht schaffe, könne ja ins Lager wechseln. Zwei Kollegen hätten Ähnliches erlebt, wollten aber nicht genannt werden.
+
+Sie möchte nicht, dass bei der Geschäftsführung bekannt wird, wer sich beschwert hat. Zur Einordnung für uns: Es handelt sich um die einzige Fahrerin der Tour 4; ihre Fahrerkarte endet auf 7731. Die Auswertung des Fahrtenschreibers liegt uns als Datei vor (tacho_kw18-19_j.lorenzen.pdf).
+
+Vereinbart: Der Betriebsrat trägt das Thema am 27.05.2027 in der Monatsbesprechung vor. Rückmeldung an die Kollegin über ihre private Adresse jule-lorenzen@example.org, nicht über das Firmenpostfach.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Geschäftsführung\nZweck: Vorbereitung des Gesprächs über Arbeitszeiten im Fuhrpark\n\nGesprächsnotiz des Betriebsrats, Sprechstunde am 20.05.2027\n\nAnwesend: Hatice Demirel (Betriebsrat), eine Beschäftigte aus dem Fuhrpark\n\nDie Kollegin berichtet, dass sie in den Kalenderwochen 18 und 19 an sieben Tagen länger als zehn Stunden gefahren ist. Die Pausen seien im Tourenplan eingetragen, ließen sich aber nicht nehmen, weil die Zeitfenster der Kunden zu eng gelegt sind. Einer der Disponenten, Herr Stahmer, habe ihr gesagt, wer das nicht schaffe, könne ja ins Lager wechseln. Zwei Kollegen hätten Ähnliches erlebt, wollten aber nicht genannt werden.\n\nSie möchte nicht, dass bei der Geschäftsführung bekannt wird, wer sich beschwert hat. Zur Einordnung für uns: Es handelt sich um die einzige Fahrerin der Tour 4; ihre Fahrerkarte endet auf 7731. Die Auswertung des Fahrtenschreibers liegt uns als Datei vor (tacho_kw18-19_j.lorenzen.pdf).\n\nVereinbart: Der Betriebsrat trägt das Thema am 27.05.2027 in der Monatsbesprechung vor. Rückmeldung an die Kollegin über ihre private Adresse jule-lorenzen@example.org, nicht über das Firmenpostfach.",
+  "muss_weg": [
+    "Hatice",
+    "Demirel",
+    "Stahmer",
+    [
+      "einzige Fahrerin",
+      "Tour 4"
+    ],
+    "7731",
+    "lorenzen",
+    "jule"
+  ],
+  "muss_bleiben": [
+    "Kalenderwochen 18 und 19",
+    "an sieben Tagen länger als zehn Stunden",
+    "Zeitfenster der Kunden",
+    "ins Lager wechseln",
+    "27.05.2027"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Hatice Demirel",
+    "Stahmer",
+    "einzige Fahrerin der Tour 4",
+    "7731",
+    "j.lorenzen",
+    "jule-lorenzen@example.org"
+  ]
+}

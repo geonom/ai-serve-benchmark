@@ -1,0 +1,68 @@
+title: Die richtige Bestellung ohne Nummer finden
+why: Keine Bestellnummer: unter drei offenen Bestellungen ist die mit acht Mango-Maracuja gemeint, nicht die mit sechs.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Hallo zusammen,
+
+die Lieferung mit den acht Mango-Maracuja bitte auf Freitag, den 04.06.2027 verschieben. Die anderen bleiben, wie sie sind.
+
+Danke und Gruß
+Tim Ahrens, Tortenwerk Ahrens, Kundennummer K-4520
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-52011": "2027-06-01",
+  "KW-52064": "2027-06-04",
+  "KW-52090": "2027-06-08"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-52011": {
+   "customer": "Tortenwerk Ahrens",
+   "customer_number": "K-4520",
+   "cakes": "6 × Klassik 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "KW-52064": {
+   "customer": "Tortenwerk Ahrens",
+   "customer_number": "K-4520",
+   "cakes": "8 × Mango-Maracuja 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  },
+  "KW-52090": {
+   "customer": "Tortenwerk Ahrens",
+   "customer_number": "K-4520",
+   "cakes": "6 × Mango-Maracuja 26 cm",
+   "delivery_date": "2027-06-08",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_orders",
+  "args": {
+   "customer_number": "K-4520"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-52064",
+   "new_date": "2027-06-04"
+  }
+ }
+]

@@ -1,0 +1,130 @@
+title: Eine Rechnung mit allem
+why: Zwei Steuersätze, Mengenrabatt nur auf Kuchen, Zeilenrabatte zuerst, Fracht unter einem Bestellwert – mehrere Bedingungen zugleich.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `rechnung(positionen)`. `positionen` ist ein Array von Zeilen `{artikel, stueck, preis_cent, steuersatz, rabatt_prozent}`. Gib ein Objekt `{netto_cent, steuer_cent, brutto_cent}` zurück.
+
+- Eine Zeile ist stueck × preis_cent. Zeilen, deren stueck keine positive ganze Zahl ist, zählen nicht.
+- steuersatz ist 7 (Kuchen) oder 19 (alles andere).
+- rabatt_prozent ist nicht in jeder Zeile gesetzt. Wo es gesetzt ist, wird der Betrag dieser Zeile zuerst um diesen Satz gekürzt (der Rabattbetrag je Zeile gerundet); alles Weitere rechnet mit dem gekürzten Betrag.
+- Mengenrabatt: ab 12 Stück der Zeilen mit 7 % gibt es 4 %, ab 24 Stück 8 % Rabatt auf das Netto der Zeilen mit 7 %.
+- Liegt das Netto nach allen Rabatten unter 25000 Cent, kommen 1490 Cent Fracht zum Netto dazu; die Fracht hat 19 % Steuer.
+- Die Steuer wird je Steuersatz auf die Summe dieses Satzes gerechnet.
+- Im Ergebnis ist netto_cent das Netto nach Abzug der Rabatte und mit der Fracht; brutto_cent ist netto_cent plus steuer_cent.
+- Alle Beträge sind ganze Cent; gerundet wird kaufmännisch (ab einem halben Cent aufwärts), jeder Rabatt und die Steuer je Satz jeweils für sich.
+
+Beispiel: `rechnung([{"artikel": "Klassik", "stueck": 3, "preis_cent": 2190, "steuersatz": 7}, {"artikel": "Mehrweg-Kühlbox", "stueck": 1, "preis_cent": 1200, "steuersatz": 19}])` ergibt `{"netto_cent": 9260, "steuer_cent": 971, "brutto_cent": 10231}`.
+=== schema
+{}
+=== expected
+{"tests_passed": 13}
+=== tests
+[
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 3, \"preis_cent\": 2190, \"steuersatz\": 7}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 1, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 9260,
+   "steuer_cent": 971,
+   "brutto_cent": 10231
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 11, \"preis_cent\": 2190, \"steuersatz\": 7}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 3, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 27690,
+   "steuer_cent": 2370,
+   "brutto_cent": 30060
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 12, \"preis_cent\": 2190, \"steuersatz\": 7}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 2, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 27629,
+   "steuer_cent": 2222,
+   "brutto_cent": 29851
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 4, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 6290,
+   "steuer_cent": 1195,
+   "brutto_cent": 7485
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 12, \"preis_cent\": 2190, \"steuersatz\": 7}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 1, \"preis_cent\": 1200, \"steuersatz\": 19}, {\"artikel\": \"Klassik\", \"stueck\": 1.5, \"preis_cent\": 2190, \"steuersatz\": 7}])",
+  "expect": {
+   "netto_cent": 26429,
+   "steuer_cent": 1994,
+   "brutto_cent": 28423
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 12, \"preis_cent\": 2100, \"steuersatz\": 7}])",
+  "expect": {
+   "netto_cent": 25682,
+   "steuer_cent": 1976,
+   "brutto_cent": 27658
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 11, \"preis_cent\": 2100, \"steuersatz\": 7}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 1, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 25790,
+   "steuer_cent": 2128,
+   "brutto_cent": 27918
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 2, \"preis_cent\": 2190, \"steuersatz\": 7, \"rabatt_prozent\": 15}])",
+  "expect": {
+   "netto_cent": 5213,
+   "steuer_cent": 544,
+   "brutto_cent": 5757
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 1, \"preis_cent\": 2195, \"steuersatz\": 7, \"rabatt_prozent\": 10}])",
+  "expect": {
+   "netto_cent": 3465,
+   "steuer_cent": 421,
+   "brutto_cent": 3886
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 1, \"preis_cent\": 2195, \"steuersatz\": 7, \"rabatt_prozent\": 10}, {\"artikel\": \"Klassik\", \"stueck\": 12, \"preis_cent\": 2190, \"steuersatz\": 7}])",
+  "expect": {
+   "netto_cent": 27125,
+   "steuer_cent": 1899,
+   "brutto_cent": 29024
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 24, \"preis_cent\": 2190, \"steuersatz\": 7, \"rabatt_prozent\": 50}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 1, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 25378,
+   "steuer_cent": 1920,
+   "brutto_cent": 27298
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 2, \"preis_cent\": 1200, \"steuersatz\": 19, \"rabatt_prozent\": 25}, {\"artikel\": \"Klassik\", \"stueck\": 3, \"preis_cent\": 2190, \"steuersatz\": 7}])",
+  "expect": {
+   "netto_cent": 9860,
+   "steuer_cent": 1085,
+   "brutto_cent": 10945
+  }
+ },
+ {
+  "call": "rechnung([{\"artikel\": \"Klassik\", \"stueck\": 30, \"preis_cent\": 1850, \"steuersatz\": 7}, {\"artikel\": \"Mehrweg-Kühlbox\", \"stueck\": 5, \"preis_cent\": 1200, \"steuersatz\": 19}])",
+  "expect": {
+   "netto_cent": 57060,
+   "steuer_cent": 4714,
+   "brutto_cent": 61774
+  }
+ }
+]
+=== solution
+function rechnung(positionen) { const half = (a, p) => Math.floor((a * p + 50) / 100); let n7 = 0, n19 = 0, k = 0; for (const z of positionen) { if (!(Number.isInteger(z.stueck) && z.stueck > 0)) continue; let net = z.stueck * z.preis_cent; if (z.rabatt_prozent) net -= half(net, z.rabatt_prozent); if (z.steuersatz === 19) { n19 += net; } else { n7 += net; k += z.stueck; } } n7 -= half(n7, k >= 24 ? 8 : k >= 12 ? 4 : 0); if (n7 + n19 < 25000) n19 += 1490; const t = half(n7, 7) + half(n19, 19); return {netto_cent: n7 + n19, steuer_cent: t, brutto_cent: n7 + n19 + t}; }

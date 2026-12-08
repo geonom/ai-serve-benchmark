@@ -1,0 +1,34 @@
+title: Eine Rechnung vor dem Bezahlen prüfen
+why: Eine Rechnung, in der eine Zeile falsch gerechnet ist; die Frage sagt nicht, ob und wo: nachrechnen, nicht nur ablesen.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Bitte prüfe die Rechnung, bevor wir sie bezahlen: Ist eine Position falsch berechnet? Wenn ja, nenne die Position und ihren richtigen Gesamtbetrag in Euro; wenn alles stimmt, gib für beides null an.
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "position",
+  "richtig_eur"
+ ],
+ "properties": {
+  "position": {
+   "type": ["integer", "null"]
+  },
+  "richtig_eur": {
+   "type": ["number", "null"]
+  }
+ }
+}
+=== expected
+{
+ "position": 5,
+ "richtig_eur": 299.5
+}
+=== images
+["schwer-rechnung-nachrechnen.jpg"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

@@ -1,0 +1,72 @@
+title: Ein Vegan-Zertifikat als Handyfoto
+why: Ein schräg fotografiertes Zertifikat: ein Artikel steht in der Tabelle, das Kleingedruckte darunter nimmt seine 25-kg-Gebinde aus; sechs ähnliche Siegelnummern und fünf weitere Daten.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- zertifikat_nr (Zeichenkette oder null): die Nummer des Zertifikats, wie gedruckt
+- gueltig_bis (Datum oder null): bis zu welchem Tag das Zertifikat gilt
+- siegel_nr (Zeichenkette oder null): die Siegel-Nummer für Haselnussmus dunkel, wie gedruckt
+- krokant_sack_erfasst (ja/nein oder null): ob der Haselnusskrokant fein im 25-kg-Sack vom Zertifikat erfasst ist
+=== user
+Welche Nummer hat das Zertifikat, und bis wann gilt es? Welche Siegel-Nummer muss auf dem Haselnussmus dunkel stehen? Wir kaufen dort den Haselnusskrokant fein im 25-kg-Sack – ist der vom Zertifikat erfasst?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "zertifikat_nr",
+  "gueltig_bis",
+  "siegel_nr",
+  "krokant_sack_erfasst"
+ ],
+ "properties": {
+  "zertifikat_nr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "gueltig_bis": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "siegel_nr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "krokant_sack_erfasst": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "zertifikat_nr": "PZV-2027-00418",
+ "gueltig_bis": "2028-03-14",
+ "siegel_nr": "V-3115-25",
+ "krokant_sack_erfasst": false
+}
+=== images
+["zertifikat-foto.jpg"]
+=== solution
+Unter dem Titel: Zertifikat-Nr. PZV-2027-00418 (AB-27-0193 ist der Auditbericht, Z-01 das Formblatt). Gültigkeit 15.03.2027 bis 14.03.2028 (Audit 02.03.2027, Erstzertifizierung 12.04.2024, Überwachungsaudit 15.09.2027, Ausstellung 18.03.2027 sind andere Daten). Tabelle, Zeile 3115 Haselnussmus dunkel, geröstet: V-3115-25 (V-3110-24 ist Haselnussmus hell). Krokant fein steht in der Tabelle nur mit Beutel 1 kg und Karton 5 kg; der Geltungsbereich unter der Tabelle nimmt Großgebinde ab 20 kg und ausdrücklich Haselnusskrokant fein im 25-kg-Sack aus -> false.

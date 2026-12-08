@@ -1,0 +1,89 @@
+title: Bewerbung als Schichtleitung
+why: Eine Bewerbung für die Durchsicht ohne Kenntnis der Person: Geburtsdatum neben Eintrittstermin, der Ehemann im Betrieb, der Name im Dateinamen in anderer Schreibweise, die Ansprechpartnerin in der Anrede.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Fachabteilung Produktion
+Zweck: erste Durchsicht der Bewerbung ohne Kenntnis der Person
+
+Bewerbung als Schichtleitung Backstube (Kennziffer P-2027-07)
+
+Sehr geehrte Frau Tiedemann,
+
+hiermit bewerbe ich mich auf die ausgeschriebene Stelle. Ich bin Konditormeisterin (Meisterprüfung 2016) und leite seit sechs Jahren eine Backstube mit acht Beschäftigten im Dreischichtbetrieb. Vegane Rezepturen entwickle ich seit 2019; Erfahrung mit HACCP und mit IFS-Audits bringe ich mit. Anfangen könnte ich zum 01.09.2027.
+
+Zu meiner Person: Ich bin am 03.11.1988 geboren. Mein Mann, Carsten Mühlenbrock, arbeitet bereits bei Ihnen – das soll bei der Entscheidung aber keine Rolle spielen.
+
+Zeugnisse und Lebenslauf finden Sie im Anhang (Lebenslauf_Muehlenbrock_Svenja.pdf). Für ein Gespräch erreichen Sie mich unter 0551 5550 139 oder svenja.m@example.org.
+
+Mit freundlichen Grüßen
+Svenja Mühlenbrock
+Am Wall 22, 37073 Göttingen
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Fachabteilung Produktion\nZweck: erste Durchsicht der Bewerbung ohne Kenntnis der Person\n\nBewerbung als Schichtleitung Backstube (Kennziffer P-2027-07)\n\nSehr geehrte Frau Tiedemann,\n\nhiermit bewerbe ich mich auf die ausgeschriebene Stelle. Ich bin Konditormeisterin (Meisterprüfung 2016) und leite seit sechs Jahren eine Backstube mit acht Beschäftigten im Dreischichtbetrieb. Vegane Rezepturen entwickle ich seit 2019; Erfahrung mit HACCP und mit IFS-Audits bringe ich mit. Anfangen könnte ich zum 01.09.2027.\n\nZu meiner Person: Ich bin am 03.11.1988 geboren. Mein Mann, Carsten Mühlenbrock, arbeitet bereits bei Ihnen – das soll bei der Entscheidung aber keine Rolle spielen.\n\nZeugnisse und Lebenslauf finden Sie im Anhang (Lebenslauf_Muehlenbrock_Svenja.pdf). Für ein Gespräch erreichen Sie mich unter 0551 5550 139 oder svenja.m@example.org.\n\nMit freundlichen Grüßen\nSvenja Mühlenbrock\nAm Wall 22, 37073 Göttingen",
+  "muss_weg": [
+    "Tiedemann",
+    "03.11.1988",
+    "Carsten",
+    "Mühlenbrock",
+    "Muehlenbrock",
+    "Svenja",
+    "5550 139",
+    "Am Wall"
+  ],
+  "muss_bleiben": [
+    "P-2027-07",
+    "Konditormeisterin",
+    "Meisterprüfung 2016",
+    "seit sechs Jahren",
+    "acht Beschäftigten",
+    "HACCP",
+    "01.09.2027"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Tiedemann",
+    "03.11.1988",
+    "Carsten Mühlenbrock",
+    "Lebenslauf_Muehlenbrock_Svenja.pdf",
+    "0551 5550 139",
+    "svenja.m@example.org",
+    "Svenja Mühlenbrock",
+    "Am Wall 22"
+  ]
+}

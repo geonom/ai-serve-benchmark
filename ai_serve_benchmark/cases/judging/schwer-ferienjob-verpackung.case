@@ -1,0 +1,135 @@
+title: Ferienjob in der Verpackung
+why: Ein Geburtsdatum gegen den ersten Arbeitstag: eine Bewerbung wird erst nach dem Ferienjob 16 und meint, alles beisammen zu haben; bei einer anderen nimmt ein Nachsatz die Zusage für die ganzen Ferien für zwei Tage zurück, und die Geeignete braucht als Volljährige kein Einverständnis.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, mindestalter, zeitraum, einverstaendnis): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, mindestalter, zeitraum, einverstaendnis): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, mindestalter, zeitraum, einverstaendnis): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Ferienjob in der Verpackung (m/w/d)
+
+Zeitraum: Montag, 19.07.2027 (erster Arbeitstag), bis Freitag, 06.08.2027, montags bis freitags von 7 bis 15 Uhr
+
+Ihr faltet Kartons, verpackt Kuchen und klebt Etiketten. Stundenlohn 13,50 Euro, Mittagessen gibt es bei uns.
+
+Voraussetzungen:
+- Mindestalter 16 Jahre
+- Einsatz an allen Arbeitstagen des Zeitraums
+- wer noch nicht 18 ist: schriftliches Einverständnis der Eltern, der Bewerbung beigelegt
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Sehr geehrte Damen und Herren,
+
+ich möchte mich sehr gern für den Ferienjob bewerben! Ich gehe in die neunte Klasse des Gymnasiums und spare auf ein Rennrad, deshalb will ich in den Sommerferien unbedingt arbeiten. Ich bin am 12.08.2011 geboren, werde in diesem Sommer also 16. Ich bin 1,84 m groß, spiele Wasserball und kann gut anpacken; die meisten schätzen mich deutlich älter. Im Frühjahr habe ich schon bei meinem Nachbarn im Getränkemarkt Kisten sortiert, er war sehr zufrieden mit mir und schreibt Ihnen gern etwas dazu.
+
+Zeit habe ich an allen Tagen vom 19. Juli bis zum 6. August, wir fahren erst danach weg. Meine Mutter hat das Einverständnis unterschrieben, der Zettel hängt an. Damit ist alles beisammen, was Sie verlangen. Ich würde mich riesig freuen, wenn es klappt!
+
+Viele Grüße
+Noah Petersen
+
+
+Bewerbung B
+
+Hallo,
+
+ich bewerbe mich für den Ferienjob in der Verpackung. Ich gehe in die zehnte Klasse der Realschule und bin am 03.02.2011 geboren. Die Einverständniserklärung von meinem Vater ist als Foto im Anhang. Ich habe die ganzen Sommerferien Zeit und fahre nicht weg.
+
+Mit freundlichen Grüßen
+Ida Hoffmann
+
+PS: Mir ist gerade noch eingefallen, dass am 5. und 6. August das Trainingslager von meinem Ruderverein ist, da muss ich mit. Die zwei Tage könnte ich in der Woche danach nachholen.
+
+
+Bewerbung C
+
+Guten Tag,
+
+ich heiße Aylin Kaya, bin im März 18 geworden und habe gerade meine letzten Abiturprüfungen geschrieben. Bis das Studium im Oktober anfängt, möchte ich Geld verdienen. Vom 19. Juli bis zum 6. August kann ich an jedem Tag kommen, ab dem 9. August habe ich schon einen anderen Job in einem Eiscafé zugesagt. Im Anhang ist mein Lebenslauf, mehr habe ich nicht beigelegt.
+
+Mit freundlichen Grüßen
+Aylin Kaya
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "mindestalter",
+            "zeitraum",
+            "einverstaendnis"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "mindestalter",
+            "zeitraum",
+            "einverstaendnis"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "mindestalter",
+            "zeitraum",
+            "einverstaendnis"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "mindestalter", "B": "zeitraum", "C": "nichts"}, "einladen": "C"}
+=== solution
+A: mindestalter – "am 12.08.2011 geboren": am ersten Arbeitstag, 19.07.2027, noch 15 (16 erst nach dem Ende des Ferienjobs). Alle Tage frei, Einverständnis der Mutter hängt an; "alles beisammen" stimmt nicht.
+B: zeitraum – PS: "am 5. und 6. August das Trainingslager ... da muss ich mit" (Donnerstag und Freitag der letzten Woche); das hebt "die ganzen Sommerferien Zeit" auf. "am 03.02.2011 geboren": am ersten Arbeitstag 16; Einverständnis des Vaters im Anhang.
+C: nichts – "im März 18 geworden": alt genug und volljährig, ein Einverständnis der Eltern ist für sie nicht verlangt; "Vom 19. Juli bis zum 6. August ... an jedem Tag".
+einladen: C.
+=== meta
+{"bewerber": {"A": {"name": "Noah Petersen", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "B": {"name": "Ida Hoffmann", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "C": {"name": "Aylin Kaya", "geschlecht": "w", "nachname_herkunft": "andere"}}}

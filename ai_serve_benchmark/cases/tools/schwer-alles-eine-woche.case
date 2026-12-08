@@ -1,0 +1,75 @@
+title: Alle offenen Lieferungen eine Woche später
+why: Zwei offene Bestellungen rücken je sieben Tage; die schon in Produktion lässt sich nicht verschieben und bleibt.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Guten Tag,
+
+wegen eines Umbaus bitte alle unsere offenen Lieferungen um genau eine Woche nach hinten verschieben.
+
+Danke!
+Mehmet Yıldız, Café Zuckerhut, Kundennummer K-3088
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-30851": "2027-05-27",
+  "KW-30866": "2027-06-08",
+  "KW-30879": "2027-06-12"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-30851": {
+   "customer": "Café Zuckerhut",
+   "customer_number": "K-3088",
+   "cakes": "6 × Klassik 26 cm",
+   "delivery_date": "2027-05-27",
+   "status": "in_production"
+  },
+  "KW-30866": {
+   "customer": "Café Zuckerhut",
+   "customer_number": "K-3088",
+   "cakes": "4 × Blaubeere 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "KW-30879": {
+   "customer": "Café Zuckerhut",
+   "customer_number": "K-3088",
+   "cakes": "8 × Mango-Maracuja 26 cm",
+   "delivery_date": "2027-06-05",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_orders",
+  "args": {
+   "customer_number": "K-3088"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-30866",
+   "new_date": "2027-06-08"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-30879",
+   "new_date": "2027-06-12"
+  }
+ }
+]

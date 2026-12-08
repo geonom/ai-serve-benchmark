@@ -1,0 +1,65 @@
+title: Eine Bestellnummer prüfen
+why: Ein genaues Format, und alles andere ist ungültig.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `gueltigeNummer(text)`. Eine Bestellnummer ist gültig, wenn sie genau so aussieht: die Großbuchstaben `KW`, ein Bindestrich und genau fünf Ziffern – nichts davor, nichts danach. Gib `true` oder `false` zurück; `text` kann auch etwas anderes als ein String sein, dann ist das Ergebnis `false`.
+
+Beispiel: `gueltigeNummer("KW-30418")` ergibt `true`.
+=== schema
+{}
+=== expected
+{"tests_passed": 12}
+=== tests
+[
+ {
+  "call": "gueltigeNummer(\"KW-30418\")",
+  "expect": true
+ },
+ {
+  "call": "gueltigeNummer(\"kw-30418\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"KW-3041\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"KW-304188\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\" KW-30418\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"KW-30418 \")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"KW30418\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"KW-3O418\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(30418)",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(null)",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"\")",
+  "expect": false
+ },
+ {
+  "call": "gueltigeNummer(\"KW-00000\")",
+  "expect": true
+ }
+]
+=== solution
+function gueltigeNummer(text) { return typeof text === 'string' && /^KW-[0-9]{5}$/.test(text); }

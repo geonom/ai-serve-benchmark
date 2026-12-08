@@ -1,0 +1,82 @@
+title: Einen Betrag lesen, wie Menschen ihn schreiben
+why: Tausenderpunkte, Komma, eine oder zwei Nachkommastellen, ein Eurozeichen – und was kein Betrag ist.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `betragCent(text)`. `text` ist ein Geldbetrag, wie er in deutschen Bestellungen steht. Gib ihn in ganzen Cent zurück, oder `null`, wenn `text` kein solcher Betrag ist.
+
+- Euro stehen vor dem Komma, Cent dahinter: eine Nachkommastelle sind Zehntel ("12,5" = 1250), zwei sind Cent; ohne Komma sind es ganze Euro.
+- Vor dem Komma darf in Dreiergruppen ein Punkt als Tausendertrenner stehen ("1.234,50"); dann müssen alle Gruppen nach dem ersten Punkt genau drei Ziffern haben.
+- Am Ende darf ein € stehen, mit oder ohne Leerzeichen davor; Leerzeichen am Anfang und Ende zählen nicht.
+- Alles andere ist kein Betrag: mehr als zwei Nachkommastellen, ein Minus, Buchstaben, ein leerer Text, kein String.
+
+Beispiel: `betragCent("1.234,50 €")` ergibt `123450`.
+=== schema
+{}
+=== expected
+{"tests_passed": 15}
+=== tests
+[
+ {
+  "call": "betragCent(\"1.234,50 €\")",
+  "expect": 123450
+ },
+ {
+  "call": "betragCent(\"12,5\")",
+  "expect": 1250
+ },
+ {
+  "call": "betragCent(\"12\")",
+  "expect": 1200
+ },
+ {
+  "call": "betragCent(\"1.234\")",
+  "expect": 123400
+ },
+ {
+  "call": "betragCent(\"0,99 €\")",
+  "expect": 99
+ },
+ {
+  "call": "betragCent(\"  7,05€ \")",
+  "expect": 705
+ },
+ {
+  "call": "betragCent(\"12,345\")",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"abc\")",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"\")",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"-5,00\")",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"1.23,00\")",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"12.34\")",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"1.000.000\")",
+  "expect": 100000000
+ },
+ {
+  "call": "betragCent(12.5)",
+  "expect": null
+ },
+ {
+  "call": "betragCent(\"€\")",
+  "expect": null
+ }
+]
+=== solution
+function betragCent(text) { if (typeof text !== 'string') return null; let t = text.trim(); if (t.endsWith('€')) t = t.slice(0, -1).trim(); const m = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(t); if (!m) return null; const e = parseInt(m[1].replace(/\./g, ''), 10); let c = m[2] || '0'; c = parseInt(c, 10) * (c.length === 1 ? 10 : 1); return e * 100 + c; }

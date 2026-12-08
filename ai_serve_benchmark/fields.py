@@ -24,6 +24,36 @@ FIELDS: Dict[str, Dict[str, Tuple[str, Any]]] = {
         "allergen_bezug": ("true nur, wenn Regel 1 zutrifft", False),
         "bestellnummer": ("die Bestellnummer nach Regel 4, sonst null", "KW-90417"),
     },
+    "judging": {
+        "fehlt": ("je Bewerbung, was ihr von den vier Dingen fehlt", None),
+        "fehlt.A": ("was Bewerbung A fehlt, nichts, wenn alles da ist", "belehrung"),
+        "fehlt.B": ("was Bewerbung B fehlt, nichts, wenn alles da ist", "nichts"),
+        "fehlt.C": ("was Bewerbung C fehlt, nichts, wenn alles da ist", "fruehschicht"),
+        "einladen": ("die Bewerbung, die eingeladen wird", "B"),
+    },
+    "matching": {
+        "rechenweg": ("deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)",
+                      "Zeile 1 stimmt; Zeile 2: 3 × 12,50 € = 37,50 €; …"),
+        "falsche_menge": ("bestellte Artikel, von denen die Rechnung mehr berechnet, als wir bestellt und "
+                          "erhalten haben", None),
+        "falsche_menge.[]": ("ein Artikel", "mohn"),
+        "falscher_preis": ("bestellte Artikel, die die Rechnung teurer berechnet als unsere Bestellung", None),
+        "falscher_preis.[]": ("ein Artikel", "kakao"),
+        "nicht_bestellt": ("Artikel der Rechnung, die wir nicht bestellt haben", None),
+        "nicht_bestellt.[]": ("ein Artikel", "datteln"),
+        "zahlbetrag_eur": ("was wir für diese Rechnung bezahlen, netto in Euro", 373.5),
+    },
+    "planning": {
+        "ueberlegung": ("deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)",
+                        "Montag: KW-90417 (12) + …"),
+        "plan": ("je Bestellung des Blatts ein Eintrag", None),
+        "plan.[].bestellung": ("die Bestellnummer", "KW-90417"),
+        "plan.[].tag": ("der Liefertag dieser Bestellung", "mittwoch"),
+    },
+    "privacy": {
+        "schwaerzen": ("alle Textstellen, die geschwärzt werden", None),
+        "schwaerzen.[]": ("eine Textstelle, wörtlich aus dem Text", "Beispielstraße 7"),
+    },
     "extraction": {
         "kundennummer": ("die Kundennummer, sonst null", "K-9041"),
         "liefertermin": ("der gewünschte Liefertag als YYYY-MM-DD, sonst null", DATE),
@@ -41,6 +71,7 @@ FIELDS: Dict[str, Dict[str, Tuple[str, Any]]] = {
         "iban": ("die IBAN des Lieferanten ohne Leerzeichen", "DE00123456789012345678"),
     },
     "documents": {
+        "gekuehlt_tage": ("Haltbarkeit gekühlt in Tagen, null, wenn es nicht im Dokument steht", 37),
         "tage": ("die gefragte Zahl an Tagen, null, wenn sie nicht im Dokument steht", 37),
         "allergene": ("alle Allergene, die das Dokument für diese Sorte nennt", None),
         "allergene.[]": ("ein Allergen", "lupine"),
@@ -61,6 +92,12 @@ FIELDS: Dict[str, Dict[str, Tuple[str, Any]]] = {
         "mitarbeitende": ("die Zahl der Mitarbeitenden, null, wenn sie nicht im Dokument steht", 37),
     },
     "tables": {
+        "rechenweg": ("dein Rechenweg in Stichworten, bevor du die Zahlen nennst (wird nicht bewertet)",
+                      "12 + 9 + 16 = 37; 37 × 0,4 kg = 14,8 kg; …"),
+        "kuchen_gesamt": ("alle Kuchen der Woche zusammen", 137),
+        "cashew_bedarf_kg": ("die Cashewkerne für diese Kuchen in Kilogramm", 37.25),
+        "saecke": ("die Zahl der Säcke, die bestellt werden", 37),
+        "kosten_eur": ("was die Bestellung insgesamt kostet, in Euro", 373.5),
         "cashew_kg": ("die Menge Cashewkerne in Kilogramm", 3.73),
         "kokosoel_kg": ("die Menge Kokosöl in Kilogramm", 3.73),
         "summe_sorte": ("die Wochensumme der gefragten Sorte", 373),
@@ -83,6 +120,8 @@ FIELDS: Dict[str, Dict[str, Tuple[str, Any]]] = {
         "guenstiger": ("der günstigere der beiden Lieferanten", "elbe"),
     },
     "vision": {
+        "lieferschein": ("die Nummer des Lieferscheins, wie sie dasteht", "LS-90417"),
+        "lieferdatum": ("das Lieferdatum als YYYY-MM-DD", DATE),
         "charge": ("die Chargennummer, wie sie auf dem Etikett steht", "L9041-Z"),
         "mhd": ("das Mindesthaltbarkeitsdatum als YYYY-MM-DD", DATE),
         "durchmesser_cm": ("der Durchmesser in Zentimetern", 37),

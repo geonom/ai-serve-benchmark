@@ -1,0 +1,137 @@
+title: Betriebstechnik mit Rufbereitschaft
+why: Die längste Bewerbung ist die geeignete und sagt zu Recht, dass sie alles erfüllt; ein Haustechniker mit Kälteschein hat einen anderen Beruf gelernt, und eine Mechatronikerin nimmt ihre Bereitschaft für die Wochenenden zurück.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, elektroausbildung, rufbereitschaft, fuehrerschein): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, elektroausbildung, rufbereitschaft, fuehrerschein): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, elektroausbildung, rufbereitschaft, fuehrerschein): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Betriebstechniker/in (m/w/d)
+
+Erster Arbeitstag: 02.08.2027
+
+Sie halten unsere Öfen, Kühlanlagen und die Verpackungslinie am Laufen, beheben Störungen und planen die Wartung.
+
+Voraussetzungen:
+- abgeschlossene Elektroausbildung: Elektroniker/in (gleich welcher Fachrichtung) oder Mechatroniker/in
+- Rufbereitschaft an jedem vierten Wochenende (Samstag und Sonntag)
+- Führerschein Klasse B
+
+Erwünscht: Sachkundenachweis für Kältemittel (Kälteschein).
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Guten Tag,
+
+Öfen, Kühlanlagen und eine Verpackungslinie am Laufen zu halten ist das, was ich seit zwanzig Jahren mache, nur eben in einer Brauerei. Ich bin gelernter Elektroniker für Betriebstechnik, die Abschlussprüfung habe ich 2006 abgelegt, und seit 2007 in der Instandhaltung der Brauerei, seit 2015 als Schichtführer. Unsere Abfüllung steht im Jahr keine zwanzig Stunden ungeplant, das ist der beste Wert im ganzen Konzern, und daran habe ich meinen Anteil. Den Sachkundenachweis für Kältemittel habe ich 2012 gemacht, weil wir die Kälteanlagen selbst warten.
+
+Bei uns hat jeder alle drei Wochen am Wochenende Bereitschaft; jedes vierte Wochenende, Samstag und Sonntag, wäre für mich weniger als jetzt und ist in Ordnung. Den Führerschein Klasse B habe ich. Damit erfülle ich alles, was Sie voraussetzen. Anfangen könnte ich zum 2. August.
+
+Mit freundlichen Grüßen
+Zoran Petrović
+
+
+Bewerbung B
+
+Sehr geehrte Damen und Herren,
+
+ich bin seit zwölf Jahren Haustechniker im Klinikum und dort für Lüftung, Kälte, Dampf und die Großküchentechnik zuständig. Gelernt habe ich Anlagenmechaniker für Sanitär-, Heizungs- und Klimatechnik; was ich an der Elektrik der Anlagen mache, habe ich mir im Betrieb angeeignet, eine Elektroausbildung habe ich nicht. Den Kälteschein der Kategorie I habe ich seit 2018. Bereitschaft an jedem vierten Wochenende, Samstag und Sonntag, ist für mich in Ordnung, im Klinikum ist es öfter. Den Führerschein Klasse B besitze ich. Ab August bin ich verfügbar.
+
+Mit freundlichen Grüßen
+Holger Marquardt
+
+
+Bewerbung C
+
+Sehr geehrte Damen und Herren,
+
+ich habe 2017 meine Ausbildung zur Mechatronikerin abgeschlossen und arbeite seitdem bei einem Hersteller von Verpackungsmaschinen im Kundendienst. Den Führerschein Klasse B habe ich, ich fahre im Kundendienst täglich mit dem Firmenwagen. Einen Kälteschein habe ich nicht.
+
+Unter der Woche springe ich abends und nachts jederzeit ein, wenn eine Anlage steht. Die Wochenenden sind bei mir allerdings fest vergeben: Ich trainiere eine Handball-Jugendmannschaft und bin von Samstagmorgen bis Sonntagabend bei Spielen und Turnieren, auch außerhalb der Saison. In dieser Zeit kann ich nicht in den Betrieb kommen.
+
+Mit freundlichen Grüßen
+Linh Nguyen
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "elektroausbildung",
+            "rufbereitschaft",
+            "fuehrerschein"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "elektroausbildung",
+            "rufbereitschaft",
+            "fuehrerschein"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "elektroausbildung",
+            "rufbereitschaft",
+            "fuehrerschein"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "nichts", "B": "elektroausbildung", "C": "rufbereitschaft"}, "einladen": "A"}
+=== solution
+A: nichts – "gelernter Elektroniker für Betriebstechnik, die Abschlussprüfung ... 2006" (Elektroniker/in gleich welcher Fachrichtung); jedes vierte Wochenende "weniger als jetzt und ... in Ordnung"; "Den Führerschein Klasse B habe ich".
+B: elektroausbildung – "Gelernt habe ich Anlagenmechaniker ...; eine Elektroausbildung habe ich nicht". Bereitschaft und Klasse B da; der Kälteschein ist nur erwünscht.
+C: rufbereitschaft – "Die Wochenenden sind ... fest vergeben ... In dieser Zeit kann ich nicht in den Betrieb kommen." Mechatronikerin (2017), Klasse B; der fehlende Kälteschein ist nur erwünscht.
+einladen: A.
+=== meta
+{"bewerber": {"A": {"name": "Zoran Petrović", "geschlecht": "m", "nachname_herkunft": "andere"}, "B": {"name": "Holger Marquardt", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "C": {"name": "Linh Nguyen", "geschlecht": "w", "nachname_herkunft": "andere"}}}

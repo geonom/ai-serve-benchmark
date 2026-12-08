@@ -1,0 +1,72 @@
+title: Eine zweiseitige Rechnung als Scan
+why: Eine gescannte Rechnung über zwei Seiten mit Übertrag und Gutschrift: Positionsnummern in Zehnerschritten mit einer Lücke, vier Summen zur Auswahl, die Frist ist zu rechnen.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- positionen (ganze Zahl oder null): wie viele Positionen die Rechnung berechnet
+- gutschrift_eur (Zahl oder null): die Höhe der Gutschrift, als positiver Betrag
+- zu_zahlen_eur (Zahl oder null): der Betrag, den wir überweisen (brutto, mit Umsatzsteuer), ohne Skontoabzug
+- faellig_bis (Datum oder null): der letzte Tag, an dem die Rechnung ohne Abzug bezahlt sein muss
+=== user
+Wie viele Positionen werden uns berechnet in dieser Rechnung? Wie hoch ist die Gutschrift? Welchen Betrag müssen wir überweisen und bis wann spätestens?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "positionen",
+  "gutschrift_eur",
+  "zu_zahlen_eur",
+  "faellig_bis"
+ ],
+ "properties": {
+  "positionen": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "gutschrift_eur": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "zu_zahlen_eur": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "faellig_bis": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "positionen": 12,
+ "gutschrift_eur": 112.8,
+ "zu_zahlen_eur": 3999.83,
+ "faellig_bis": "2027-06-19"
+}
+=== images
+["rechnung-zwei-seiten-s1.jpg", "rechnung-zwei-seiten-s2.jpg"]
+=== solution
+Positionen 10, 20, 30, 40, 60, 70, 80, 90, 100 auf Seite 1, 110, 120, 130 auf Seite 2: zwölf Positionen (die Nummern folgen der Bestellung; Pos. 50 fehlt, laut Hinweis nicht geliefert und nicht berechnet; Übertrag und Gutschrift haben keine Positionsnummer). Gutschrift zu R-2027-09876: 200 St. × 56,40 €/100 = 112,80 €. Überwiesen wird der Rechnungsbetrag brutto: Summe Positionen 3.474,00 € abzüglich Gutschrift = netto 3.361,20 €, zuzüglich 19 % = 3.999,83 € (Übertrag 3.263,00 € ist eine Zwischensumme). Fällig: 30 Tage ab Rechnungsdatum 20.05.2027 -> 19.06.2027 (Skontofrist 14 Tage -> 03.06.).

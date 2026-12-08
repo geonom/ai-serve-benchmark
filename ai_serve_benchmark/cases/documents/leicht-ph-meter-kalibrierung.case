@@ -1,0 +1,67 @@
+title: Nächste Kalibrierung des pH-Meters
+why: Eine Zeile der Prüfmittelliste finden und zwei Spalten daraus lesen.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- naechste_kalibrierung (Text oder null): der Tag, an dem die nächste Kalibrierung fällig ist, als YYYY-MM-DD
+- intervall_monate (ganze Zahl oder null): der Abstand zwischen zwei Kalibrierungen in Monaten
+=== user
+DOKUMENT:
+PRÜFMITTELÜBERWACHUNG – Liste der Messmittel
+Kernweiß Manufaktur · Qualitätssicherung · Stand 03.05.2027
+
+Ein Messmittel, dessen Kalibrierung fällig ist, wird bis zur Kalibrierung gesperrt (roter Anhänger). Kalibriert wird gegen das Referenzthermometer R-1 und den Gewichtssatz G-1, beide mit Werkskalibrierschein.
+
+| Nr. | Messmittel | Standort | Intervall | letzte Kalibrierung | nächste fällig | Ergebnis |
+|---|---|---|---|---|---|---|
+| PM-01 | Einstichthermometer | Wareneingang | 6 Monate | 11.01.2027 | 11.07.2027 | in Ordnung |
+| PM-02 | Einstichthermometer | Kochkessel | 6 Monate | 08.02.2027 | 08.08.2027 | in Ordnung, Abweichung +0,3 °C |
+| PM-03 | Datenlogger | Kühlraum 1 | 12 Monate | 19.10.2026 | 19.10.2027 | in Ordnung |
+| PM-04 | Datenlogger | TK-Lager | 12 Monate | 19.10.2026 | 19.10.2027 | in Ordnung |
+| PM-05 | Bodenwaage 300 kg | Wareneingang | 12 Monate | 02.09.2026 | 02.09.2027 | in Ordnung |
+| PM-06 | Tischwaage 6 kg | Abfüllung | 6 Monate | 15.12.2026 | 15.06.2027 | in Ordnung |
+| PM-07 | pH-Meter | Labor | 3 Monate | 12.03.2027 | 12.06.2027 | in Ordnung, Elektrode getauscht |
+| PM-08 | Metalldetektor | Verpackung | 12 Monate | 23.11.2026 | 23.11.2027 | in Ordnung |
+
+Die Funktion des Metalldetektors wird zusätzlich zu jedem Schichtbeginn mit den drei Prüfkörpern geprüft und im Schichtbuch eingetragen.
+
+FRAGE: Wann muss das pH-Meter das nächste Mal kalibriert werden, und in welchem Abstand wird es kalibriert?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "naechste_kalibrierung",
+    "intervall_monate"
+  ],
+  "properties": {
+    "naechste_kalibrierung": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "intervall_monate": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"naechste_kalibrierung": "2027-06-12", "intervall_monate": 3}
+=== solution
+naechste_kalibrierung: 2027-06-12 – Zeile PM-07, Spalte „nächste fällig“.
+intervall_monate: 3 – Zeile PM-07, Spalte Intervall.

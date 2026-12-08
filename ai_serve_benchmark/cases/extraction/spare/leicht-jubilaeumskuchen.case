@@ -1,0 +1,123 @@
+title: Ein Kuchen mit Aufschrift
+why: Ein förmlicher Brief über einen einzigen Kuchen: Stückzahl als Wort, eine Aufschrift, weder Kundennummer noch Verpackung.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Betreff: Bestellung Jubiläumskuchen
+
+Sehr geehrte Damen und Herren,
+
+unsere Patisserie feiert Anfang Juni ihr vierzigjähriges Bestehen. Dafür bestellen wir zum 05.06.2027 einen Schoko-Haselnuss-Kuchen mit 26 cm Durchmesser. Auf dem Kuchen soll „40 Jahre Lindenhof“ stehen.
+
+Mit freundlichen Grüßen
+Carla Jensen
+Patisserie Lindenhof, Bamberg
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": null, "positionen": [{"sorte": "schoko_haselnuss", "durchmesser_cm": 26, "stueck": 1, "verpackung": null, "liefertermin": "2027-06-05"}], "aufschrift": "40 Jahre Lindenhof"}
+=== solution
+kundennummer: null – keine genannt.
+positionen: schoko_haselnuss, 26, 1 – "einen Schoko-Haselnuss-Kuchen mit 26 cm Durchmesser"; verpackung null – keine genannt.
+liefertermin: 2027-06-05 – "zum 05.06.2027".
+aufschrift: 40 Jahre Lindenhof – "Auf dem Kuchen soll „40 Jahre Lindenhof“ stehen".

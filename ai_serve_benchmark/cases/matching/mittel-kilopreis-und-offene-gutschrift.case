@@ -1,0 +1,182 @@
+title: Abrechnung in Kilogramm, Gutschrift noch offen
+why: Der Lieferant rechnet mit eigenen Bezeichnungen in Kilogramm ab: ein Kilopreis liegt über dem Sackpreis der Bestellung, und eine offene Gutschrift ist nicht abgezogen.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27467 vom 10.05.2027
+Kernweiß an Cashew-Kontor Elbe GmbH
+
+| Pos. | Artikel | Ihre Art.-Nr. | Menge | Preis je Gebinde (netto) |
+|---|---|---|---|---|
+| 1 | Cashewkerne Bruch, bio, Sack 25 kg | 4410-25 | 8 Säcke | 195,00 € |
+| 2 | Haselnüsse geröstet, Karton 10 kg | 5120-10 | 5 Kartons | 124,00 € |
+| 3 | Datteln entsteint, Karton 5 kg | 6033-05 | 12 Kartons | 33,00 € |
+| 4 | Kakaopulver, Beutel 5 kg | 7208-05 | 4 Beutel | 47,00 € |
+
+Konditionen: Lieferung frei Haus. Zahlung 14 Tage netto.
+
+Cashew-Kontor Elbe GmbH                      LIEFERSCHEIN 2027-05588
+Kunde 70412 Kernweiß                          Datum 13.05.2027
+Ihre Bestellung EK-27467
+
+ARTIKEL    BEZEICHNUNG                    GEBINDE     GEWICHT
+6033-05    DATTELN DEGLET O.STEIN 5KG     12 KT       60,0 kg
+4410-25    CASHEW BRUCH BIO 25KG          8 SA        200,0 kg
+7208-05    KAKAOPLV 10/12 ENTOELT 5KG     4 BT        20,0 kg
+5120-10    HASELNUSSKERNE GER. 10KG       5 KT        50,0 kg
+
+Ware erhalten: 13.05.2027 Wolff
+
+Cashew-Kontor Elbe GmbH                      RECHNUNG 2027-2104
+Kunde 70412 Kernweiß                          Datum 14.05.2027
+Ihre Bestellung EK-27467, Lieferschein 2027-05588
+
+POS  ARTIKEL    BEZEICHNUNG                    MENGE       EUR/kg     BETRAG EUR
+1    5120-10    HASELNUSSKERNE GER. 10KG       50,0 kg     12,40      620,00
+2    4410-25    CASHEW BRUCH BIO 25KG          200,0 kg    8,10       1.620,00
+3    6033-05    DATTELN DEGLET O.STEIN 5KG     60,0 kg     6,60       396,00
+4    7208-05    KAKAOPLV 10/12 ENTOELT 5KG     20,0 kg     9,40       188,00
+
+WARENWERT NETTO                                                       2.824,00
+UST 7 %                                                               197,68
+RECHNUNGSBETRAG EUR                                                   3.021,68
+Zahlbar bis 28.05.2027 netto.
+
+AUSZUG LIEFERANTENKONTO 70412 Cashew-Kontor Elbe GmbH, Stand 24.05.2027
+Offene Posten:
+- Gutschrift G-2027-051 vom 03.05.2027 (Reklamation Datteln zu Rechnung 2027-1873): 66,00 € netto, offen
+- Rechnung 2027-2104 vom 14.05.2027: in Prüfung
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": [], "falscher_preis": ["cashew"], "nicht_bestellt": [], "offener_abzug_eur": 66.0, "zahlbetrag_eur": 2698.0}
+=== solution
+falsche_menge: keine – 50 kg = 5 Kartons, 200 kg = 8 Säcke, 60 kg = 12 Kartons, 20 kg = 4 Beutel, wie bestellt und laut Lieferschein geliefert.
+falscher_preis: cashew – Bestellung 195,00 € je 25 kg = 7,80 €/kg; Rechnung Pos. 2: 8,10 €/kg. (Haselnüsse 12,40, Datteln 6,60, Kakao 9,40 €/kg stimmen.)
+nicht_bestellt: nichts.
+offener_abzug_eur: 66,00 – Lieferantenkonto: Gutschrift G-2027-051 offen, in der Rechnung nicht abgezogen.
+zahlbetrag_eur: 620,00 + 8 × 195,00 + 396,00 + 188,00 − 66,00 = 2.698,00.

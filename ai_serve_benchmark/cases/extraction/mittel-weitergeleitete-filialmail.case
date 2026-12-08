@@ -1,0 +1,135 @@
+title: Weitergeleitete Mail aus der Filiale
+why: Die Chefin leitet die Mail ihrer Filiale weiter: Kundennummer oben, Bestellung unten, der Liefertag liegt einen Tag vor dem Fest, und eine frühere Größe wird nur erwähnt.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Betreff: WG: Kuchen für die Hochzeit am 12.6.
+
+Hallo Herr Sommer,
+
+siehe unten – bitte genau so liefern. Unsere Kundennummer ist K-3482.
+
+Gruß
+Jana Weber
+Konditorei Blütenzucker, Leipzig
+
+-------- Weitergeleitete Nachricht --------
+Von: Nora Albrecht (Filiale Südvorstadt)
+An: Jana Weber
+Datum: 23.05.2027
+Betreff: Kuchen für die Hochzeit am 12.6.
+
+Hallo Jana,
+
+für die Hochzeit am Samstag, 12.6., sind es jetzt 84 Gäste. Ich brauche von Kernweiß zwei Mango-Maracuja in 26 cm und zehn Klassik in 16 cm, alle einzeln im Karton. Auf die beiden großen soll „Lena & Aylin“. Die Kuchen müssen schon am Freitag, 11.6., bei uns sein, damit wir in Ruhe dekorieren können. Die 20er vom letzten Mal waren für die Etageren zu breit, deshalb diesmal die kleinen.
+
+LG Nora
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": "K-3482", "positionen": [{"sorte": "mango_maracuja", "durchmesser_cm": 26, "stueck": 2, "verpackung": "einzelkarton", "liefertermin": "2027-06-11"}, {"sorte": "klassik", "durchmesser_cm": 16, "stueck": 10, "verpackung": "einzelkarton", "liefertermin": "2027-06-11"}], "aufschrift": "Lena & Aylin"}
+=== solution
+kundennummer: K-3482 – "Unsere Kundennummer ist K-3482" (oberer Teil).
+positionen: mango_maracuja 26, 2 und klassik 16, 10, beide einzelkarton – "zwei Mango-Maracuja in 26 cm und zehn Klassik in 16 cm, alle einzeln im Karton"; verbindlich durch "bitte genau so liefern". "Die 20er vom letzten Mal" sind nur erwähnt.
+liefertermin: 2027-06-11 für beide – "Die Kuchen müssen schon am Freitag, 11.6., bei uns sein"; der 12.6. ist der Tag der Hochzeit, der 23.05. das Datum der Filialmail.
+aufschrift: Lena & Aylin – "Auf die beiden großen soll „Lena & Aylin“".

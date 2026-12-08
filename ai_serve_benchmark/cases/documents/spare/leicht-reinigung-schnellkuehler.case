@@ -1,0 +1,85 @@
+title: Reinigung des Schnellkühlers
+why: Eine Zeile des Reinigungsplans finden und Reiniger und Desinfektionsmittel in ihr auseinanderhalten.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- haeufigkeit (einer von: nach_jeder_charge, taeglich, woechentlich, monatlich oder null): wie oft gereinigt wird
+- reiniger_prozent (Zahl oder null): die Konzentration des Reinigers in Prozent
+- einwirkzeit_min (ganze Zahl oder null): die Einwirkzeit des Desinfektionsmittels in Minuten
+=== user
+DOKUMENT:
+REINIGUNGS- UND DESINFEKTIONSPLAN – Produktion Halle 1
+Kernweiß Manufaktur · Plan R-03, Stand 02.03.2027 · Aushang an der Hygieneschleuse
+
+Reiniger: Alkaclean F (alkalisch, mit Wasser von 40–50 °C ansetzen). Bodenreiniger: BR 20. Desinfektion: Desisan Q; nach der Einwirkzeit mit Trinkwasser nachspülen. Schutzbrille und Handschuhe tragen. Jede Reinigung wird im Reinigungsnachweis mit Uhrzeit und Kürzel abgezeichnet.
+
+| Bereich / Gerät | Häufigkeit | Reinigung | Desinfektion | Zuständig |
+|---|---|---|---|---|
+| Rührwerk und Pürierer | nach jeder Charge | Alkaclean F 1 % | Desisan Q 0,5 %, 5 min | Produktion |
+| Abfüllanlage | nach jeder Charge spülen, täglich zerlegen | Alkaclean F 1 % | Desisan Q 0,5 %, 5 min | Produktion |
+| Arbeitstische, Schneidbretter | täglich nach Schichtende | Alkaclean F 1 % | Desisan Q 0,5 %, 5 min | Produktion |
+| Handwaschbecken, Spender | täglich | Alkaclean F 1 % | – | Spätschicht |
+| Fußböden Produktion | täglich | BR 20 3 % | – | Spätschicht |
+| Abflüsse und Bodenrinnen | wöchentlich, montags | BR 20 5 % | Desisan Q 2 %, 20 min | Spätschicht |
+| Schnellkühler (Innenraum, Roste, Türdichtung) | wöchentlich, freitags nach Schichtende | Alkaclean F 2 % | Desisan Q 1 %, 15 min | Spätschicht |
+| Kühlraum 1 und 2 (Regale, Wände, Boden) | monatlich, erster Montag | Alkaclean F 2 % | Desisan Q 1 %, 30 min | Lager |
+| Backofen und Bleche | monatlich | Ofenreiniger OR 7, unverdünnt | – | Produktion |
+| Mehrweg-Kühlboxen | nach jeder Rückgabe | Alkaclean F 1 % | Desisan Q 0,5 %, 5 min | Versand |
+
+Abklatschproben nimmt die Qualitätssicherung einmal im Monat an fünf wechselnden Stellen.
+
+FRAGE: Wie oft wird der Schnellkühler gereinigt, mit wie viel Prozent wird der Reiniger dafür angesetzt, und wie viele Minuten muss das Desinfektionsmittel einwirken?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "haeufigkeit",
+    "reiniger_prozent",
+    "einwirkzeit_min"
+  ],
+  "properties": {
+    "haeufigkeit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "nach_jeder_charge",
+        "taeglich",
+        "woechentlich",
+        "monatlich",
+        null
+      ]
+    },
+    "reiniger_prozent": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "einwirkzeit_min": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"haeufigkeit": "woechentlich", "reiniger_prozent": 2, "einwirkzeit_min": 15}
+=== solution
+haeufigkeit: woechentlich – Zeile Schnellkühler, Spalte Häufigkeit.
+reiniger_prozent: 2 – Zeile Schnellkühler, Spalte Reinigung (Alkaclean F 2 %; 1 % ist das Desinfektionsmittel).
+einwirkzeit_min: 15 – Zeile Schnellkühler, Spalte Desinfektion.

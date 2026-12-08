@@ -1,0 +1,132 @@
+title: Lieferwoche mit zwei Nachträgen
+why: Liefertage bei Lieferfenstern, Ruhetagen, zwei Wagengrößen, einer gemeinsamen Lieferung und einer Nachbestellung; zwei Nachträge ändern eine Stückzahl und ein Lieferfenster.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+AUSLIEFERUNGEN in der Woche vom 31.05. bis 04.06.2027 – Blatt vom Vertrieb
+
+| Bestellung | Kunde | Stück | frühestens | spätestens |
+|---|---|---|---|---|
+| KW-6301 | Konditorei Albers, Stade | 16 | Montag | Mittwoch |
+| KW-6302 | Konditorei Albers, Stade | 10 | Montag | Donnerstag |
+| KW-6303 | Café Seestern, Buxtehude | 16 | Montag | Dienstag |
+| KW-6304 | Café Seestern, Buxtehude | 8 | Dienstag | Freitag |
+| KW-6305 | Tortenhaus Winkler, Lüneburg | 20 | Dienstag | Donnerstag |
+| KW-6306 | Café Lindenhof, Winsen | 12 | Mittwoch | Freitag |
+| KW-6307 | Backstube Marten, Harburg | 18 | Montag | Mittwoch |
+
+Der Lieferwagen fasst je Tag höchstens 40 Kuchen. Am Mittwoch ist er in der Werkstatt, an dem Tag fährt der kleine Wagen mit höchstens 20 Kuchen. Eine Bestellung wird nicht geteilt.
+
+Ruhetage (keine Warenannahme):
+- Tortenhaus Winkler: Dienstag
+- Backstube Marten: Montag
+
+Vom Vertrieb:
+- KW-6301 und KW-6302 sind für dieselbe Feier und gehen in einer Lieferung, also am selben Tag.
+- KW-6304 ist die Nachbestellung zu KW-6303 und kommt an einem späteren Tag als diese.
+
+Nachträge von heute:
+- Café Lindenhof hat KW-6306 auf 22 Stück erhöht.
+- Tortenhaus Winkler kann KW-6305 wegen des Umbaus im Laden erst ab Donnerstag annehmen.
+
+Bitte lege für jede Bestellung den Liefertag fest.
+
+Kennungen für den Plan – Posten: die Bestellnummern (KW-6301 bis KW-6307). Plätze: montag, dienstag, mittwoch, donnerstag, freitag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {
+    "KW-6301": 16,
+    "KW-6302": 10,
+    "KW-6303": 16,
+    "KW-6304": 8,
+    "KW-6305": 20,
+    "KW-6306": 22,
+    "KW-6307": 18
+  },
+  "slots": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+  "allowed": {
+    "KW-6301": ["montag", "dienstag", "mittwoch"],
+    "KW-6302": ["montag", "dienstag", "mittwoch", "donnerstag"],
+    "KW-6303": ["montag", "dienstag"],
+    "KW-6304": ["dienstag", "mittwoch", "donnerstag", "freitag"],
+    "KW-6305": ["donnerstag"],
+    "KW-6306": ["mittwoch", "donnerstag", "freitag"],
+    "KW-6307": ["montag", "dienstag", "mittwoch"]
+  },
+  "closed": [
+    {"things": ["KW-6305"], "slots": ["dienstag"]},
+    {"things": ["KW-6307"], "slots": ["montag"]}
+  ],
+  "capacity": [
+    {"max": 40},
+    {"slots": ["mittwoch"], "max": 20}
+  ],
+  "same": [
+    ["KW-6301", "KW-6302"]
+  ],
+  "after": [
+    ["KW-6304", "KW-6303"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Nach den Nachträgen: KW-6306 hat 22 Stück und passt nicht in den kleinen Wagen am Mittwoch; KW-6305 geht nur am Donnerstag. Montag: 6301 + 6302 zusammen = 26 (mit 6303 wären es 42). Dienstag: 6303 + 6307 = 34 (Marten hat montags Ruhetag). Mittwoch: 6304 = 8, nach 6303. Donnerstag: 6305 = 20. Freitag: 6306 = 22 (mit 6305 am Donnerstag wären es 42).",
+  "plan": [
+    {"posten": "KW-6301", "platz": "montag"},
+    {"posten": "KW-6302", "platz": "montag"},
+    {"posten": "KW-6303", "platz": "dienstag"},
+    {"posten": "KW-6304", "platz": "mittwoch"},
+    {"posten": "KW-6305", "platz": "donnerstag"},
+    {"posten": "KW-6306", "platz": "freitag"},
+    {"posten": "KW-6307", "platz": "dienstag"}
+  ]
+}

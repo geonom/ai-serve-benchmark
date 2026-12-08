@@ -1,0 +1,85 @@
+title: Vier Termine für die neue Sorte
+why: Termine auf Wochentage legen, wenn einige erst an einem späteren Tag als andere möglich sind.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Notiz von Carla (Produktentwicklung)
+
+Für die neue Sorte Mohn-Zitrone brauche ich in der nächsten Woche, Montag bis Freitag, vier Termine:
+
+- Probebacken in der Versuchsküche.
+- Verkostung mit dem Vertrieb. Der Kuchen muss über Nacht durchkühlen, die Verkostung liegt also an einem späteren Tag als das Probebacken.
+- Fotos für den Katalog. Auch dafür muss der Kuchen durchgekühlt sein: an einem späteren Tag als das Probebacken.
+- Etikett freigeben. Das geht erst, wenn nach der Verkostung die Rezeptur feststeht: an einem späteren Tag als die Verkostung.
+
+
+Kennungen für den Plan – Posten: probebacken, verkostung, fotos, etikett. Plätze: montag, dienstag, mittwoch, donnerstag, freitag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["probebacken", "verkostung", "fotos", "etikett"],
+  "slots": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+  "after": [
+    ["verkostung", "probebacken"],
+    ["fotos", "probebacken"],
+    ["etikett", "verkostung"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Probebacken zuerst, Verkostung und Fotos an einem späteren Tag, das Etikett an einem Tag nach der Verkostung.",
+  "plan": [
+    {"posten": "probebacken", "platz": "montag"},
+    {"posten": "verkostung", "platz": "dienstag"},
+    {"posten": "fotos", "platz": "dienstag"},
+    {"posten": "etikett", "platz": "mittwoch"}
+  ]
+}

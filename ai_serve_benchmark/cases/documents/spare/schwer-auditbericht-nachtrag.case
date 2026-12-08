@@ -1,0 +1,117 @@
+title: Auditbericht mit Nachtrag
+why: Ein Auditbericht, dessen Nachtrag eine Abweichung zurücknimmt und eine höher einstuft; Zahlen, Erfüllungsgrad und Fristen gelten danach anders.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- hauptabweichungen (ganze Zahl oder null): die Zahl der Hauptabweichungen, die für uns gelten
+- nebenabweichungen (ganze Zahl oder null): die Zahl der Nebenabweichungen, die für uns gelten
+- erfuellungsgrad_prozent (ganze Zahl oder null): der Erfüllungsgrad in Prozent
+- frist_a1 (Text oder null): der letzte Tag der Frist für A1 als YYYY-MM-DD
+- frist_a3 (Text oder null): der letzte Tag der Frist für A3 als YYYY-MM-DD
+=== user
+DOKUMENT:
+AUDITBERICHT Nr. 2027-118
+Hygiene- und Allergenaudit bei Kernweiß Manufaktur GmbH
+
+1. Angaben zum Audit
+Auditierende Stelle: Institut für Lebensmittelsicherheit Nordhessen
+Auditorin: Dr. Wilma Harms
+Audittag: Dienstag, 04.05.2027, 7:30 bis 15:00 Uhr, angekündigt
+Begleitet von: Nora Albrecht (Qualitätssicherung), Felix Brandl (Produktionsleitung)
+Bericht vom: 11.05.2027
+Vorheriges Audit: 12.05.2026, Erfüllungsgrad 94 %
+
+2. Zusammenfassung
+Geprüft wurden 96 Anforderungen in den Bereichen Wareneingang, Lager, Produktion, Reinigung, Schädlingsmonitoring, Schulung und Rückverfolgung. Festgestellt wurden keine kritische Abweichung, 1 Hauptabweichung und 4 Nebenabweichungen. Der Erfüllungsgrad beträgt 91 %. Das Audit ist bestanden (erforderlich: mindestens 80 %, keine kritische Abweichung).
+
+3. Einstufung und Fristen
+Kritische Abweichung: unmittelbare Gefahr für die Lebensmittelsicherheit; sofort zu beheben, Nachaudit binnen 14 Tagen.
+Hauptabweichung: eine Anforderung ist im Wesentlichen nicht erfüllt; zu beheben binnen 4 Wochen ab dem Audittag.
+Nebenabweichung: eine Anforderung ist nicht vollständig erfüllt; zu beheben binnen 12 Wochen ab dem Audittag.
+Wird eine Abweichung nachträglich höher eingestuft, läuft ihre Frist ab dem Datum des Nachtrags. Die Behebung ist der auditierenden Stelle mit Nachweis (Foto, Protokoll, Schulungsliste) mitzuteilen.
+
+4. Feststellungen
+
+| Nr. | Bereich | Feststellung | Einstufung |
+|---|---|---|---|
+| A1 | Wareneingang | Für zwei Lieferungen tiefgekühlter Blaubeeren im April fehlt die Temperatur auf dem Wareneingangsschein. | Nebenabweichung |
+| A2 | Lager | Im Allergenregal steht ein angebrochener Sack Mandeln ohne Anbruchdatum; der Anbruch liegt nach Auskunft des Lagers etwa drei Wochen zurück. | Hauptabweichung |
+| A3 | Produktion | Am Handwaschbecken 2 ist der Spender für Desinfektionsmittel leer. | Nebenabweichung |
+| A4 | Schädlingsmonitoring | Die Köderstation 7 an der Rampe ist im Lageplan nicht eingezeichnet. | Nebenabweichung |
+| A5 | Schulung | Für zwei im März eingestellte Mitarbeitende liegt kein Nachweis der Allergenschulung vor. | Nebenabweichung |
+
+5. Positive Feststellungen
+Die Rückverfolgung einer Stichprobe (Charge Schoko-Haselnuss vom 19.04.2027) bis zu den Rohstofflieferungen gelang in 35 Minuten. Der Reinigungsnachweis ist lückenlos geführt.
+
+6. Nachtrag vom 18.05.2027
+Der Betrieb hat am 14.05.2027 Stellung genommen. Danach ändert sich der Bericht wie folgt; der Nachtrag ersetzt insoweit die Abschnitte 2 und 4.
+a) A5 wird zurückgenommen. Die Schulungsnachweise der beiden Mitarbeitenden vom 16.03.2027 lagen am Audittag vor, waren aber in der Personalakte statt im Schulungsordner abgelegt.
+b) A3 wird zur Hauptabweichung hochgestuft. Dieselbe Feststellung stand bereits im Bericht des Audits vom 12.05.2026; eine wiederholte Nebenabweichung gilt als Hauptabweichung.
+c) Der Erfüllungsgrad beträgt nach diesen Änderungen 89 %. Das Audit bleibt bestanden.
+
+Dr. Wilma Harms
+
+FRAGE: Wie viele Haupt- und wie viele Nebenabweichungen haben wir nach diesem Bericht, und wie hoch ist der Erfüllungsgrad? Bis wann müssen A1 und A3 jeweils behoben sein?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "hauptabweichungen",
+    "nebenabweichungen",
+    "erfuellungsgrad_prozent",
+    "frist_a1",
+    "frist_a3"
+  ],
+  "properties": {
+    "hauptabweichungen": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nebenabweichungen": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "erfuellungsgrad_prozent": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "frist_a1": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "frist_a3": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"hauptabweichungen": 2, "nebenabweichungen": 2, "erfuellungsgrad_prozent": 89, "frist_a1": "2027-07-27", "frist_a3": "2027-06-15"}
+=== solution
+hauptabweichungen: 2 – A2 (Abschnitt 4) und A3 (Nachtrag b).
+nebenabweichungen: 2 – A1 und A4; A3 ist hochgestuft, A5 zurückgenommen (Nachtrag a, b).
+erfuellungsgrad_prozent: 89 – Nachtrag c (ersetzt 91 % aus Abschnitt 2).
+frist_a1: 2027-07-27 – Nebenabweichung: 12 Wochen ab dem Audittag 04.05.2027 (Abschnitt 3).
+frist_a3: 2027-06-15 – nachträglich hochgestuft: 4 Wochen ab dem Datum des Nachtrags 18.05.2027 (Abschnitt 3, letzter Absatz).

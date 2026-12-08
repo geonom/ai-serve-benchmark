@@ -1,0 +1,80 @@
+title: Ein gestempelter Lieferschein auf schlechtem Foto
+why: Stempel über der Tabelle, schlechteres Foto, ein zweiter Lieferschein ragt ins Bild, eine Zahl berichtigt.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Welche Nummer hat der Lieferschein, welches Lieferdatum trägt er, und wie viele Stück jeder Sorte wurden geliefert?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lieferschein",
+  "lieferdatum",
+  "positionen"
+ ],
+ "properties": {
+  "lieferschein": {
+   "type": "string"
+  },
+  "lieferdatum": {
+   "type": "string",
+   "description": "YYYY-MM-DD"
+  },
+  "positionen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "sorte",
+     "stueck"
+    ],
+    "properties": {
+     "sorte": {
+      "type": "string",
+      "enum": [
+       "klassik",
+       "zitrone_mohn",
+       "blaubeere",
+       "schoko_haselnuss",
+       "mango_maracuja"
+      ]
+     },
+     "stueck": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "lieferschein": "LS-91822",
+ "lieferdatum": "2027-05-24",
+ "positionen": [
+  {
+   "sorte": "mango_maracuja",
+   "stueck": 5
+  },
+  {
+   "sorte": "blaubeere",
+   "stueck": 11
+  },
+  {
+   "sorte": "zitrone_mohn",
+   "stueck": 4
+  },
+  {
+   "sorte": "schoko_haselnuss",
+   "stueck": 3
+  }
+ ]
+}
+=== images
+["schwer-lieferschein-gestempelt.jpg"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

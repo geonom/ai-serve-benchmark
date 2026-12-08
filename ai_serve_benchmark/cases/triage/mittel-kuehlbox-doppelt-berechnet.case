@@ -1,0 +1,94 @@
+title: Kühlbox zweimal auf der Rechnung
+why: Die Bestellnummer steht zwischen Rechnungs-, Lieferschein- und Kundennummer und einer Kalenderwoche.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: Ihre Rechnung RE-204417
+
+Guten Tag,
+
+ich mache bei uns die Buchhaltung und bin beim Abgleich für Mai über Ihre Rechnung RE-204417 vom 14.05. gestolpert. Sie gehört zu unserer Bestellung KW-48213 (Lieferschein LS-48231, geliefert in KW 19, alles vollständig und in Ordnung). Auf der Rechnung steht die Pauschale für die Mehrweg-Kühlbox zweimal, Position 4 und noch einmal Position 6, jeweils 18,00 €. Wir hatten aber nur eine Box.
+
+Bitte schicken Sie uns eine berichtigte Rechnung, vorher kann ich sie nicht zur Zahlung freigeben. Die RE-204398 aus der Woche davor ist übrigens schon überwiesen, die war in Ordnung.
+
+Viele Grüße
+Ida Hoffmann
+Patisserie Lindenhof, Bamberg
+Kundennummer K-3381
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "buchhaltung", "absender": "konditorei", "allergen_bezug": false, "bestellnummer": "KW-48213"}
+=== solution
+abteilung: Wir sollen eine fehlerhafte Rechnung berichtigen. Alles zu Rechnungen, auch fehlerhafte, gehört zur buchhaltung (Regel 2). Stärkste andere Lesart: kundenservice, weil eine Kundin etwas beanstandet. Ausgeschlossen: Die Lieferung war "vollständig und in Ordnung", beanstandet wird allein die Rechnung, und für Rechnungen nennen die Zuständigkeiten ausdrücklich die buchhaltung ("alles zu Rechnungen").
+
+absender: Ida Hoffmann schreibt für die Patisserie Lindenhof, die bei uns bestellt hat -> konditorei. Dass sie dort die Buchhaltung macht, ändert die Art des Absenders nicht.
+
+allergen_bezug: Keine Allergie erwähnt -> false.
+
+bestellnummer: Die fehlerhafte Rechnung gehört laut Mail zur Bestellung KW-48213 -> "KW-48213". Die anderen Nummern: RE-204417 und RE-204398 sind Rechnungsnummern, LS-48231 ist ein Lieferschein (fast dieselben Ziffern, andere Reihenfolge), K-3381 die Kundennummer, "KW 19" eine Kalenderwoche (zwei Ziffern, kein Bindestrich). Stärkste andere Lesart: null, weil es um eine Rechnung und nicht um die Bestellung selbst geht. Ausgeschlossen: Regel 4 fragt nach der Bestellung, um die es im Anliegen geht; das Anliegen ist die Rechnung genau dieser einen Bestellung, die die Mail selbst so zuordnet.

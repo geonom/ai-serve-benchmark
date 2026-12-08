@@ -93,7 +93,107 @@ INT, STR, DATE = {"type": "integer"}, {"type": "string"}, {"type": "string", "de
 ROWS = {"type": "array", "items": _obj(sorte=SORT, stueck=INT)}
 
 
+# ONE task on three levels (owner, 2026-12-04: few tasks, clearly different in difficulty; no handholding): a
+# delivery note as a picture -- its number, its date and what was really delivered. _note_picture() knows six
+# additions (its depth), each keeping everything before it:
+#   1  the note as a clean page
+#   2  + as a phone photo: turned, on a table, compressed
+#   3  + a denser note: smaller print, more columns (size, batch, weight) around the quantities
+#   4  + one quantity is struck through by hand and the delivered one written beside it
+#   5  + a stamp lies across the table
+#   6  + a worse photo: more turned, smaller, and the edge of another delivery note in the picture
+# Run k is the same delivery on every level; the question never says that something was corrected.
+# build_all() keeps the earlier single tasks; they are not part of a run.
+DEPTHS = (2, 4, 6)
+STEPS = ("leicht: ein Lieferschein als Handyfoto",
+         "mittel: dazu ist der Lieferschein dichter bedruckt, und eine Stückzahl ist von Hand berichtigt",
+         "schwer: dazu liegt ein Stempel über der Tabelle, das Foto ist schlechter, und ein zweiter Lieferschein "
+         "ragt ins Bild")
+NOTE_SCHEMA = _obj(lieferschein=STR, lieferdatum=DATE, positionen=ROWS)
+NOTE_QUESTION = ("Welche Nummer hat der Lieferschein, welches Lieferdatum trägt er, und wie viele Stück jeder Sorte "
+                 "wurden geliefert?")
+
+
+def _note_case(w: World, seed: int) -> Dict[str, Any]:
+    r = w.rng(f"vis_case:{seed}")
+    flav = r.sample(list(FLAVOURS), 4)
+    return {"customer": r.choice(w.customers), "flavours": flav, "delivered": [r.randrange(3, 19) for _ in flav],
+            "number": f"LS-{r.randrange(10000, 100000)}", "date": w.day(-r.randrange(0, 4))}
+
+
+def _note_picture(w: World, seed: int, depth: int) -> Tuple[str, bytes]:
+    from PIL import Image, ImageDraw
+    case = _note_case(w, seed)
+    r = w.rng(f"vis_noise:{seed}")              # one stream for all depths: a depth only adds, never redraws
+    c, flav, qty = case["customer"], case["flavours"], list(case["delivered"])
+    sizes = [r.choice(DIAMETERS) for _ in flav]
+    batches = [f"L{r.randrange(1000, 10000)}" for _ in flav]
+    fixed, off = r.randrange(len(flav)), r.choice((1, 2, 3))
+    angle = r.choice((-3.0, 2.5, -2.0, 3.0))
+    other_no, other_rows = f"LS-{r.randrange(10000, 100000)}", [(r.choice(list(FLAVOURS)), r.randrange(3, 19)) for _ in range(2)]
+    printed = list(qty)
+    if depth >= 4:                              # the printed quantity is not the delivered one
+        printed[fixed] = qty[fixed] + off
+    dense = depth >= 3
+    im, d = _page(900, 560 if dense else 520)
+    d.text((40, 30), f"LIEFERSCHEIN {case['number']}", fill=INK, font=_font(30, bold=True))
+    d.text((40, 80), f"{COMPANY} Manufaktur  →  {c.name}, {c.city}", fill=INK, font=_font(22))
+    d.text((40, 115), f"Lieferdatum: {w.date_long(case['date'])}", fill=INK, font=_font(22))
+    if dense:
+        d.text((470, 115), f"Bestellt am: {w.date_long(case['date'] - days(r.randrange(4, 9)))}", fill=INK, font=_font(22))
+        rows = [["Sorte", "Ø cm", "Charge", "Stück", "kg"]] + [
+            [FLAVOURS[x], str(sz), b, str(q), f"{q * sz * 0.045:.1f}".replace(".", ",")]
+            for x, sz, b, q in zip(flav, sizes, batches, printed)]
+        widths, size, row_h, qty_x = [300, 100, 150, 110, 120], 19, 34, 40 + 300 + 100 + 150
+    else:
+        rows = [["Sorte", "Durchmesser", "Stück"]] + [[FLAVOURS[x], f"{sz} cm", str(q)]
+                                                        for x, sz, q in zip(flav, sizes, printed)]
+        widths, size, row_h, qty_x = [380, 220, 160], 22, 40, 40 + 380 + 220
+    end = _table(d, 40, 170, widths, rows, size=size, row_h=row_h)
+    if depth >= 4:                              # struck through, the delivered quantity beside it in blue
+        y = 170 + row_h * (fixed + 1) + row_h // 2 + 2
+        d.line((qty_x + 2, y, qty_x + 50, y - 6), fill=BLUE, width=4)
+        d.text((qty_x + 62, y - 24), str(qty[fixed]), fill=BLUE, font=_font(28, bold=True))
+        d.text((40, end + 24), "Bei Annahme geprüft.", fill=BLUE, font=_font(22))
+    if depth >= 5:                              # a stamp across the table, the print still shows through
+        layer = Image.new("RGBA", (420, 90), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(layer)
+        ld.rectangle((2, 2, 417, 87), outline=RED + (150,), width=4)
+        ld.text((18, 26), "WARENEINGANG GEPRÜFT", fill=RED + (150,), font=_font(28, bold=True))
+        layer = layer.rotate(r.choice((-12, 9, 14)), expand=True, resample=Image.BICUBIC)
+        im.paste(layer, (300, 170 + row_h), layer)
+    if depth < 2:
+        return _png(im)
+    if depth >= 6:                              # the edge of another delivery note, and a worse photo
+        table = Image.new("RGB", (im.width + 60, im.height + 150), (96, 92, 88))
+        table.paste(im, (30, 20))
+        strip, sd = _page(900, 200)
+        sd.text((40, 24), f"LIEFERSCHEIN {other_no}", fill=INK, font=_font(30, bold=True))
+        _table(sd, 40, 80, [380, 220, 160], [["Sorte", "Durchmesser", "Stück"]]
+               + [[FLAVOURS[x], "26 cm", str(q)] for x, q in other_rows])
+        table.paste(strip.rotate(-4, expand=True, fillcolor=(96, 92, 88)), (60, im.height + 36))
+        im = table.resize((int(table.width * 0.8), int(table.height * 0.8)), Image.BICUBIC)
+        angle *= 2.2
+    return _photo(im, r, angle)
+
+
+def note_expected(w: World, seed: int) -> Dict[str, Any]:
+    case = _note_case(w, seed)
+    return {"lieferschein": case["number"], "lieferdatum": case["date"].isoformat(),
+            "positionen": [{"sorte": x, "stueck": q} for x, q in zip(case["flavours"], case["delivered"])]}
+
+
 def build(w: World) -> List[Item]:
+    if available():
+        return []
+    from ai_serve_benchmark.item import ladder
+    sys = system(w)
+    return ladder(ID, STEPS, DEPTHS, lambda seed, depth: Item(
+        "", ID, "", sys, NOTE_QUESTION, NOTE_SCHEMA, note_expected(w, seed),
+        images=[_note_picture(w, seed, depth)]))
+
+
+def build_all(w: World) -> List[Item]:
     if available():
         return []
     sys, items = system(w), []

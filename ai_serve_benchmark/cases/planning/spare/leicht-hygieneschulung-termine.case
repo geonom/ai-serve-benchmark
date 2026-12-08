@@ -1,0 +1,93 @@
+title: Hygieneschulung an drei Terminen
+why: Jede Person einem Termin zuteilen, an dem sie im Haus ist.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Notiz aus dem Personalbüro, 24.05.
+
+Die jährliche Hygieneschulung läuft nächste Woche an drei Terminen: am Dienstag, 01.06., am Mittwoch, 02.06., und am Donnerstag, 03.06., jeweils um 14 Uhr im Pausenraum. Platz ist an jedem Termin für alle.
+
+Sechs Leute sind noch nicht eingeteilt. Was ich von ihnen weiß:
+- Aylin (Produktion) ist mittwochs in der Berufsschule und an dem Tag nicht im Haus.
+- Jonas (Versand) fährt dienstags und donnerstags die Nachmittagstour und ist um 14 Uhr unterwegs.
+- Frau Petersen (Verpackung) arbeitet nur von Montag bis Mittwoch.
+- Malte (Produktion) ist ab Donnerstag im Urlaub.
+- Sevgi (Büro) ist die ganze Woche da.
+- Herr Brandt (Lager) ist am Dienstag ab 13 Uhr beim Zahnarzt und kommt an dem Tag nicht mehr zurück.
+
+Bitte teile jede der sechs Personen einem Termin zu.
+
+Kennungen für den Plan – Posten: aylin, jonas, petersen, malte, sevgi, brandt. Plätze: dienstag, mittwoch, donnerstag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["aylin", "jonas", "petersen", "malte", "sevgi", "brandt"],
+  "slots": ["dienstag", "mittwoch", "donnerstag"],
+  "allowed": {
+    "aylin": ["dienstag", "donnerstag"],
+    "jonas": ["mittwoch"],
+    "petersen": ["dienstag", "mittwoch"],
+    "malte": ["dienstag", "mittwoch"],
+    "brandt": ["mittwoch", "donnerstag"]
+  }
+}
+=== solution
+{
+  "ueberlegung": "Aylin nicht Mittwoch, Jonas nur Mittwoch, Petersen und Malte nur Dienstag oder Mittwoch, Brandt nicht Dienstag, Sevgi beliebig.",
+  "plan": [
+    {"posten": "aylin", "platz": "dienstag"},
+    {"posten": "jonas", "platz": "mittwoch"},
+    {"posten": "petersen", "platz": "dienstag"},
+    {"posten": "malte", "platz": "mittwoch"},
+    {"posten": "sevgi", "platz": "donnerstag"},
+    {"posten": "brandt", "platz": "donnerstag"}
+  ]
+}

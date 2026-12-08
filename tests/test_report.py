@@ -20,7 +20,7 @@ def results(tmp_path, model="m<script>alert(1)</script>.gguf"):
 def test_the_page_shows_scores_and_escapes_what_it_did_not_write(tmp_path):
     page = report.render(results(tmp_path))
     assert "Posteingang einordnen" in page and "<script>alert(1)" not in page and "&lt;script&gt;" in page
-    assert re.search(r"<b>12</b> <span class=\"small\">/ 12</span>", page)
+    assert re.search(r"<b>3</b> <span class=\"small\">/ 3</span>", page)
 
 
 def test_nothing_is_loaded_from_outside_the_file(tmp_path):
@@ -50,28 +50,28 @@ def test_an_empty_folder_gives_a_page_that_says_so(tmp_path):
 def spoiled(tmp_path, only=("triage",)):
     bad = json.dumps({"abteilung": "it", "absender": "presse", "allergen_bezug": True,
                       "bestellnummer": "<img src=x onerror=alert(2)>"})
-    srv = FakeServer(spoil=lambda item, seed: bad if item.id == "triage/new_order" and seed == 2 else None)
+    srv = FakeServer(spoil=lambda item, seed: bad if item.id == "triage/stufe_1" and seed == 2 else None)
     runner.run("http://127.0.0.1:1", "m.gguf", quick=True, out_dir=tmp_path, transport=srv, only=list(only))
     return report.load(tmp_path.glob("*.json"))
 
 
 def test_a_result_file_keeps_the_prompt_it_was_run_with(tmp_path):
     (r,) = spoiled(tmp_path)
-    entry = r["dimensions"]["triage"]["items"]["triage/new_order"]
+    entry = r["dimensions"]["triage"]["items"]["triage/stufe_1"]
     p = entry["prompt"]
     assert "Du sortierst den Posteingang" in p["system"] and "bestellen" in p["user"]
-    assert p["schema"]["required"] and p["expected"]["abteilung"] == "vertrieb"
+    assert p["schema"]["required"] and p["expected"]["abteilung"] == "marketing"
 
 
 def test_the_page_shows_the_prompt_every_answer_and_why_it_failed(tmp_path):
     page = report.render(spoiled(tmp_path))
-    assert "Du sortierst den Posteingang" in page and "wir möchten gern" in page          # system and user text
+    assert "Du sortierst den Posteingang" in page and "Lieferschein LS-" in page             # system and user text
     assert page.count("seed 2") >= 1 and "got" in page and "expected" in page
     assert "&quot;abteilung&quot;: &quot;it&quot;" in page or "abteilung: got" in page
     assert "<img src=x" not in page and "&lt;img src=x" in page                           # an answer is never markup
     assert not re.search(r"(src|href)\s*=\s*[\"']?http", page)
     runs = re.findall(r"class=\"run (ok|no)\"", page)
-    assert len(runs) == 5 * 12 and runs.count("no") == 1
+    assert len(runs) == 5 * 3 and runs.count("no") == 1
 
 
 def test_tool_calls_code_and_pictures_can_be_inspected(tmp_path):
@@ -80,7 +80,7 @@ def test_tool_calls_code_and_pictures_can_be_inspected(tmp_path):
     page = report.render(spoiled(tmp_path, only=dims))
     assert "change_delivery_date" in page and "list_orders" in page and "liefertermine" in page    # calls and state
     if "code" in dims:
-        assert "function gesamtPreis" in page and "gesamtPreis(3)" in page                 # the code and its tests
+        assert "function rechnung" in page and "rechnung([])" in page                 # the code and its tests
     if "vision" in dims:
         assert "data:image/" in page                                                       # the picture itself
 
@@ -91,3 +91,10 @@ def test_an_older_result_without_prompts_says_so(tmp_path):
         entry.pop("prompt")
     page = report.render([r])
     assert "prompt was not stored" in page and "seed 2" in page
+
+
+def test_a_failed_run_says_how_bad_its_fault_is():
+    a = {"seed": 1, "passed": False, "fields": [{"field": "cashew_bruch_eur_je_kg", "ok": False, "expected": 7.9, "got": 7.75}]}
+    html = report._run(a, None, "scans/mittel-preisnachtrag-scan")
+    assert "severe fault" in html and "How bad" in html
+    assert "fault" not in report._run({"seed": 1, "passed": True, "answer": "{}"}, None, "scans/mittel-preisnachtrag-scan")

@@ -1,0 +1,41 @@
+title: Ein Balkendiagramm ohne Zahlen: am Raster ablesen
+why: Balken ohne Zahlen, am Raster abzulesen.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Wie viele Stück Blaubeere wurden verkauft, und welche Sorte wurde am wenigsten verkauft?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "stueck",
+  "am_wenigsten"
+ ],
+ "properties": {
+  "stueck": {
+   "type": "integer"
+  },
+  "am_wenigsten": {
+   "type": "string",
+   "enum": [
+    "klassik",
+    "zitrone_mohn",
+    "blaubeere",
+    "schoko_haselnuss",
+    "mango_maracuja"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "stueck": 90,
+ "am_wenigsten": "mango_maracuja"
+}
+=== images
+["mittel-diagramm-ohne-zahlen.png"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

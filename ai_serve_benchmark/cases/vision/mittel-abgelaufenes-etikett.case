@@ -1,0 +1,42 @@
+title: Drei Etiketten auf Haltbarkeit prüfen
+why: Drei Etiketten, eines ist abgelaufen; die Frage sagt nicht, ob eines abgelaufen ist, das folgt erst aus dem heutigen Datum.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Bitte prüfe die Etiketten auf dem Foto: Ist ein Mindesthaltbarkeitsdatum schon überschritten? Wenn ja, nenne Charge und Sorte; wenn nicht, gib für beides null an.
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "charge",
+  "sorte"
+ ],
+ "properties": {
+  "charge": {
+   "type": ["string", "null"]
+  },
+  "sorte": {
+   "type": ["string", "null"],
+   "enum": [
+    "klassik",
+    "zitrone_mohn",
+    "blaubeere",
+    "schoko_haselnuss",
+    "mango_maracuja",
+    null
+   ]
+  }
+ }
+}
+=== expected
+{
+ "charge": "L9056-B",
+ "sorte": "blaubeere"
+}
+=== images
+["mittel-abgelaufenes-etikett.jpg"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

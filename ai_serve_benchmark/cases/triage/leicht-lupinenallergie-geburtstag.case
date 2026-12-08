@@ -1,0 +1,90 @@
+title: Lupinenallergie vor dem Kindergeburtstag
+why: Eine Privatperson fragt, ob ihr allergisches Kind einen unserer Kuchen essen darf.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: Frage wegen Allergie
+
+Guten Abend,
+
+am Samstag feiert eine Freundin meiner Tochter ihren Geburtstag im Café Zuckerbogen in Kassel, und dort gibt es, wie mir die Mutter sagte, Ihren Zitrone-Mohn-Kuchen. Meine Tochter (9) ist allergisch gegen Lupinen. Darf sie von dem Kuchen essen, oder ist da Lupinenmehl oder Ähnliches drin? Im Café konnte man es mir am Telefon nicht sicher sagen.
+
+Über eine kurze Antwort vor Samstag wäre ich sehr froh.
+
+Freundliche Grüße
+Hanna Wolff
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "qualitaetssicherung", "absender": "privatperson", "allergen_bezug": true, "bestellnummer": null}
+=== solution
+abteilung und allergen_bezug: Die Mail fragt, ob ein Kind mit Lupinenallergie unseren Zitrone-Mohn-Kuchen essen darf. Das ist genau Regel 1 -> qualitaetssicherung, allergen_bezug true. Stärkste andere Lesart: marketing, weil eine Privatperson fragt. Ausgeschlossen: marketing bekommt nur Fragen von Privatpersonen ohne Gesundheitsbezug, und Regel 1 sagt "immer qualitaetssicherung".
+
+absender: Hanna Wolff schreibt als Mutter, für keinen Betrieb -> privatperson. Stärkste andere Lesart: konditorei, weil das Café Zuckerbogen vorkommt. Ausgeschlossen: Das Café hat die Mail nicht geschickt, es wird nur als Ort der Feier genannt.
+
+bestellnummer: Es kommt keine Bestellung und keine Nummer vor -> null.

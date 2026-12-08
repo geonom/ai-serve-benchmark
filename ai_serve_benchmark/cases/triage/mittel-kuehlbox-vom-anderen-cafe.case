@@ -1,0 +1,90 @@
+title: Fremde Kühlbox im Kühlraum
+why: Eine Konditorei meldet, dass sie die Kühlbox eines anderen Cafés bekommen hat; die eigene Bestellnummer steht zuerst, gemeint ist die des anderen.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: Kühlbox vom Café Ahorn bei uns gelandet
+
+Guten Tag,
+
+heute Morgen kam unsere Lieferung KW-52218, die ist vollständig und in Ordnung. Beim Auspacken haben wir aber gemerkt, dass der Fahrer eine Kühlbox zu viel ausgeladen hat. Auf dem Lieferschein, der darauf klebt, steht Café Ahorn, Goslar, Bestellung KW-52241; drin sind vier Mango-Maracuja in 20 cm. Die Box (Nr. 0417) steht jetzt bei uns im Kühlraum.
+
+Das Café wartet vermutlich schon darauf. Sagen Sie uns bitte, wann Ihr Fahrer sie abholt, oder geben Sie dem Café Bescheid, dann kann auch jemand von dort vorbeikommen – Goslar ist von uns nur zwanzig Minuten.
+
+Mit freundlichen Grüßen
+Sabine Hartmann
+Backstube Lindauer, Bad Harzburg
+Kd.-Nr. K-4471
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "kundenservice", "absender": "konditorei", "allergen_bezug": false, "bestellnummer": "KW-52241"}
+=== solution
+Zu tun: eine falsch ausgeladene Kühlbox zurückholen bzw. an das Café Ahorn bringen – ein Lieferproblem unserer Kunden -> kundenservice (Regel 2).
+absender: Backstube Lindauer -> konditorei. Keine Allergie -> false.
+bestellnummer: Das Anliegen betrifft die Lieferung der Bestellung KW-52241 des Café Ahorn (Regel 4: auch die Lieferung einer Bestellung). KW-52218 ist die eigene, vollständige Lieferung der Schreiberin, zu der nichts zu tun ist; 0417 ist die Boxnummer, K-4471 die Kundennummer.

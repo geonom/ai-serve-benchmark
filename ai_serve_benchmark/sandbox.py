@@ -19,17 +19,62 @@
   the model's code -- a forged "all passed" message or an overridden comparison changes nothing.
 - The test expressions come from the benchmark's own items, never from the model.
 
-Threat: a model (or a tampered model file) that writes hostile code instead of the function it was asked for."""
+Threat: a model (or a tampered model file) that writes hostile code instead of the function it was asked for.
+
+A whole page written by a model (`Sandbox.page`, tests/test_sandbox_page.py) is opened in the same browser, to be
+used like a person would -- typed into, clicked, measured:
+
+- It is set as the content of a fresh page of the same offline context: no request leaves it, a popup it opens
+  is closed, nothing of an earlier page is left (a new page each time, no origin and so no storage).
+- Dialogs are dismissed at once. Every step has a time limit; a page that hangs or kills its renderer fails that
+  one check (`PageError`) and the next check gets a new page.
+- A page longer than MAX_PAGE characters is refused unopened.
+
+A game written by a model (`Sandbox.game`, tests/test_sandbox_game.py) gets a fresh browser context of its own:
+served from GAME_ORIGIN, an address that exists only inside the browser, next to the pictures and sounds its case
+offers; every other request is refused; no storage outlives the opening; the clock stands still until the checker
+moves it, and Math.random is seeded, so the same keys on the same seed play the same game.
+- The one thing the page can hand over is the argument of `kernweissSenden(...)`: plain JSON data, at most
+  MAX_SENT calls of MAX_SENT_CHARS characters each. What is measured about the page (where things are, what is
+  focused, what it shows) is read by the benchmark's own steps, never reported by the page.
+- A page can still lie to those steps where they ask its own JavaScript world (e.g. override what
+  `document.activeElement` says). That would be cheating a check, not leaving the box."""
 from __future__ import annotations
 
+import contextlib
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 MAX_CODE = 20_000
 MAX_ERROR = 300
 TIMEOUT_MS = 3000
 MEM_LIMIT_MB = 256
 TIMEZONE = "Europe/Berlin"      # the same clock rules on every machine (date tasks cross a summer-time change)
+
+MAX_PAGE = 80_000
+MAX_GAME = 200_000              # a game may carry its own drawings
+GAME_TYPES = {"png": "image/png", "jpg": "image/jpeg", "svg": "image/svg+xml", "wav": "audio/wav", "ogg": "audio/ogg",
+              "mp3": "audio/mpeg"}
+GAME_ORIGIN = "http://spiel.test"   # exists only inside the browser: the game and the files a case offers
+GAME_TIME_MS = 1_799_200_000_000    # the clock a game starts with (a fixed day), moved only by the checker
+# what a game writes on its canvas, with the (held) clock's time: how the checker reads what is shown on a canvas
+_TEXT_HOOK = """(() => { const seen = []; Object.defineProperty(window, '__kwText', {value: seen});
+  for (const C of [CanvasRenderingContext2D, typeof OffscreenCanvasRenderingContext2D === 'undefined' ? null :
+                   OffscreenCanvasRenderingContext2D]) {
+    if (!C) continue;
+    for (const f of ['fillText', 'strokeText']) { const orig = C.prototype[f];
+      C.prototype[f] = function (t, ...rest) { seen.push([Date.now(), String(t).slice(0, 200)]);
+        if (seen.length > 4000) seen.splice(0, 2000); return orig.call(this, t, ...rest); }; } } })();"""
+_SEEDED = """(() => { let s = %d >>> 0; Math.random = function () {     // mulberry32: the same chance per seed
+  s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();"""
+MAX_SENT, MAX_SENT_CHARS = 20, 4000
+STEP_TIMEOUT_MS = 2500
+
+
+class PageError(Exception):
+    """The model's page could not be opened or stopped answering."""
+
 
 # Runs in the page. `source` = the model's code + our runner; `expected` never enters the worker.
 _PAGE_JS = """
@@ -180,6 +225,132 @@ class Sandbox:
             self._browser.close()
         finally:
             self._pw.stop()
+
+    @contextlib.contextmanager
+    def page(self, html: Any, width: int = 1000, height: int = 800,
+             on_request: Optional[Callable[[str], None]] = None) -> Iterator[Tuple[Any, List[Any]]]:
+        """Opens the model's page; yields (the Playwright page, the list of what it sent so far). `on_request` is
+        told every address the page tried to load from outside itself (all of them are refused)."""
+        if not isinstance(html, str) or len(html) > MAX_PAGE:
+            raise PageError("page too long" if isinstance(html, str) else "no page")
+        sent: List[Any] = []
+
+        def take(*args: Any) -> None:
+            if len(sent) < MAX_SENT:
+                value = args[0] if args else None
+                try:
+                    text = json.dumps(value)
+                except (TypeError, ValueError):
+                    text = "null"
+                sent.append(json.loads(text) if len(text) <= MAX_SENT_CHARS else text[:MAX_SENT_CHARS])
+        page = None
+        try:
+            try:
+                page = self._context.new_page()
+            except Exception:           # the browser died in an earlier check
+                self._recover()
+                page = self._context.new_page()
+            page.set_default_timeout(STEP_TIMEOUT_MS)
+            page.set_viewport_size({"width": width, "height": height})
+            page.on("dialog", lambda d: d.dismiss())
+            page.on("popup", lambda p: p.close())
+            page.on("crash", lambda *_: page.close())
+            if on_request:
+                page.on("request", lambda r: None if r.url.startswith(("about:", "data:", "blob:"))
+                        else on_request(r.url[:200]))
+            page.expose_function("kernweissSenden", take)
+            page.set_content(html, wait_until="load", timeout=STEP_TIMEOUT_MS)
+            yield page, sent
+        except PageError:
+            raise
+        except AssertionError:
+            raise
+        except Exception as e:          # Playwright's timeouts and closed pages: this page's failure
+            raise PageError(str(e).splitlines()[0][:MAX_ERROR]) from None
+        finally:
+            self._drop(page)
+
+    @contextlib.contextmanager
+    def game(self, html: Any, assets: Optional[Dict[str, bytes]] = None, seed: int = 1,
+             width: int = 960, height: int = 640) -> Iterator[Tuple[Any, List[str]]]:
+        """Opens a model's game to be played; yields (the Playwright page, the file names it asked for under
+        assets/). A fresh browser context each time (no storage carries over); the page is served from GAME_ORIGIN,
+        which exists only here, and `assets` (file name -> bytes) next to it -- every other request is
+        refused. The clock is installed before the game starts: it stands still until the checker moves it
+        (page.clock.run_for). Math.random is seeded."""
+        if not isinstance(html, str) or len(html) > MAX_GAME:
+            raise PageError("game too long" if isinstance(html, str) else "no game")
+        offered = dict(assets or {})
+        asked: List[str] = []
+        page = context = None
+
+        def route(r: Any) -> None:
+            url = r.request.url
+            if url in (GAME_ORIGIN + "/", GAME_ORIGIN + "/index.html"):
+                return r.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+            if url.startswith(GAME_ORIGIN + "/assets/"):
+                name = url[len(GAME_ORIGIN + "/assets/"):].split("?")[0]
+                asked.append(name[:100])
+                if name in offered:
+                    kind = GAME_TYPES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
+                    return r.fulfill(status=200, content_type=kind, body=offered[name])
+            return r.abort()
+        try:
+            try:
+                context = self._browser.new_context(timezone_id=TIMEZONE, service_workers="block",
+                                                    viewport={"width": width, "height": height})
+            except Exception:           # the browser died in an earlier check
+                self._recover()
+                context = self._browser.new_context(timezone_id=TIMEZONE, service_workers="block",
+                                                    viewport={"width": width, "height": height})
+            context.route("**/*", route)
+            page = context.new_page()
+            page.set_default_timeout(STEP_TIMEOUT_MS)
+            page.on("dialog", lambda d: d.dismiss())
+            page.on("popup", lambda p: p.close())
+            page.on("crash", lambda *_: page.close())
+            page.add_init_script(_SEEDED % int(seed))
+            page.add_init_script(_TEXT_HOOK)
+            page.clock.install(time=GAME_TIME_MS)
+            page.clock.pause_at(GAME_TIME_MS)
+            page.goto(GAME_ORIGIN + "/", wait_until="load", timeout=STEP_TIMEOUT_MS)
+            yield page, asked
+        except PageError:
+            raise
+        except AssertionError:
+            raise
+        except Exception as e:          # Playwright's timeouts and closed pages: this game's failure
+            raise PageError(str(e).splitlines()[0][:MAX_ERROR]) from None
+        finally:
+            try:
+                if context is not None:
+                    context.close()
+            except Exception:
+                try:
+                    self._browser.close()
+                except Exception:
+                    pass
+                try:
+                    self._open()
+                except Exception:
+                    pass
+
+    def _drop(self, page: Any) -> None:
+        """Closes a model's page; one that no longer answers takes the browser with it, and a new one starts."""
+        try:
+            if page is not None and not page.is_closed():
+                page.close(run_before_unload=False)
+            return
+        except Exception:
+            pass
+        try:
+            self._browser.close()
+        except Exception:
+            pass
+        try:
+            self._open()
+        except Exception:
+            pass
 
     def run(self, code: str, tests: List[Dict[str, Any]], timeout_ms: int = TIMEOUT_MS) -> Dict[str, Any]:
         """{"results": [bool per test], "error": text or None}"""

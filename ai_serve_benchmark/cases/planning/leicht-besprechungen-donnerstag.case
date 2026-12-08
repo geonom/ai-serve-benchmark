@@ -1,0 +1,91 @@
+title: Fünf Besprechungen an einem Tag
+why: Besprechungen auf Uhrzeiten legen, ohne dass jemand in zweien gleichzeitig sitzt.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Von: Sevgi (Büro)
+Betreff: Besprechungen am Donnerstag, 27.05.
+
+Am Donnerstag sollen fünf Besprechungen stattfinden, jede dauert eine Stunde. Möglich sind die Anfangszeiten 09:00, 10:00, 11:00 und 13:00 Uhr. Räume haben wir an dem Tag genug. Nur kann niemand in zwei Besprechungen gleichzeitig sitzen.
+
+Wer wo dabei ist:
+- Rezepturrunde: Carla, Ines
+- Einkaufsrunde: Deniz, Carla
+- Tourenplanung: Tom, Henrik
+- Reklamationen: Ines, Henrik
+- Messevorbereitung: Henrik, Deniz
+
+Bitte lege für jede Besprechung die Uhrzeit fest.
+
+Kennungen für den Plan – Posten: rezeptur, einkauf, touren, reklamationen, messe. Plätze: 09:00, 10:00, 11:00, 13:00.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["rezeptur", "einkauf", "touren", "reklamationen", "messe"],
+  "slots": ["09:00", "10:00", "11:00", "13:00"],
+  "apart": [
+    ["rezeptur", "einkauf"],
+    ["rezeptur", "reklamationen"],
+    ["einkauf", "messe"],
+    ["touren", "reklamationen", "messe"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Carla: Rezeptur und Einkauf getrennt. Ines: Rezeptur und Reklamationen getrennt. Deniz: Einkauf und Messe getrennt. Henrik: Touren, Reklamationen und Messe alle zu verschiedenen Zeiten.",
+  "plan": [
+    {"posten": "rezeptur", "platz": "09:00"},
+    {"posten": "einkauf", "platz": "10:00"},
+    {"posten": "touren", "platz": "09:00"},
+    {"posten": "reklamationen", "platz": "10:00"},
+    {"posten": "messe", "platz": "11:00"}
+  ]
+}

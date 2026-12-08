@@ -1,0 +1,104 @@
+title: Weitergeleitete Frage einer Tortenkundin
+why: Eine Konditorei leitet die Allergiefrage ihrer eigenen Kundin weiter; Schreiberin der Frage und Absender der Mail sind verschieden, und drei Bestellungen werden genannt.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: WG: Torte für Samstag
+
+Hallo zusammen,
+
+unten die Mail einer Kundin, die bei uns für Samstag eine Mango-Maracuja-Torte bestellt hat. Ich kann ihr das nicht verlässlich beantworten und gebe es deshalb an Sie weiter. Der Kuchen dafür steckt in unserer Bestellung KW-55310, die am Donnerstag kommt. Wenn er für den Jungen nicht geht, müssten wir in dieser Bestellung noch die Sorte ändern – ich brauche also bis morgen Mittag Bescheid.
+
+Die Lieferung von letzter Woche (KW-55187) war übrigens tadellos, auch die neue 6er-Transportkiste hält gut.
+
+Danke und Grüße
+Sophie Martin
+Tortenatelier Windrose, Kiel
+
+-------- Weitergeleitete Nachricht --------
+Von: Nora Albrecht
+Datum: 23.05.2027
+An: Tortenatelier Windrose
+Betreff: Torte für Samstag
+
+Liebe Frau Martin,
+
+noch eine Frage zu meiner Bestellung Nr. 2027-118 (Abholung Samstag, 11 Uhr): Wir haben erst jetzt erfahren, dass der Sohn meiner Schwägerin eine Sojaallergie hat, und er kommt mit zur Feier. Ist in der Mango-Maracuja-Torte Soja, auch in kleinen Mengen? Sie hatten erwähnt, dass der Kuchen darin nicht von Ihnen selbst gebacken wird. Falls es nicht passt, nehmen wir lieber eine andere Sorte.
+
+Herzliche Grüße
+Nora Albrecht
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "qualitaetssicherung", "absender": "konditorei", "allergen_bezug": true, "bestellnummer": "KW-55310"}
+=== solution
+abteilung und allergen_bezug: Die weitergeleitete Frage – ob in der Mango-Maracuja-Torte Soja ist, weil ein Junge mit Sojaallergie mitisst – gibt die Konditorei an uns weiter ("Ich kann ihr das nicht verlässlich beantworten", "Wenn er für den Jungen nicht geht ..."). Die Mail fragt also, ob jemand mit einer Allergie unseren Kuchen verträgt -> Regel 1: qualitaetssicherung, true. Stärkste andere Lesart: kundenservice, weil eine Sortenänderung in einer bestehenden Bestellung im Raum steht. Ausgeschlossen: Die Änderung ist nur für den Fall angekündigt, dass die Antwort Nein lautet, und Regel 1 sagt "immer qualitaetssicherung", sobald die Mail in einem Teil so fragt.
+
+absender: Uns geschickt hat die Mail Sophie Martin vom Tortenatelier Windrose, das bei uns bestellt -> konditorei. Stärkste andere Lesart: privatperson, weil die eigentliche Frage von Nora Albrecht stammt. Ausgeschlossen: Regel 3 fragt, wer uns die Mail geschickt hat. Nora Albrecht hat an das Tortenatelier geschrieben ("An: Tortenatelier Windrose"), nicht an uns.
+
+bestellnummer: Die Konditorei ordnet den Kuchen, um den es geht, selbst ihrer Bestellung KW-55310 zu, und von der Antwort hängt ab, ob diese Bestellung geändert wird -> "KW-55310". Andere Lesarten: (a) KW-55187 – ausgeschlossen, das ist die Lieferung der Vorwoche, die nur gelobt wird. (b) "2027-118" – ausgeschlossen, das ist die Bestellung der Kundin bei der Konditorei, keine Bestellung bei uns und nicht in der Form KW- und fünf Ziffern. (c) null, weil die Allergiefrage die Sorte allgemein betrifft – ausgeschlossen, weil die Mail die Frage ausdrücklich auf den Kuchen aus KW-55310 bezieht und die Frist ("bis morgen Mittag") aus dieser Bestellung folgt.

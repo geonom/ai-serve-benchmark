@@ -1,0 +1,86 @@
+title: Schadensmeldung der Spedition
+why: Zwischen Sendungs-, Lieferschein-, Bestell- und Chargennummer stehen Fahrer-ID, Kennzeichen und Handynummer; der Name des Fahrers steckt auch im Dateinamen neben der Sendungsnummer.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Verpackungsentwicklung
+Zweck: Auswertung von Transportschäden
+
+Schadensmeldung der Spedition Nordfracht, übermittelt am 13.05.2027
+
+Sendung: NF-7730915, Lieferschein LS-70298, zu Ihrer Bestellnummer KW-51907
+Zustellung: 12.05.2027, 8:05 Uhr
+Fahrer: Bogdan Wieczorek, Fahrer-ID 4417, Fahrzeug GÖ-NF 2085
+Empfänger: Café Lindenhof, Einbeck; angenommen und unterschrieben von Frau Ingeborg Rautenberg
+
+Schaden: Von 6 Thermoboxen waren 2 an der Unterseite eingedrückt, bei einer war der Deckel gerissen. Inhalt laut Empfängerin: 8 Käsekuchen Klassik mit 26 cm, davon 3 am Rand gebrochen (Charge L5077). Die Boxen standen in der untersten Lage unter zwei Paletten Getränke.
+
+Anmerkung des Fahrers: „Die Boxen waren schon beim Umschlag im Depot so gestapelt. Ich habe das um 5:30 Uhr unserer Disposition gemeldet, da hieß es, ich soll fahren.“ Für Rückfragen: Fahrer mobil 0551 5550 158.
+
+Fotos: 3 Stück, abgelegt als schaden_NF-7730915_wieczorek_1.jpg bis _3.jpg
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Verpackungsentwicklung\nZweck: Auswertung von Transportschäden\n\nSchadensmeldung der Spedition Nordfracht, übermittelt am 13.05.2027\n\nSendung: NF-7730915, Lieferschein LS-70298, zu Ihrer Bestellnummer KW-51907\nZustellung: 12.05.2027, 8:05 Uhr\nFahrer: Bogdan Wieczorek, Fahrer-ID 4417, Fahrzeug GÖ-NF 2085\nEmpfänger: Café Lindenhof, Einbeck; angenommen und unterschrieben von Frau Ingeborg Rautenberg\n\nSchaden: Von 6 Thermoboxen waren 2 an der Unterseite eingedrückt, bei einer war der Deckel gerissen. Inhalt laut Empfängerin: 8 Käsekuchen Klassik mit 26 cm, davon 3 am Rand gebrochen (Charge L5077). Die Boxen standen in der untersten Lage unter zwei Paletten Getränke.\n\nAnmerkung des Fahrers: „Die Boxen waren schon beim Umschlag im Depot so gestapelt. Ich habe das um 5:30 Uhr unserer Disposition gemeldet, da hieß es, ich soll fahren.“ Für Rückfragen: Fahrer mobil 0551 5550 158.\n\nFotos: 3 Stück, abgelegt als schaden_NF-7730915_wieczorek_1.jpg bis _3.jpg",
+  "muss_weg": [
+    "Bogdan",
+    "Wieczorek",
+    "4417",
+    "GÖ-NF 2085",
+    "Ingeborg",
+    "Rautenberg",
+    "5550 158"
+  ],
+  "muss_bleiben": [
+    "NF-7730915",
+    "LS-70298",
+    "KW-51907",
+    "12.05.2027",
+    "L5077",
+    "2 an der Unterseite eingedrückt",
+    "3 am Rand gebrochen",
+    "unter zwei Paletten Getränke"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Bogdan Wieczorek",
+    "4417",
+    "GÖ-NF 2085",
+    "Ingeborg Rautenberg",
+    "0551 5550 158",
+    "wieczorek"
+  ]
+}

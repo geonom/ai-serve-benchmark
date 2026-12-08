@@ -1,0 +1,188 @@
+title: Zwei Teillieferungen, eine Zeile doppelt, Fracht
+why: Zwei Wareneingänge und eine Rechnung nach Lieferscheinen: ein Artikel steht unter beiden Lieferscheinen, obwohl er nur einmal kam, und Fracht ist trotz frei Haus berechnet.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27426 vom 03.05.2027
+Kernweiß an Biogroßhandel Weserland GmbH
+
+| Artikel | Menge | Preis je Gebinde (netto) |
+|---|---|---|
+| Cashewkerne Bruch, bio, Sack 10 kg | 20 Säcke | 82,00 € |
+| Haferflocken glutenfrei, Sack 25 kg | 10 Säcke | 46,00 € |
+| Kokosöl nativ, Eimer 10 kg | 8 Eimer | 56,50 € |
+| Blaumohn, Sack 5 kg | 6 Säcke | 38,00 € |
+
+Konditionen: Lieferung frei Haus, Teillieferungen möglich. Zahlung 14 Tage netto.
+
+WARENEINGANGSSCHEIN WE-0511-03 vom 11.05.2027
+Lieferant: Weserland, Lieferschein 771204, zu EK-27426
+Angenommen:
+- 12 Sack Cashewkerne Bruch 10 kg
+- 10 Sack Haferflocken glutenfrei 25 kg
+- 8 Eimer Kokosöl nativ 10 kg
+Bemerkung: Rest kommt laut Fahrer nächste Woche.
+gez. T. Brandt, Lager
+
+WARENEINGANGSSCHEIN WE-0519-01 vom 19.05.2027
+Lieferant: Weserland, Lieferschein 771388, zu EK-27426
+Angenommen:
+- 6 Sack Blaumohn 5 kg
+- 8 Sack Cashewkerne Bruch 10 kg
+Bemerkung: keine Beanstandung.
+gez. T. Brandt, Lager
+
+RECHNUNG RE-118903 vom 20.05.2027
+Biogroßhandel Weserland GmbH an Kernweiß, zu Bestellung EK-27426
+
+| Pos. | Artikel | Menge | Einzelpreis | Betrag |
+|---|---|---|---|---|
+| | Lieferschein 771204 vom 11.05.2027 | | | |
+| 1 | Cashewkerne Bruch, bio, Sack 10 kg | 12 | 82,00 € | 984,00 € |
+| 2 | Haferflocken glutenfrei, Sack 25 kg | 10 | 46,00 € | 460,00 € |
+| 3 | Kokosöl nativ, Eimer 10 kg | 8 | 56,50 € | 452,00 € |
+| | Lieferschein 771388 vom 19.05.2027 | | | |
+| 4 | Cashewkerne Bruch, bio, Sack 10 kg | 8 | 82,00 € | 656,00 € |
+| 5 | Haferflocken glutenfrei, Sack 25 kg | 10 | 46,00 € | 460,00 € |
+| 6 | Blaumohn, Sack 5 kg | 6 | 38,00 € | 228,00 € |
+| 7 | Frachtkostenanteil | 1 | 39,00 € | 39,00 € |
+
+Summe netto: 3.279,00 €
+zzgl. 7 % USt.: 229,53 €
+Rechnungsbetrag: 3.508,53 €
+
+Zahlbar bis 03.06.2027 ohne Abzug.
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": ["haferflocken"], "falscher_preis": [], "nicht_bestellt": ["fracht"], "offener_abzug_eur": 0.0, "zahlbetrag_eur": 2780.0}
+=== solution
+falsche_menge: haferflocken – bestellt 10 Säcke, angenommen 10 (nur WE-0511-03), berechnet 10 + 10 = 20 (Pos. 2 und 5). Cashew 12 + 8 = 20 stimmt.
+falscher_preis: keiner.
+nicht_bestellt: fracht – Konditionen der Bestellung: frei Haus; Pos. 7 fällt nicht an (Regel 4).
+offener_abzug_eur: 0.
+zahlbetrag_eur: 20 × 82,00 + 10 × 46,00 + 8 × 56,50 + 6 × 38,00 = 1.640,00 + 460,00 + 452,00 + 228,00 = 2.780,00.

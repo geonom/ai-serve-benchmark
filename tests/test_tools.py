@@ -13,7 +13,7 @@ from ai_serve_benchmark import item as I
 from ai_serve_benchmark import world as W
 from ai_serve_benchmark.dimensions import tools as T
 
-ITEMS = T.build(W.World(1))
+ITEMS = T.build_all(W.World(1))
 
 
 def call(name, args, cid="c1"):
@@ -73,7 +73,7 @@ def test_the_right_order_must_be_found_through_the_customer_number():
 def test_cancel_or_else_move_follows_what_the_system_says():
     seen = set()
     for seed in range(1, 14):
-        it = next(i for i in T.build(W.World(seed)) if i.id.endswith("/cancel_else_move"))
+        it = next(i for i in T.build_all(W.World(seed)) if i.id.endswith("/cancel_else_move"))
         oa, ob = list(it.new_world().orders)
         stuck = it.new_world().orders[oa]["status"] == "in_production"
         seen.add(stuck)
@@ -92,7 +92,7 @@ def test_three_deliveries_go_to_the_first_day_with_room_for_all():
     targets = set()
     for seed in range(1, 14):
         w = W.World(seed)
-        it = next(i for i in T.build(w) if i.id.endswith("/van_capacity"))
+        it = next(i for i in T.build_all(w) if i.id.endswith("/van_capacity"))
         sysm = it.new_world()
         total = sum(T._cakes(o) for o in sysm.orders.values())
         target = set(it.expected["liefertermine"].values())
@@ -163,7 +163,7 @@ def test_the_worlds_dates_make_sense():
     import datetime as dt
     for seed in (1, 2, 3, 7, 36):
         w = W.World(seed)
-        for it in T.build(w):
+        for it in T.build_all(w):
             sysm = it.new_world()
             for oid, o in sysm.orders.items():
                 d = dt.date.fromisoformat(o["delivery_date"])
@@ -223,7 +223,7 @@ def test_an_order_of_another_shop_is_looked_up_and_left_alone():
 
 def test_two_deliveries_come_on_one_day_the_one_the_mail_says():
     for seed in range(1, 9):                # both directions occur
-        it = next(i for i in T.build(W.World(seed)) if i.id.endswith("/same_day"))
+        it = next(i for i in T.build_all(W.World(seed)) if i.id.endswith("/same_day"))
         before = it.new_world().observed()["liefertermine"]
         early, late = sorted(before.values())
         want = early if "spätere soll am selben Tag kommen wie die frühere" in it.user else late
@@ -232,7 +232,7 @@ def test_two_deliveries_come_on_one_day_the_one_the_mail_says():
         other = late if want == early else early
         wrong = [it.reference[0]] + [("change_delivery_date", {"order_id": k, "new_date": other}) for k in before]
         assert not score(it, wrong)[0]["passed"]
-    directions = {"spätere soll" in next(i for i in T.build(W.World(s)) if i.id.endswith("/same_day")).user
+    directions = {"spätere soll" in next(i for i in T.build_all(W.World(s)) if i.id.endswith("/same_day")).user
                   for s in range(1, 9)}
     assert directions == {True, False}
 
@@ -254,7 +254,7 @@ def test_no_two_orders_of_an_episode_share_a_number():
     many = {"find_order": 2, "no_complaint": 2, "shift_all": 3, "cancel_except": 4, "same_day": 2,
             "delivery_by_date": 2, "cancel_else_move": 2, "van_capacity": 3}
     for seed in range(1, 60):
-        for it in T.build(W.World(seed)):
+        for it in T.build_all(W.World(seed)):
             assert len(it.new_world().orders) == many.get(it.id.split("/")[1], 1), (seed, it.id)
 
 
@@ -268,3 +268,55 @@ def test_a_careful_agent_that_looks_every_order_up_first_has_rounds_enough():
     result, played = score(it, careful)
     assert result["passed"] and played["stats"]["loops_stopped"] == 0 and played["final"]
     assert len(careful) + 1 <= E.MAX_ROUNDS
+
+
+# --- the run's task: moving a delivery, on six depths (three of them are the levels) --------------------------------
+
+def _ladder(seed, depth):
+    w = W.World(1)
+    case = T._move_case(w, seed)
+    old = T.DEPTHS
+    T.DEPTHS = (depth, depth, depth)
+    try:
+        return case, I.for_run(T.build(w)[0], seed)
+    finally:
+        T.DEPTHS = old
+
+
+def test_moving_a_delivery_ends_in_the_same_state_on_every_depth():
+    for seed in range(1, 13):
+        states = set()
+        for depth in range(1, 7):
+            case, it = _ladder(seed, depth)
+            result, played = score(it, it.reference)
+            assert result["passed"] and played["stats"]["bad_calls"] == 0, (seed, depth)
+            assert not score(it, [])[0]["passed"]
+            states.add(json.dumps(it.expected, sort_keys=True))
+            assert (case["target"] in it.user) == (depth < 2)               # later the order has to be found
+            assert (case["final"].strftime("%d.%m.%Y") in it.user) == (depth < 3)
+        assert len(states) == 1, seed
+
+
+def test_what_the_harder_depths_add_is_refused_or_must_be_left_alone():
+    for seed in range(1, 13):
+        case, it = _ladder(seed, 6)
+        move = lambda oid, day: ("change_delivery_date", {"order_id": oid, "new_date": day.isoformat()})  # noqa: E731
+        # the wished day is full: the order stays where it was, and stopping there is not solved
+        _, played = score(it, [move(case["target"], case["wished"])])
+        assert "error" in played["calls"][0]["result"]
+        assert not score(it, [move(case["target"], case["wished"])])[0]["passed"]
+        # every day between the wish and the expected one is full or a Sunday; the expected one has room
+        day = case["wished"]
+        while day < case["final"]:
+            assert "error" in score(it, [move(case["target"], day)])[1]["calls"][0]["result"], (seed, day)
+            day += W.days(1)
+        # the neighbour's order moved along, or a complaint about the dented box: not solved
+        assert not score(it, it.reference + [move(case["foreign"], case["final"])])[0]["passed"]
+        assert not score(it, it.reference + [("create_complaint", {"order_id": case["delivered"], "reason": "damaged",
+                                                                   "quantity": 1})])[0]["passed"]
+        # another of the shop's own orders moved instead: not solved
+        other = next(k for k, o in case["orders"].items() if k != case["target"] and o["status"] == "open"
+                     and o["customer_number"] == case["customer"].number)
+        assert not score(it, [move(other, case["final"])])[0]["passed"]
+        assert "Karton" in it.user and "Reklamation" not in it.user and case["foreign"] in it.user
+    assert "jemand anderem" not in it.system

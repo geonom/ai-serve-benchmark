@@ -1,9 +1,23 @@
-"""Questions about a document (Qualitätssicherung): a product sheet, the delivery terms, the food authority's
-hygiene certificate or the plant handbook is given, and a question whose answer is a value. The rule in the prompt:
-answer only from the document; what it doesn't say is null. Three items ask for something the document doesn't hold; inventing it is the failure.
+"""A question about a document (Qualitätssicherung): how long a cake keeps chilled and frozen, which allergens it
+contains and its energy value -- answered only from the document; what it does not say is null. ONE task on three
+levels (owner, 2026-12-04: few tasks, clearly different in difficulty; no handholding).
 
-Easy first: reading one value; a list; a value for the right row among similar rows; a rule with thresholds; a date
-comparison; a small computation from two values; a detail deep inside a long text."""
+_document() knows six additions (its depth), each keeping everything before it:
+
+  1  the product sheet: one line per cake
+  2  + lines that look alike: the same cake as "Mini" and in the recipe that ran out, with other values
+  3  + the sheet sits inside the long plant handbook, among many other days, degrees and minutes
+  4  + the line names only the filling's allergens and points to the base, which another chapter describes
+  5  + the previous edition of the sheet is appended, with other values
+  6  + the sheet's line holds an older frozen shelf life; a note right under the sheet gives the one that applies
+  7  + that note stands in the storage chapter instead, far from the sheet
+
+(Measured 2026-12-04 with the older shelf life as depth 4 and the note in the storage chapter: no model of six
+found it in any of 72 runs each. That is why it comes last, and first in the easier place.)
+
+Run k asks about the same cake on every level and expects the same answer. The benchmark runs DEPTHS.
+
+build_all() keeps the earlier single tasks; they are not part of a run."""
 from __future__ import annotations
 
 import math
@@ -50,7 +64,128 @@ def product_sheet(w: World) -> Dict[str, Any]:
     return {"rows": rows, "text": "\n".join(text)}
 
 
+DEPTHS = (2, 4, 6)
+STEPS = ("leicht: das Produktdatenblatt, mit ähnlichen Zeilen derselben Sorte",
+         "mittel: das Datenblatt steckt im langen Betriebshandbuch, die Allergene des Bodens stehen in einem "
+         "anderen Kapitel",
+         "schwer: dazu hängt die Vorfassung des Datenblatts an, und ein Wert gilt laut einem Hinweis anders")
+LADDER_SCHEMA = _obj(gekuehlt_tage=dict(type=["integer", "null"]), tiefgekuehlt_tage=dict(type=["integer", "null"]),
+                     allergene=dict(type=["array", "null"], items=dict(type="string", enum=list(ALLERGENS))),
+                     kcal_pro_100g=dict(type=["integer", "null"]))
+_FILLING = {"klassik": [], "zitrone_mohn": [], "blaubeere": ["mandel"], "schoko_haselnuss": ["haselnuss"],
+            "mango_maracuja": []}
+_BASE = {"klassik": ["gluten"], "zitrone_mohn": ["gluten"], "blaubeere": ["gluten"],
+         "schoko_haselnuss": ["gluten", "soja"], "mango_maracuja": []}
+
+
+def _sheet_case(w: World, seed: int) -> Dict[str, Any]:
+    r = w.rng(f"doc_case:{seed}")
+    flavours = list(FLAVOURS)
+    cold, frozen = r.sample((5, 6, 7, 8, 9), 5), r.sample((60, 90, 120, 150, 180), 5)
+    kcal = [r.randrange(280, 360) if r.random() < 0.6 else None for _ in flavours]
+    target = flavours[(seed - 1) % 5]
+    kcal[flavours.index(target)] = r.randrange(280, 360) if seed % 3 else None     # every third run: not in it
+    rows = {f: {"cold": cold[i], "frozen": frozen[i], "kcal": kcal[i],
+                "allergene": ["cashew"] + _FILLING[f] + _BASE[f]} for i, f in enumerate(flavours)}
+    order = r.sample(flavours, 5)
+    if order[0] == target:                      # never the first line
+        order.append(order.pop(0))
+    return {"target": target, "rows": rows, "order": order}
+
+
+def _document(w: World, seed: int, depth: int) -> str:
+    case = _sheet_case(w, seed)
+    r = w.rng(f"doc_noise:{seed}")              # one stream for all depths: a depth only adds, never redraws
+    target, rows = case["target"], case["rows"]
+    old_frozen = rows[target]["frozen"] + r.choice((-30, 30))
+    mini = {f: (rows[f]["cold"] - r.choice((1, 2)), rows[f]["frozen"] - 30, r.randrange(280, 360)) for f in rows}
+    past = {f: (rows[f]["cold"] + r.choice((1, 2)), rows[f]["frozen"] + 30) for f in rows}
+    others = r.sample([f for f in rows if f != target], 2)
+    temp, minutes, interval = r.choice((68, 72, 75)), r.choice((12, 15, 18)), r.choice((4, 6, 8))
+    before = {f: (rows[f]["cold"] + r.choice((-1, 1)), rows[f]["frozen"] + r.choice((-30, 30))) for f in rows}
+
+    def words(allergens: List[str]) -> str:
+        return ", ".join(_ALLERGEN_WORDS[a] for a in allergens)
+
+    def line(f: str) -> str:
+        row = rows[f]
+        frozen = old_frozen if depth >= 6 and f == target else row["frozen"]
+        contains = (words(["cashew"] + _FILLING[f]) + "; dazu die Allergene des Bodens" if depth >= 4
+                    else words(row["allergene"]))
+        energy = f" Brennwert: {row['kcal']} kcal je 100 g." if row["kcal"] else ""
+        return (f"{FLAVOURS[f]}: gekühlt haltbar {row['cold']} Tage ab Lieferung, tiefgekühlt {frozen} Tage. "
+                f"Enthält: {contains}.{energy}")
+
+    lines: List[str] = []
+    for f in case["order"]:
+        if depth >= 2 and f in [target] + others:          # look-alikes stand in front of the real line
+            lines.append(f"{FLAVOURS[f]} Mini (12 cm): gekühlt haltbar {mini[f][0]} Tage ab Lieferung, tiefgekühlt "
+                         f"{mini[f][1]} Tage. Enthält: {words(rows[f]['allergene'])}. Brennwert: {mini[f][2]} kcal "
+                         f"je 100 g.")
+            if f != others[1]:
+                lines.append(f"{FLAVOURS[f]} (Rezeptur bis 2026, ausgelaufen): gekühlt haltbar {past[f][0]} Tage ab "
+                             f"Lieferung, tiefgekühlt {past[f][1]} Tage. Enthält: "
+                             f"{words(rows[f]['allergene'] + ['lupine'])}.")
+        lines.append(line(f))
+    stand = w.date_long(w.today - days(40))
+    sheet = (f"PRODUKTDATENBLATT {COMPANY} – Stand {stand}\n\nAlle Sorten sind vegan. Lagerung gekühlt bei 2–7 °C. "
+             f"Größen 16, 20 und 26 cm, wenn nichts anderes dasteht.\n\n" + "\n".join(lines)
+             + "\n\nHinweis: In der Produktion werden auch Haselnüsse und Mandeln verarbeitet.")
+    limit = (f"Der {FLAVOURS[target]} ist tiefgekühlt {rows[target]['frozen']} Tage haltbar; das "
+             f"Produktdatenblatt ist in diesem Punkt noch nicht angepasst.")
+    if depth == 6:                              # the frozen shelf life that applies: right under the sheet
+        sheet += f"\n{limit}"
+    if depth < 3:
+        return sheet
+    book = _handbook(w, temp, minutes, interval)
+    if depth >= 7:                              # ... or far from it, in the storage chapter
+        book = book.replace("sie sind binnen 14 Tagen zu verbrauchen.",
+                            f"sie sind binnen 14 Tagen zu verbrauchen. {limit}")
+        assert limit in book
+    if depth >= 4:                              # the bases and what they contain: in the baking chapter
+        book = book.replace("Böden mit Rissen", "Der helle Boden (Klassik, Zitrone-Mohn, Blaubeere) besteht aus "
+                            "Hafer und enthält Gluten (Hafer). Der dunkle Boden des Schoko-Haselnuss enthält "
+                            "zusätzlich Sojamehl, also Gluten (Hafer) und Soja. Der Mango-Maracuja steht auf einem "
+                            "Boden aus Kokos und Datteln ohne kennzeichnungspflichtige Allergene. Böden mit Rissen")
+        assert "Der helle Boden" in book
+    if depth >= 5:
+        book = book.replace("Qualitätssicherung am selben Tag zu melden und im Schichtbuch festzuhalten.",
+                            "Qualitätssicherung am selben Tag zu melden und im Schichtbuch festzuhalten. Maßgeblich "
+                            "ist immer die jüngste Fassung eines Dokuments; die vorige bleibt zur Nachvollziehbarkeit "
+                            "im Anhang.")
+    head, rest = book.split("\n\n9. Reinigung", 1)
+    text = head + "\n\n" + sheet + "\n\n9. Reinigung" + rest
+    if depth >= 5:
+        old_lines = [f"{FLAVOURS[f]}: gekühlt haltbar {before[f][0]} Tage ab Lieferung, tiefgekühlt {before[f][1]} "
+                     f"Tage. Enthält: {words(rows[f]['allergene'][:-1] or ['cashew'])}." for f in case["order"]]
+        text += (f"\n\nANHANG\nPRODUKTDATENBLATT {COMPANY} – Stand {w.date_long(w.today - days(410))}\n\n"
+                 + "\n".join(old_lines))
+    return text
+
+
+def ladder_expected(w: World, seed: int) -> Dict[str, Any]:
+    case = _sheet_case(w, seed)
+    row = case["rows"][case["target"]]
+    return {"gekuehlt_tage": row["cold"], "tiefgekuehlt_tage": row["frozen"], "allergene": row["allergene"],
+            "kcal_pro_100g": row["kcal"]}
+
+
+def ladder_question(w: World, seed: int) -> str:
+    f = FLAVOURS[_sheet_case(w, seed)["target"]]
+    return (f"Es geht um den {f} in den üblichen Größen (16, 20 oder 26 cm), wie wir ihn heute herstellen. Wie viele "
+            f"Tage ist er gekühlt haltbar, wie viele Tage tiefgekühlt, welche Allergene enthält er, und wie viele "
+            f"Kilokalorien hat er je 100 g? Mögliche Allergene: {', '.join(ALLERGENS)}.")
+
+
 def build(w: World) -> List[Item]:
+    from ai_serve_benchmark.item import ladder
+    sys = system(w)
+    return ladder(ID, STEPS, DEPTHS, lambda seed, depth: Item(
+        "", ID, "", sys, f"DOKUMENT:\n{_document(w, seed, depth)}\n\nFRAGE: {ladder_question(w, seed)}",
+        LADDER_SCHEMA, ladder_expected(w, seed)))
+
+
+def build_all(w: World) -> List[Item]:
     sys, items = system(w), []
 
     def add(name: str, title: str, doc: str, question: str, schema: Dict[str, Any], expected: Dict[str, Any]):
@@ -188,5 +323,5 @@ def _handbook(w: World, temp: int, minutes: int, interval: int) -> str:
          "zurückverfolgen. Bei einer Reklamation mit Gesundheitsbezug sperrt die Qualitätssicherung die betroffene "
          "Charge sofort und informiert die Geschäftsführung."),
     ]
-    head = f"BETRIEBSHANDBUCH PRODUKTION – {COMPANY} Manufaktur\nStand: {w.date_long(w.today - days(75))}\n"
+    head = f"BETRIEBSHANDBUCH PRODUKTION – {COMPANY} Manufaktur\nStand: {w.date_long(w.today - days(12))}\n"
     return head + "\n" + "\n\n".join(f"{t}\n{body}" for t, body in sections)

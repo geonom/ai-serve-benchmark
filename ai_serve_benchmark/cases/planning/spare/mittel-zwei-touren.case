@@ -1,0 +1,118 @@
+title: Nordtour und Südtour mit einem Wagen
+why: Lieferfenster, Fahrtage der zuständigen Tour und die Ladegrenze des Wagens gelten zugleich.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+TOURENBLATT für die Woche vom 31.05. bis 04.06.2027
+
+Touren:
+- Nordtour (Stade, Buxtehude, Cuxhaven): fährt Montag, Mittwoch und Freitag
+- Südtour (Lüneburg, Uelzen, Celle): fährt Dienstag und Donnerstag
+
+Ein Kunde wird nur von der Tour seines Ortes beliefert. Beide Touren fährt derselbe Lieferwagen; er fasst je Tag höchstens 30 Kuchen. Eine Bestellung wird nicht geteilt.
+
+Bestellungen:
+| Bestellung | Kunde | Ort | Stück | Lieferung frühestens | spätestens |
+|---|---|---|---|---|---|
+| KW-5201 | Konditorei Albers | Stade | 14 | Montag | Mittwoch |
+| KW-5202 | Café Seestern | Buxtehude | 12 | Montag | Freitag |
+| KW-5203 | Café Deichblick | Cuxhaven | 10 | Montag | Mittwoch |
+| KW-5204 | Backhaus Ohlsen | Stade | 8 | Mittwoch | Freitag |
+| KW-5205 | Tortenhaus Winkler | Lüneburg | 16 | Dienstag | Donnerstag |
+| KW-5206 | Café Heidegarten | Uelzen | 18 | Montag | Donnerstag |
+| KW-5207 | Konditorei Rosin | Celle | 9 | Mittwoch | Freitag |
+
+Bitte den Liefertag je Bestellung eintragen.
+
+Kennungen für den Plan – Posten: die Bestellnummern (KW-5201 bis KW-5207). Plätze: montag, dienstag, mittwoch, donnerstag, freitag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {
+    "KW-5201": 14,
+    "KW-5202": 12,
+    "KW-5203": 10,
+    "KW-5204": 8,
+    "KW-5205": 16,
+    "KW-5206": 18,
+    "KW-5207": 9
+  },
+  "slots": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+  "allowed": {
+    "KW-5201": ["montag", "dienstag", "mittwoch"],
+    "KW-5202": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+    "KW-5203": ["montag", "dienstag", "mittwoch"],
+    "KW-5204": ["mittwoch", "donnerstag", "freitag"],
+    "KW-5205": ["dienstag", "mittwoch", "donnerstag"],
+    "KW-5206": ["montag", "dienstag", "mittwoch", "donnerstag"],
+    "KW-5207": ["mittwoch", "donnerstag", "freitag"]
+  },
+  "closed": [
+    {"things": ["KW-5201", "KW-5202", "KW-5203", "KW-5204"], "slots": ["dienstag", "donnerstag"]},
+    {"things": ["KW-5205", "KW-5206", "KW-5207"], "slots": ["montag", "mittwoch", "freitag"]}
+  ],
+  "capacity": [
+    {"max": 30}
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Nordtour (Mo, Mi, Fr): 5201 + 5203 am Montag = 24, 5202 + 5204 am Mittwoch = 20. Südtour (Di, Do): 5205 am Dienstag = 16; 5207 geht nur am Donnerstag, dazu 5206 = 27. Alle drei Nord-Bestellungen ab Montag zusammen wären 36, die beiden großen Süd-Bestellungen zusammen 34.",
+  "plan": [
+    {"posten": "KW-5201", "platz": "montag"},
+    {"posten": "KW-5202", "platz": "mittwoch"},
+    {"posten": "KW-5203", "platz": "montag"},
+    {"posten": "KW-5204", "platz": "mittwoch"},
+    {"posten": "KW-5205", "platz": "dienstag"},
+    {"posten": "KW-5206", "platz": "donnerstag"},
+    {"posten": "KW-5207", "platz": "donnerstag"}
+  ]
+}

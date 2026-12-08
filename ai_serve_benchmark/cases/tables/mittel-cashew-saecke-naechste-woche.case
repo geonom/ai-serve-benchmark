@@ -1,0 +1,82 @@
+title: Cashew für die nächste Woche
+why: Wochenplan und Rezeptur für zwei Größen verbinden, Gramm in Kilogramm rechnen, reservierten Bestand abziehen und auf ganze Säcke kommen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- kuchen_gesamt (ganze Zahl): alle Kuchen des Plans zusammen
+- cashew_bedarf_kg (ganze Zahl): die Cashewkerne für diese Kuchen in Kilogramm
+- saecke (ganze Zahl): die Zahl der Säcke Cashewkerne, die bestellt werden
+=== user
+Produktionsplan KW 22 (31.05.–04.06.2027), Stück je Tag
+
+| Tag | Kuchen 20 cm | Kuchen 26 cm |
+|---|---|---|
+| Mo | 30 | 20 |
+| Di | 24 | 16 |
+| Mi | 36 | 24 |
+| Do | 28 | 22 |
+| Fr | 22 | 18 |
+| Vorwoche gesamt | 128 | 94 |
+
+Rezeptur Füllung, Menge je Kuchen (alle Sorten)
+
+| Zutat | 20 cm | 26 cm |
+|---|---|---|
+| Cashewkerne | 300 g | 480 g |
+| Kokosöl | 70 g | 110 g |
+| Agavendicksaft | 55 g | 90 g |
+| Zitronensaft | 40 ml | 65 ml |
+
+Rohwarenlager, Bestand am Freitag, 28.05.2027, nach der Produktion dieser Woche
+
+| Artikel | Gebinde | Bestand | davon reserviert |
+|---|---|---|---|
+| Cashewkerne | Sack 20 kg | 52 kg | 14 kg (Muster Messe) |
+| Kokosöl | Eimer 10 kg | 38 kg | – |
+| Agavendicksaft | Kanister 12 kg | 30 kg | 6 kg (Muster Messe) |
+
+Frage aus dem Einkauf: Wie viele Kuchen stehen für KW 22 im Plan, wie viel Cashewkerne brauchen wir dafür, und wie viele Säcke muss ich bestellen?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "kuchen_gesamt",
+    "cashew_bedarf_kg",
+    "saecke"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "kuchen_gesamt": {
+      "type": "integer"
+    },
+    "cashew_bedarf_kg": {
+      "type": "integer"
+    },
+    "saecke": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"kuchen_gesamt": 240, "cashew_bedarf_kg": 90, "saecke": 3}
+=== solution
+kuchen_gesamt: 20 cm 30+24+36+28+22 = 140; 26 cm 20+16+24+22+18 = 100; zusammen 240 (Vorwoche zählt nicht).
+cashew_bedarf_kg: 140 × 300 g + 100 × 480 g = 42 kg + 48 kg = 90.
+saecke: frei 52 − 14 = 38 kg; es fehlen 52 kg; 52 / 20 = 2,6 → 3.

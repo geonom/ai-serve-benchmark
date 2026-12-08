@@ -1,0 +1,16 @@
+{
+  "id": "benchmark",
+  "name": "Benchmark",
+  "description": "What the local models can do: everyday tasks, scored exactly. Shows this machine's results, every prompt and every answer.",
+  "command": ["./run.sh"],
+  "env": {"PORT": "{port}"},
+  "port": 8097,
+  "bind": "127.0.0.1",
+  "match": ["ai_serve_benchmark serve"],
+  "open_path": "/",
+  "health_path": "/health",
+  "category": "tools",
+  "icon": "bars",
+  "identity": "none",
+  "maturity": "alpha"
+}

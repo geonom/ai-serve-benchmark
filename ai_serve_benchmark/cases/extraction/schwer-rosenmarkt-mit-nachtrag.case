@@ -1,0 +1,143 @@
+title: Rosenmarkt, mit Nachtrag
+why: Eine Mail mit neuer und alter Kundennummer, Mengen in Kisten, einer Position mit eigenem Liefertag „übermorgen“, einer Bestellung unter Vorbehalt, Text für Kuchen und Lieferschein und einem P.S., das Größe und Menge ändert.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Von: Katrin Vogt
+Gesendet: Montag, 24.05.2027, 08:14
+Betreff: Bestellung Rosenmarkt + Theke
+
+Hallo Herr Sommer,
+
+wie am Telefon angekündigt, kommt hier unsere Bestellung für den Rosenmarkt. Seit der Übernahme durch mich zum 1. Mai laufen wir bei Ihnen unter der neuen Kundennummer K-6021, bitte nur noch die verwenden.
+
+Für Freitag, den 4.6., brauchen wir:
+- zwei Sechserkisten Zitrone-Mohn in 20 cm
+- eine Sechserkiste Klassik in 20 cm
+- vier Schoko-Haselnuss in 26 cm, einzeln im Karton
+
+Auf eine der Schoko-Haselnuss bitte „Rosenmarkt 2027“ schreiben, die kommt bei uns in die Mitte vom Stand.
+
+Unabhängig davon bitte schon übermorgen sechs Blaubeere in 26 cm für unsere Theke, in der Kühlbox.
+
+Sollte das Wetter für Samstag gut aussehen, bräuchten wir noch einmal zwölf Mango-Maracuja. Das entscheiden wir am Donnerstag und melden uns dann.
+
+Auf den Lieferschein bitte „Stand 14 – Anlieferung über Kirchgasse“ schreiben, sonst lässt die Marktaufsicht den Fahrer nicht durch.
+
+Viele Grüße
+Katrin Vogt
+Konditorei Seidel, Hameln
+Tel. 05151 40 22 7
+Kd.-Nr. K-5873
+
+P.S. Bei der Blaubeere habe ich mich verschrieben, wir brauchen sie in 16 cm. Und von der Klassik doch zwei Kisten, eine allein ist zu knapp.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": "K-6021", "positionen": [{"sorte": "zitrone_mohn", "durchmesser_cm": 20, "stueck": 12, "verpackung": "transportkiste_6", "liefertermin": "2027-06-04"}, {"sorte": "klassik", "durchmesser_cm": 20, "stueck": 12, "verpackung": "transportkiste_6", "liefertermin": "2027-06-04"}, {"sorte": "schoko_haselnuss", "durchmesser_cm": 26, "stueck": 4, "verpackung": "einzelkarton", "liefertermin": "2027-06-04"}, {"sorte": "blaubeere", "durchmesser_cm": 16, "stueck": 6, "verpackung": "mehrweg_kuehlbox", "liefertermin": "2027-05-26"}], "aufschrift": "Rosenmarkt 2027"}
+=== solution
+kundennummer: K-6021 – "neue Kundennummer ... bitte nur noch die verwenden"; K-5873 in der Signatur ist die alte.
+positionen 04.06.: zitrone_mohn 20, 2 Kisten = 12; klassik 20, laut P.S. zwei Kisten = 12; beide transportkiste_6; schoko_haselnuss 26, 4, einzelkarton.
+blaubeere: laut P.S. 16 cm, 6, mehrweg_kuehlbox, "übermorgen" = 2027-05-26 (eigener Liefertag).
+Nicht bestellt: zwölf Mango-Maracuja (vom Wetter abhängig, Entscheidung offen).
+aufschrift: Rosenmarkt 2027; der Text für den Lieferschein steht auf keinem Kuchen.

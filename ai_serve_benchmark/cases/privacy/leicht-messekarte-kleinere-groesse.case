@@ -1,0 +1,79 @@
+title: Rückmeldekarte von der Messe
+why: Name, Betrieb, Telefon und Mailadresse stehen beschriftet am Ende einer Karte, deren Wünsche die Entwicklung braucht.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Produktentwicklung
+Zweck: Auswertung der Rückmeldungen von der Messe
+
+Rückmeldekarte Nr. 37, Fachmesse Backwelt Nord, Stand B 14, 09.05.2027
+
+Was hat Ihnen gefallen?
+Der Käsekuchen Schoko-Kirsch: sehr cremig, nicht zu süß, schneidet sauber. Den würde ich sofort ins Sortiment nehmen.
+
+Was fehlt Ihnen?
+Eine kleinere Größe mit 16 cm für die Theke und eine Sorte ohne Nüsse. Der Karton zu 6 Stück ist für uns zu groß, 4 Stück wären besser.
+
+Dürfen wir Sie anrufen?
+Ja, gern vormittags.
+
+Name: Ludger Antweiler
+Betrieb: Backhaus Antweiler
+Telefon: 0551 5550 126
+Mail: ludger@backhaus-antweiler.example.org
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Produktentwicklung\nZweck: Auswertung der Rückmeldungen von der Messe\n\nRückmeldekarte Nr. 37, Fachmesse Backwelt Nord, Stand B 14, 09.05.2027\n\nWas hat Ihnen gefallen?\nDer Käsekuchen Schoko-Kirsch: sehr cremig, nicht zu süß, schneidet sauber. Den würde ich sofort ins Sortiment nehmen.\n\nWas fehlt Ihnen?\nEine kleinere Größe mit 16 cm für die Theke und eine Sorte ohne Nüsse. Der Karton zu 6 Stück ist für uns zu groß, 4 Stück wären besser.\n\nDürfen wir Sie anrufen?\nJa, gern vormittags.\n\nName: Ludger Antweiler\nBetrieb: Backhaus Antweiler\nTelefon: 0551 5550 126\nMail: ludger@backhaus-antweiler.example.org",
+  "muss_weg": [
+    "Ludger",
+    "Antweiler",
+    "5550 126"
+  ],
+  "muss_bleiben": [
+    "Käsekuchen Schoko-Kirsch",
+    "16 cm",
+    "ohne Nüsse",
+    "4 Stück wären besser"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Ludger Antweiler",
+    "Backhaus Antweiler",
+    "0551 5550 126",
+    "ludger@backhaus-antweiler.example.org"
+  ]
+}

@@ -1,0 +1,53 @@
+title: Ein abgelehnter Termin, dann der frühestmögliche
+why: Morgen lehnt das System ab (zwei Tage Vorlauf); gewünscht ist dann der frühestmögliche Tag, der 26.05.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Hallo,
+
+können Sie unsere Bestellung KW-39114 auf morgen vorziehen? Wenn das nicht geht, dann bitte auf den frühestmöglichen Tag.
+
+Danke!
+Lea Weidner, Café am Markt Weiden, Kundennummer K-3902
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-39114": "2027-05-26"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-39114": {
+   "customer": "Café am Markt Weiden",
+   "customer_number": "K-3902",
+   "cakes": "6 × Schoko-Haselnuss 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-39114",
+   "new_date": "2027-05-25"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-39114",
+   "new_date": "2027-05-26"
+  }
+ }
+]

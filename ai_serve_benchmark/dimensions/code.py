@@ -27,7 +27,7 @@ ID = "code"
 TITLE = "Code schreiben und reparieren"
 SAMPLING_TASK = "coding"      # which of the maker's recommended sampling sets applies (sampling.py)
 SCHEMA: Dict[str, Any] = {}     # no answer schema: the answer is source text
-MAX_TOKENS = 3000              # a commented function of this size ran to about 1000 tokens
+MAX_TOKENS = 16384             # with thinking 8192 cut 18 of 45 answers of Qwen3.8-27B (2026-12-07); without, ~1000
 
 
 def available() -> str:
@@ -47,7 +47,154 @@ def _js(v: Any) -> str:
     return json.dumps(v, ensure_ascii=False)
 
 
+# ONE task on three levels (owner, 2026-12-04: few tasks, clearly different in difficulty; no handholding): the
+# function that totals an order for the web shop. A depth keeps every rule of the depths below and adds one; the
+# hidden test calls grow with it. Depths:
+#   1  net = pieces x price, 7 % tax, gross -- all in whole cents
+#   2  + lines whose quantity is not a positive whole number do not count
+#   3  + a quantity discount in two tiers, rounded to the cent
+#   4  + each line has its tax rate (7 or 19); discount and its tier look at the 7 % lines only; tax per rate
+#   5  + freight below a net value, taxed at 19 %
+#   6  + a line may carry its own discount, taken off that line first and rounded per line
+# Every run draws its own prices, tiers and thresholds, so the calls and results differ from run to run.
+# build_all() keeps the earlier single tasks; they are not part of a run.
+DEPTHS = (2, 4, 6)
+STEPS = ("leicht: Netto, 7 % Steuer und Brutto in Cent; ungültige Zeilen zählen nicht",
+         "mittel: dazu Mengenrabatt in zwei Stufen und zwei Steuersätze je Zeile",
+         "schwer: dazu Fracht unter einem Bestellwert und ein eigener Rabatt einzelner Zeilen")
+
+
+def _half_up(a: int, pct: int) -> int:
+    """a * pct / 100, rounded to the whole cent, half a cent upwards -- in whole numbers."""
+    return (a * pct + 50) // 100
+
+
+def _bill_case(w: World, seed: int) -> Dict[str, Any]:
+    r = w.rng(f"code_case:{seed}")
+    return {"r1": r.choice((10, 12)), "r2": r.choice((20, 24)), "p1": r.choice((3, 5)), "p2": r.choice((8, 10)),
+            "freight": r.choice((1290, 1490, 1690)), "free": r.choice((20000, 25000, 30000)),
+            "prices": r.sample((1850, 2190, 2450, 2650, 2890, 3150), 3), "box": r.choice((95, 120, 145))}
+
+
+def _bill(case: Dict[str, Any], depth: int, lines: List[Dict[str, Any]]) -> Dict[str, int]:
+    n7 = n19 = pieces = 0
+    for p in lines:
+        q = p["stueck"]
+        if depth >= 2 and not (isinstance(q, int) and not isinstance(q, bool) and q > 0):
+            continue
+        net = q * p["preis_cent"]
+        if depth >= 6 and p.get("rabatt_prozent"):
+            net -= _half_up(net, p["rabatt_prozent"])
+        if depth >= 4 and p.get("steuersatz") == 19:
+            n19 += net
+        else:
+            n7 += net
+            pieces += q
+    if depth >= 3:
+        n7 -= _half_up(n7, case["p2"] if pieces >= case["r2"] else case["p1"] if pieces >= case["r1"] else 0)
+    if depth >= 5 and n7 + n19 < case["free"]:
+        n19 += case["freight"]
+    tax = _half_up(n7, 7) + _half_up(n19, 19)
+    return {"netto_cent": n7 + n19, "steuer_cent": tax, "brutto_cent": n7 + n19 + tax}
+
+
+def _bill_task(case: Dict[str, Any], depth: int, example: List[Dict[str, Any]]) -> str:
+    line = "{artikel, stueck, preis_cent" + (", steuersatz" if depth >= 4 else "") + (
+        ", rabatt_prozent}" if depth >= 6 else "}")
+    rules = ["Das Netto ist die Summe aus stueck × preis_cent über alle Zeilen."]
+    if depth >= 2:
+        rules.append("Zeilen, deren stueck keine positive ganze Zahl ist, zählen nicht.")
+    if depth >= 4:
+        rules.append("steuersatz ist 7 (Kuchen) oder 19 (alles andere).")
+    if depth >= 6:
+        rules.append("rabatt_prozent ist nicht in jeder Zeile gesetzt. Wo es gesetzt ist, wird der Betrag dieser "
+                     "Zeile zuerst um diesen Satz gekürzt (der Rabattbetrag je Zeile gerundet); alles Weitere rechnet mit dem "
+                     "gekürzten Betrag.")
+    if depth >= 3:
+        on = " der Zeilen mit 7 %" if depth >= 4 else ""
+        rules.append(f"Mengenrabatt: Ab {case['r1']} Stück{on} gibt es {case['p1']} %, ab {case['r2']} Stück "
+                     f"{case['p2']} % Rabatt auf das Netto{on}.")
+    if depth >= 5:
+        rules.append(f"Liegt das Netto nach allen Rabatten unter {case['free']} Cent, kommen {case['freight']} Cent Fracht "
+                     f"zum Netto dazu; die Fracht hat 19 % Steuer.")
+    rules.append("Die Steuer wird je Steuersatz auf die Summe dieses Satzes gerechnet." if depth >= 4 else
+                 "Die Steuer ist 7 % vom Netto.")
+    # what the result's netto_cent holds: without this line rule 1 read literally (the plain sum) spoke against
+    # the tests, and models that followed it failed every call with a discount (found 2026-12-05)
+    if depth >= 3:
+        rules.append("Im Ergebnis ist netto_cent das Netto nach Abzug des Rabatts"
+                     + (" und mit der Fracht" if depth >= 5 else "") + "; die Steuer rechnet mit diesem Netto. "
+                     "brutto_cent ist netto_cent plus steuer_cent.")
+    else:
+        rules.append("brutto_cent ist netto_cent plus steuer_cent.")
+    rules.append("Alle Beträge sind ganze Cent; gerundet wird kaufmännisch (ab einem halben Cent aufwärts)"
+                 + (", der Rabatt und die Steuer je Satz jeweils für sich." if depth >= 3 else "."))
+    return (f"Schreibe `rechnung(positionen)`. `positionen` ist ein Array von Zeilen `{line}`. Gib ein Objekt "
+            "`{netto_cent, steuer_cent, brutto_cent}` zurück.\n\n" + "\n".join("- " + x for x in rules)
+            + f"\n\nBeispiel: `rechnung({_js(example)})` ergibt `{_js(_bill(case, depth, example))}`.")
+
+
+def _bill_solution(case: Dict[str, Any], depth: int) -> str:
+    skip = "if (!(Number.isInteger(p.stueck) && p.stueck > 0)) continue; " if depth >= 2 else ""
+    split = ("if (p.steuersatz === 19) { n19 += net; } else { n7 += net; pieces += p.stueck; }" if depth >= 4
+             else "n7 += net; pieces += p.stueck;")
+    discount = (f"n7 -= half(n7, pieces >= {case['r2']} ? {case['p2']} : pieces >= {case['r1']} ? {case['p1']} : 0); "
+                if depth >= 3 else "")
+    freight = f"if (n7 + n19 < {case['free']}) n19 += {case['freight']}; " if depth >= 5 else ""
+    return ("function rechnung(positionen) { const half = (a, pct) => Math.floor((a * pct + 50) / 100); "
+            "let n7 = 0, n19 = 0, pieces = 0; for (const p of positionen) { " + skip
+            + ("let" if depth >= 6 else "const") + " net = p.stueck * p.preis_cent; "
+            + ("if (p.rabatt_prozent) net -= half(net, p.rabatt_prozent); " if depth >= 6 else "") + split + " } " + discount + freight
+            + "const steuer = half(n7, 7) + half(n19, 19); "
+            "return {netto_cent: n7 + n19, steuer_cent: steuer, brutto_cent: n7 + n19 + steuer}; }")
+
+
+def _bill_calls(w: World, seed: int, depth: int) -> List[List[Dict[str, Any]]]:
+    """The orders the function is called with: a few drawn ones and one aimed at each rule up to this depth."""
+    case, r = _bill_case(w, seed), w.rng(f"code_calls:{seed}")
+    flavours, prices = list(FLAVOURS), case["prices"]
+
+    def cake(n: Any, i: int = 0) -> Dict[str, Any]:
+        p = {"artikel": FLAVOURS[flavours[i]], "stueck": n, "preis_cent": prices[i % 3]}
+        return dict(p, steuersatz=7) if depth >= 4 else p
+
+    def box(n: int) -> Dict[str, Any]:
+        return {"artikel": "Mehrweg-Kühlbox", "stueck": n, "preis_cent": case["box"] * 10, "steuersatz": 19}
+    calls = [[cake(r.randrange(1, 7), 0)], [cake(r.randrange(2, 6), 0), cake(r.randrange(1, 5), 1)], []]
+    if depth >= 2:
+        calls += [[cake(3, 0), cake(0, 1), cake(-2, 2)], [cake(2.5, 0), cake(4, 1)], [cake(None, 0)]]
+    if depth >= 3:              # just below and on each tier; a discount that ends on half a cent
+        calls += [[cake(case["r1"] - 1, 0)], [cake(case["r1"], 0)], [cake(case["r2"] - 1, 1)],
+                  [cake(case["r2"] - 4, 1), cake(4, 2)], [cake(case["r1"] - 3, 2), cake(3, 0), cake(0, 1)]]
+    if depth >= 4:              # boxes do not count for the tier and get no discount
+        calls += [[cake(case["r1"] - 1, 0), box(3)], [cake(case["r2"], 1), box(2)], [box(4)],
+                  [cake(case["r1"], 2), box(1), cake(1.5, 0)]]
+    if depth >= 5:              # just under and over the value from which delivery is free
+        big = case["free"] // prices[0] + 1
+        calls = [c for c in calls if any(isinstance(p["stueck"], int) and p["stueck"] > 0 for p in c)]
+        calls += [[cake(big, 0)], [cake(1, 1), box(1)], [cake(big - 2, 0), box(1)]]
+    if depth >= 6:              # a line's own discount, also one that ends on half a cent, with and without tier
+        odd = dict(cake(1, 0), preis_cent=prices[0] + 5, rabatt_prozent=10)         # ...5 cents x 10 % = x.5
+        calls += [[dict(cake(2, 1), rabatt_prozent=15)], [odd], [odd, cake(case["r1"], 1)],
+                  [dict(cake(case["r2"], 2), rabatt_prozent=50), box(1)], [dict(box(2), rabatt_prozent=25), cake(3, 0)]]
+    return calls
+
+
 def build(w: World) -> List[Item]:
+    if available():
+        return []
+    from ai_serve_benchmark.item import ladder
+    sys = system(w)
+
+    def make(seed: int, depth: int) -> Item:
+        case, calls = _bill_case(w, seed), _bill_calls(w, seed, depth)
+        tests = [{"call": f"rechnung({_js(c)})", "expect": _bill(case, depth, c)} for c in calls]
+        return Item("", ID, "", sys, _bill_task(case, depth, calls[1]), SCHEMA,
+                    expected={"tests_passed": len(tests)}, tests=tests, reference=_bill_solution(case, depth))
+    return ladder(ID, STEPS, DEPTHS, make)
+
+
+def build_all(w: World) -> List[Item]:
     sys, items = system(w), []
 
     def add(name: str, title: str, task: str, tests: List[Dict[str, Any]], solution: str) -> None:

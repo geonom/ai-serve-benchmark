@@ -1,0 +1,80 @@
+title: Ein dichter Lieferschein mit Korrektur
+why: Ein dichter Lieferschein, eine Stückzahl ist von Hand berichtigt: gezählt wird die berichtigte.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Welche Nummer hat der Lieferschein, welches Lieferdatum trägt er, und wie viele Stück jeder Sorte wurden geliefert?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lieferschein",
+  "lieferdatum",
+  "positionen"
+ ],
+ "properties": {
+  "lieferschein": {
+   "type": "string"
+  },
+  "lieferdatum": {
+   "type": "string",
+   "description": "YYYY-MM-DD"
+  },
+  "positionen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "sorte",
+     "stueck"
+    ],
+    "properties": {
+     "sorte": {
+      "type": "string",
+      "enum": [
+       "klassik",
+       "zitrone_mohn",
+       "blaubeere",
+       "schoko_haselnuss",
+       "mango_maracuja"
+      ]
+     },
+     "stueck": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "lieferschein": "LS-90830",
+ "lieferdatum": "2027-05-22",
+ "positionen": [
+  {
+   "sorte": "mango_maracuja",
+   "stueck": 14
+  },
+  {
+   "sorte": "klassik",
+   "stueck": 11
+  },
+  {
+   "sorte": "zitrone_mohn",
+   "stueck": 10
+  },
+  {
+   "sorte": "schoko_haselnuss",
+   "stueck": 11
+  }
+ ]
+}
+=== images
+["mittel-lieferschein-berichtigt.jpg"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

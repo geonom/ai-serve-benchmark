@@ -1,0 +1,136 @@
+title: Telefonnotiz und spätere Mail weichen ab
+why: Zwei Einträge zu einer Bestellung: Die spätere Mail der Kundin ändert eine Menge und eine Größe der Telefonnotiz, bestätigt anderes und fügt eine Position mit eigener Verpackung hinzu.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Vorgang im Vertriebspostfach – zwei Einträge
+
+Telefonnotiz, Montag, 24.05.2027, 09:10 Uhr, aufgenommen von Ida Hoffmann
+Frau Jensen, Patisserie Lindenhof, Bamberg, K-7265, bestellt für Do., 10.06.:
+6 x Klassik, 26 cm
+4 x Mango-Maracuja, 20 cm
+alles in der Mehrweg-Kühlbox
+Sie schickt die Bestellung noch schriftlich.
+
+E-Mail, Montag, 24.05.2027, 11:32 Uhr
+Von: Carla Jensen
+Betreff: Bestellung 10.6. schriftlich
+
+Hallo Frau Hoffmann,
+
+wie versprochen noch schriftlich. Ich habe nach unserem Telefonat mit der Küche gesprochen, deshalb weicht es etwas ab: Beim 10.6. und bei der Kühlbox bleibt es. Von der Klassik nehmen wir aber acht statt sechs. Die Mango-Maracuja brauchen wir in 26 cm, die 20er sind für unsere Tortenplatten zu klein – da hatte ich mich am Telefon vertan. Und neu dazu kommen zwei Blaubeere in 16 cm, die bitte einzeln im Karton, die gehen direkt an einen Kunden weiter.
+
+Viele Grüße
+Carla Jensen
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": "K-7265", "positionen": [{"sorte": "klassik", "durchmesser_cm": 26, "stueck": 8, "verpackung": "mehrweg_kuehlbox", "liefertermin": "2027-06-10"}, {"sorte": "mango_maracuja", "durchmesser_cm": 26, "stueck": 4, "verpackung": "mehrweg_kuehlbox", "liefertermin": "2027-06-10"}, {"sorte": "blaubeere", "durchmesser_cm": 16, "stueck": 2, "verpackung": "einzelkarton", "liefertermin": "2027-06-10"}], "aufschrift": null}
+=== solution
+kundennummer: K-7265 – Telefonnotiz.
+positionen (der späteren Angabe: die Mail von 11:32 Uhr ist der spätere Stand):
+- klassik 26, 8, mehrweg_kuehlbox – Notiz "6 x Klassik, 26 cm", Mail "acht statt sechs".
+- mango_maracuja 26, 4, mehrweg_kuehlbox – Notiz "4 x Mango-Maracuja, 20 cm", Mail "brauchen wir in 26 cm"; die Stückzahl 4 gilt weiter.
+- blaubeere 16, 2, einzelkarton – Mail "neu dazu kommen zwei Blaubeere in 16 cm, die bitte einzeln im Karton".
+liefertermin: 2027-06-10 für alle – Notiz "Do., 10.06.", Mail "Beim 10.6. … bleibt es".
+aufschrift: null.

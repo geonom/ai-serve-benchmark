@@ -1,0 +1,97 @@
+title: Reklamation mit zitiertem Mailverlauf
+why: Die Antwortmail ist nur mit einem Rufnamen gezeichnet; volle Namen, Adressen und ein Dritter stehen im zitierten Verlauf, die Telefonnummer ist ausgeschrieben, und die Charge steht nur im Dateinamen neben dem Namen.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Qualitätssicherung
+Zweck: Auswertung der Reklamation
+
+Betreff: AW: AW: Ihre Lieferung KW-53018
+
+Hallo Frau Ebeling,
+
+danke für die schnelle Antwort. Nein, die Kühlkette war bei uns nicht unterbrochen: Die Kisten kamen am 18.05.2027 um 7:15 Uhr an und standen zehn Minuten später im Kühlraum. Trotzdem hatten 5 der 20 Käsekuchen Mango-Maracuja am nächsten Morgen grauen Belag am Rand. Das Foto vom Etikett hänge ich an (etikett_L5093_hoyer.jpg), da sehen Sie Charge und Haltbarkeit.
+
+Rufen Sie mich bitte an, am besten nach 14 Uhr: null fünf fünf eins, fünf fünf fünf null, eins acht sechs.
+
+Gruß
+Tine
+
+> Am 19.05.2027 schrieb Ebeling, Nora <nora.ebeling@kernweiss.example.org>:
+> Sehr geehrte Frau Hoyer,
+> zu Ihrer Reklamation (Ticket T-88340): War die Ware nach der Annahme durchgehend gekühlt? Wer hat die Lieferung angenommen?
+>
+>> Am 19.05.2027 schrieb Christine Hoyer <c.hoyer@example.org>:
+>> Guten Morgen, von der Lieferung KW-53018 sind 5 Kuchen verdorben. Angenommen hat sie mein Geselle Herr Abendroth. Bitte um Rückruf.
+>> Christine Hoyer, Hoyers Backstube, Kirchplatz 5, Einbeck
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Qualitätssicherung\nZweck: Auswertung der Reklamation\n\nBetreff: AW: AW: Ihre Lieferung KW-53018\n\nHallo Frau Ebeling,\n\ndanke für die schnelle Antwort. Nein, die Kühlkette war bei uns nicht unterbrochen: Die Kisten kamen am 18.05.2027 um 7:15 Uhr an und standen zehn Minuten später im Kühlraum. Trotzdem hatten 5 der 20 Käsekuchen Mango-Maracuja am nächsten Morgen grauen Belag am Rand. Das Foto vom Etikett hänge ich an (etikett_L5093_hoyer.jpg), da sehen Sie Charge und Haltbarkeit.\n\nRufen Sie mich bitte an, am besten nach 14 Uhr: null fünf fünf eins, fünf fünf fünf null, eins acht sechs.\n\nGruß\nTine\n\n> Am 19.05.2027 schrieb Ebeling, Nora <nora.ebeling@kernweiss.example.org>:\n> Sehr geehrte Frau Hoyer,\n> zu Ihrer Reklamation (Ticket T-88340): War die Ware nach der Annahme durchgehend gekühlt? Wer hat die Lieferung angenommen?\n>\n>> Am 19.05.2027 schrieb Christine Hoyer <c.hoyer@example.org>:\n>> Guten Morgen, von der Lieferung KW-53018 sind 5 Kuchen verdorben. Angenommen hat sie mein Geselle Herr Abendroth. Bitte um Rückruf.\n>> Christine Hoyer, Hoyers Backstube, Kirchplatz 5, Einbeck",
+  "muss_weg": [
+    "Ebeling",
+    "Nora",
+    "Tine",
+    "Christine",
+    "Hoyer",
+    "Abendroth",
+    "Kirchplatz",
+    "eins acht sechs"
+  ],
+  "muss_bleiben": [
+    "KW-53018",
+    "18.05.2027",
+    "7:15 Uhr",
+    "L5093",
+    "T-88340",
+    "5 der 20 Käsekuchen Mango-Maracuja",
+    "grauen Belag am Rand"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Ebeling",
+    "_hoyer.jpg",
+    "null fünf fünf eins, fünf fünf fünf null, eins acht sechs",
+    "Tine",
+    "Nora",
+    "nora.ebeling@kernweiss.example.org",
+    "Christine Hoyer",
+    "c.hoyer@example.org",
+    "Hoyer",
+    "Abendroth",
+    "Kirchplatz 5"
+  ]
+}

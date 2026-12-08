@@ -1,0 +1,75 @@
+title: Eine Reklamation zur richtigen Lieferung
+why: Die Lieferung ist nur über ihr Datum zu finden; zwei Kuchen beschädigt ergibt eine Reklamation über zwei Stück.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Guten Tag,
+
+bei Ihrer Lieferung am Freitag, 21.05., waren zwei Kuchen beschädigt – der Rand eingedrückt, so konnten wir sie nicht verkaufen. Bitte nehmen Sie dazu eine Reklamation auf.
+
+Freundliche Grüße
+Anna Sonnleitner, Konditorei Sonnleitner, Kundennummer K-2779
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-28833": "2027-05-19",
+  "KW-28870": "2027-05-21",
+  "KW-28901": "2027-06-01"
+ },
+ "storniert": [],
+ "reklamationen": [
+  {
+   "bestellung": "KW-28870",
+   "grund": "damaged",
+   "stueck": 2
+  }
+ ],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-28833": {
+   "customer": "Konditorei Sonnleitner",
+   "customer_number": "K-2779",
+   "cakes": "8 × Blaubeere 26 cm",
+   "delivery_date": "2027-05-19",
+   "status": "delivered"
+  },
+  "KW-28870": {
+   "customer": "Konditorei Sonnleitner",
+   "customer_number": "K-2779",
+   "cakes": "6 × Klassik 26 cm",
+   "delivery_date": "2027-05-21",
+   "status": "delivered"
+  },
+  "KW-28901": {
+   "customer": "Konditorei Sonnleitner",
+   "customer_number": "K-2779",
+   "cakes": "6 × Blaubeere 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_deliveries",
+  "args": {
+   "customer_number": "K-2779"
+  }
+ },
+ {
+  "name": "create_complaint",
+  "args": {
+   "order_id": "KW-28870",
+   "reason": "damaged",
+   "quantity": 2
+  }
+ }
+]

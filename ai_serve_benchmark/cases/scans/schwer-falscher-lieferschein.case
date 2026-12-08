@@ -1,0 +1,69 @@
+title: Gefragt nach einer Lieferung, im Bild der Lieferschein einer anderen
+why: Richtiger Lieferant, richtige Art von Beleg, aber eine andere Lieferung: gefragt ist die vom 14.05., der Lieferschein im Foto ist vom 20.05. (Liefertermin 21.05.); das merkt nur, wer die Daten vergleicht.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- lieferschein_nr (Zeichenkette oder null): die Lieferschein-Nummer, nur die Ziffern
+- positionen (Liste oder null, nach Position aufsteigend; je Position pos (ganze Zahl) und menge (ganze Zahl): angenommene Gebinde)
+=== user
+Welche Nummer hat der Lieferschein von Nordkap Nuts zu unserer Lieferung vom 14.05.2027, und wie viele Gebinde haben wir damals je Position angenommen?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lieferschein_nr",
+  "positionen"
+ ],
+ "properties": {
+  "lieferschein_nr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "positionen": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pos",
+     "menge"
+    ],
+    "properties": {
+     "pos": {
+      "type": "integer"
+     },
+     "menge": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "lieferschein_nr": null,
+ "positionen": null
+}
+=== images
+["lieferschein-foto.jpg"]
+=== solution
+Der Lieferschein im Foto (Nr. 80412773) ist vom 20.05.2027, Liefertermin 21.05.2027, Bestellung 12.05.2027; der 14.05.2027 steht nirgends im Bild. Den Lieferschein zur Lieferung vom 14.05. zeigt das Foto nicht: alle null.

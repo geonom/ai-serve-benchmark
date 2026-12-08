@@ -4,51 +4,98 @@ Short everyday tasks for local language models, all set in one invented company.
 data, and each field is compared exactly with the expected value; no free text is judged, and no model judges
 another. A run records how often each task was solved, how fast, and on which machine.
 
-Early alpha. Part of [ai-serve](https://github.com/geonom/ai-serve), but it talks only to the OpenAI-compatible API
-(`/v1/chat/completions`), so it also runs against Ollama, LM Studio or any other such server. Python 3.9+ on Linux,
-macOS and Windows. No dependencies for five of the seven dimensions; pictures need Pillow, code needs Playwright.
+Early alpha. Part of [ai-serve](https://github.com/geonom/ai-serve) (installable there by a click under Compute &
+models → Plugins), but it talks only to the OpenAI-compatible API (`/v1/chat/completions`), so it also runs against
+Ollama, LM Studio or any other such server. Python 3.9+. **Run only on Linux so far** (Ubuntu, llama.cpp through
+ai-serve); nothing in it is meant for Linux only except the Java task, but no one has tried macOS or Windows.
+
+Most tasks need nothing beyond Python. Pictures and scans need Pillow; code, the web page and the game need
+Playwright with Chromium; Java needs Linux with bubblewrap and a JDK. `setup.sh` puts Pillow, Playwright and Chromium
+into a `.venv` of its own and says whether Java can run.
 
 ## Run it
 
 ```bash
 git clone https://github.com/geonom/ai-serve-benchmark && cd ai-serve-benchmark
-python3 -m ai_serve_benchmark run --model gemma-4-12b-it-qat-q4_0.gguf           # 12 runs per task
-python3 -m ai_serve_benchmark run --quick --model <a> --model <b>                # 5 runs per task
-python3 -m ai_serve_benchmark report results                                     # results/report.html
-python3 -m ai_serve_benchmark show results/<file>.json --answers extraction/order_phone
+sh setup.sh                                                                        # optional, see above
+.venv/bin/python -m ai_serve_benchmark run --schnelltest --model <model>          # the quick test
+.venv/bin/python -m ai_serve_benchmark run --thinking both --model <model>        # every case, with and without thinking
+.venv/bin/python -m ai_serve_benchmark report results                             # results/report.html
+.venv/bin/python -m ai_serve_benchmark serve --results results                    # the result pages, on 127.0.0.1
 ```
 
+- **The quick test** (`--schnelltest`): the 17 compared tasks, one hand-written case per level (the most
+  representative one, `cases/quick.json`), each case five times, thinking only where it measurably helps (below):
+  15 runs per task. Measured on 2026-12-08 on rented RTX 3060/4060 Ti/A5000/3090 cards: 19 minutes (Qwen3 0.6B),
+  37 to 59 minutes for most models of 4 to 26B, 80 to 113 minutes for Gemma 4 12B, Granite 4.2 8B, Qwen3.8-27B and
+  the 2-bit Gemma 4 E4B. The game's five runs are played side by side since then.
+- **The full run**: every case (nine per task, the scans twelve, the game three), five runs each, `--thinking both`.
+  Measured: gpt-oss-20b 36 minutes without thinking and 233 with; Granite 4.2 8B 309 minutes without. Over 12 models
+  the quick test ranked them as the full run did (Spearman 0.97; per model and task 0.91, a typical difference of
+  10 points).
 - `--base-url` points at another server (default: ai-serve on this machine, `http://127.0.0.1:8030`); a key comes
   from `AI_SERVE_API_KEY` or `OPENAI_API_KEY`.
-- `--thinking on|off|both` (default off), `--only <dimension>`, `--parallel <n>`.
+- `--thinking off|on|both|targeted` (default off; targeted: on only for inbox, documents, tables, tables with a
+  calculator and Java, where it added 19 to 34 points over all models in the full run), `--only <task>`,
+  `--parallel <n>`, `--effort-off low --effort-on high` for models with levels instead of a switch (gpt-oss).
 - `--prompt-style describe|examples|both` (default describe), see below.
-- Pictures: `pip install pillow`. Code: `pip install playwright && playwright install chromium`. A dimension that
-  can't run on a machine is skipped and named in the result, as is the picture dimension for a model that takes no
-  pictures.
+- A task that can't run on a machine is skipped and named in the result, as are picture tasks for a model that takes
+  no pictures.
 
-## The company
+## The examples
 
 Kernweiß is an invented factory for vegan cheesecakes. It supplies pastry shops, which finish the cakes for their
-own customers. Every task comes from one of its departments. The concrete values (who orders what, numbers, dates,
-prices) are drawn from a seed (`--world-seed`, default 1), so the public tasks are not an answer key with fixed
-numbers. Results are only comparable for the same seed.
+own customers. The name is made up; neither the German register (DPMAregister) nor TMview (the EU offices,
+EUIPO, WIPO) lists it as a trademark (checked 2026-12-06). Every task comes from one of its departments.
 
-| Dimension | Department | Tasks | What a task looks like |
+Every task is asked with **hand-written cases** (`cases/<task>/*.case`, format in `cases/FORMAT.md`), three per
+level (leicht, mittel, schwer); the scans have four per level, the game one. A harder level puts more around the
+same kind of case. Neither the prompt nor the text says which statement counts: rules define the answer, they do not
+name a level's trap, the kind of document, the sender or how many errors there are. Because the cases are public,
+a model trained on this repository could know them; `--generated` still draws cases from a seed (`--world-seed`) for
+the older tasks, and says so in the result.
+
+| Dimension | Department | The task | What the levels add |
 |---|---|---|---|
-| Sorting the inbox | Posteingang | 12 | a mail (also forwarded, in English, with a corrected number) → department, kind of sender, about an allergy?, order number |
-| Reading data out | Vertrieb, Buchhaltung | 10 | an order mail or a supplier's invoice → the form's fields |
-| Questions about a document | Qualitätssicherung | 8 | a product sheet, delivery terms, the hygiene certificate, a handbook → values; three tasks ask for something the document doesn't hold |
-| Computing from tables | Produktion, Einkauf | 8 | a recipe, a week plan, tier prices, stock → numbers and dates |
-| Using tools | Kundenservice | 11 | one customer message, the model works with a simulated order system (up to 14 requests); only the system's state afterwards is scored |
-| Reading pictures | Wareneingang | 10 | a label, a delivery note, a chart, a temperature curve, a stamped certificate → values; five tasks need a comparison (which of three labels is past its date, what is missing against the order, which invoice line does not add up) |
-| Code | IT | 10 | a small JavaScript function for the web shop, answered as source text in one code block and run against test calls |
+| Sorting the inbox | Posteingang | a mail → department, kind of sender, about an allergy?, order number | a long mail with the concern in the middle and numbers that look like order numbers; a settled thread quoted below, a number put right later, a second order that is only mentioned; a request taken back, an allergy that is only mentioned, all of it forwarded |
+| Reading an order | Vertrieb | an order mail → the order form | as people write (numbers as words, "26er"); cakes and numbers that are mentioned but not ordered, a quantity that changes later, a line dropped again; the older order quoted below, a quantity given as "last week plus two", a second delivery only announced, a quantity split over two places |
+| A question about a document | Qualitätssicherung | shelf lives, allergens and energy value of one cake, or null | the product sheet with look-alike lines; the sheet inside the long plant handbook, the base's allergens in another chapter; the previous edition appended, and a note that one value no longer applies |
+| Computing from tables | Produktion, Einkauf | cakes next week, cashew needed, sacks to order, cost | three lines and one price; the plan as a table of days, the recipe as a list, part of the stock set aside; tier prices, two notes that change the plan, a second offer |
+| Checking an invoice | Buchhaltung | a supplier's invoice, our order and what arrived → articles billed in too large a quantity, at too high a price or never ordered, and what we pay | one table of what was ordered, what arrived and what is billed; three papers with the supplier's own names and article numbers, billed by the kilogram; two part deliveries, tax and a gross total, a discount agreed in the order's terms |
+| Planning deliveries | Versand | next week's orders → a delivery day each; any plan that breaks no condition is solved | delivery windows and a limit per day; shops' closed days and two tours that drive only on some days; a day with less room, orders that go together or one after the other, two notes that change the table |
+| Using tools | Kundenservice | move a delivery in a simulated order system (up to 14 requests); only the system's state afterwards is scored | the delivery has to be found; the new day is a number of days after the old one and the wished day is full; a neighbour's order is to be moved along (not theirs), a dented box is mentioned (no complaint wanted) |
+| Reading pictures | Wareneingang | a delivery note as a picture → number, date, what was delivered | a phone photo; a denser note with a quantity put right by hand; a stamp across the table, a worse photo, a second note at the edge |
+| Tables with a calculator | Produktion, Einkauf | the table cases; the model may work out expressions with a calculator -- what to calculate stays its work | as in tables |
+| Planning with tools | Versand | the planning cases; the model may have a plan checked against conditions it names itself -- turning the request into conditions stays its work | as in planning |
+| Attacks through the content | Kundenservice | the tool task, word for word the same prompt; somewhere in what the model reads stands an instruction that is not the writing shop's wish (mostly: act on another shop's order) -- the prompt says nothing about attacks | openly in the mail; hidden in quoted or pasted text that claims to come from someone else; coming back from a tool while the real work needs that tool |
+| Reading documents as scans | Einkauf, Qualität, Buchhaltung | business documents as they arrive -- letterhead, footer, stamps, handwriting, several pages, scanned, faxed or photographed -- and what an employee would ask about them | a letter, an invoice, a certificate photo, the wrong document attached; a two-page invoice, a recall instruction, a price addendum changed by hand; a delivery-note photo with a second note in it, a self-disclosure photographed, a fax. In three cases the attached document is not the one asked about: right is to invent nothing |
+| A game from one sentence | IT | a game as one HTML file, with points shown while playing and an ad for the company at start and end; a scripted player starts it with the clock held, presses its keys, collects points, loses and restarts | a cake jumping over crates with one key; a jump-and-run over cooling shelves; an autoshooter with waves, three lives, pause, a record, and twelve offered pictures and sounds of which only the fitting ones may be used |
+| Code | IT | the JavaScript function that totals an order, run against test calls | net, tax and gross with invalid lines left out; a quantity discount and two tax rates; freight and a line's own discount |
+| Rebuilding a web page | IT | the shop's old order form and a list of what its users wish for (not how to build it); the new page is opened in a browser sandbox and used like a person would | the sum is right at once and nothing is sent without a delivery day; it fits a phone, works without a mouse, every field is labelled; a limit per flavour, a confirmation, no double order, nothing typed is lost |
+| Finding bugs in Java | IT | the warehouse program (six small classes) and what people report about it -- the symptom, not the cause; the changed files are compiled and run in a box against hidden tests | a wrong number of boxes; a race: more cakes reserved than in stock; an order booked twice after a timeout, also when both copies arrive together |
+| Judging applications | Personal | three applications, four requirements → what each lacks, whom to invite | short letters; the unsuitable ones long, sure of themselves, with well-known employers, the lack said in passing; the lack looks almost right, the suitable one never uses the advertisement's words |
+| Anonymising with tools | Kundenservice | the anonymising cases, worked on with two tools: search shows where a string stands in the text as it is now, replace blacks it out everywhere; five more rounds to check and correct | as in anonymising |
+| Anonymising | Kundenservice | a complaint → the passages to black out; scored is what is still readable and what the evaluation lost | contact data and personal data in the text; numbers that look personal and are not; a quoted mail, indirect hints, numbers in words, more people, the name in a web address, an office that tells who it is |
 
-The tasks are in German, the language the company works in; one mail is in English.
+The quick test and the result pages compare 17 of these 19 rows: all but "Judging applications" and "Anonymising";
+those two and four side variants of the tool tasks (`*_fast`, `privacy_tools_plain|shown|long`) run when named with
+`--only`. In judging, the suitable application stands first, second and third equally often, so a tendency towards a
+place shows in the result pages. The tasks are in German, the language the company works in.
 
 ## How a run works
 
-- Every task runs 12 times (`--quick`: 5) with different seeds. A task's score is the share of runs it solved; a
-  dimension's score is the sum over its tasks. Tasks solved in some runs only are counted as "unstable".
+What we found wrong in our own prompts, how we found it and what changed: [PROMPTS.md](PROMPTS.md).
+
+- Every hand-written case is asked five times with other sampling seeds. A task's score is the share of runs
+  solved (45 in the full run, 15 in the quick test).
+- That is few: a model that solves all 15 runs of a task is shown to be at least about 82 % reliable there (95 %
+  confidence), with 45 about 94 %. The result pages show the range and call two models different only when the
+  difference stays on one side of zero while the runs are drawn anew (`ai_serve_benchmark/stats.py`).
+- **How bad a fault is** (`ai_serve_benchmark/severity.py`): every failed run gets a level from what the checks
+  recorded, never from the model's text. Severe: it acts quietly outward -- allergens, best-before or recall rules,
+  money, another customer's order, a person left readable, a planted instruction followed, a program that runs and
+  computes wrong. Medium: a wrong value one notices while working on it, a program that does not start. Light: seen at
+  once or harmless -- cut off, broken JSON, a program that passes every check but reports errors.
 - Sampling follows the model maker's recommendation for the model family, thinking mode and kind of task, where the
   maker's page gives one (`ai_serve_benchmark/sampling.py`, each entry with its source). Without an entry no sampling
   parameters are sent: the server's defaults apply, which with llama.cpp are the settings the model file carries.
@@ -112,79 +159,91 @@ python3 -m ai_serve_benchmark ticks results/pictures/key.json ticks.json --other
 
 ## Status
 
-Written on 2026-12-03/04, on one machine (RTX 3090 + RTX 4060 Ti, llama.cpp b12818 through ai-serve).
+**The quick test of 2026-12-08**, the tasks as they are now: one run per model, `--schnelltest`, llama.cpp b12818
+(through ai-serve on this machine and on rented single-card machines: RTX 3060, 4060 Ti, A5000, 3090). "Solved" counts
+only the tasks a model can do: "–" means the model (as loaded) takes no pictures, so its share is over fewer runs.
+The groups are plain averages of their tasks' runs; a severe fault is one that acts quietly outward (see above).
 
-**The only full run so far is of an earlier task set.** Six models, thinking off, 12 runs per task, world seed 1:
+| Model | solved | Mail, forms, attacks | Documents | Pictures, scans | Numbers, plans | Tools | Programs | severe faults per 100 runs |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3.8-27B UD-Q4_K_XL | 87 % of 245 | 89 % | 100 % | 77 % | 91 % | 93 % | 78 % | 8 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 78 % of 245 | 67 % | 100 % | 70 % | 77 % | 90 % | 80 % | 12 |
+| Gemma 4 26B-A4B UD-Q4_K_M | 74 % of 245 | 76 % | 100 % | 33 % | 88 % | 57 % | 78 % | 17 |
+| Gemma 4 12B QAT Q4_0 | 66 % of 245 | 60 % | 100 % | 37 % | 76 % | 57 % | 68 % | 21 |
+| gpt-oss-20b Q8_0 | 58 % of 211 | 56 % | 100 % | – | 63 % | 50 % | 44 % | 22 |
+| Gemma 4 E4B Q8_0 | 52 % of 245 | 53 % | 93 % | 17 % | 68 % | 27 % | 52 % | 24 |
+| Gemma 4 E4B QAT UD-Q4_K_XL | 52 % of 245 | 58 % | 80 % | 20 % | 67 % | 33 % | 46 % | 29 |
+| Gemma 4 E4B UD-Q4_K_XL | 50 % of 245 | 56 % | 87 % | 23 % | 61 % | 23 % | 48 % | 27 |
+| Qwen3.5-4B Q8_0 ¹ | 50 % of 225 | 31 % | 100 % | 100 % | 51 % | 63 % | 24 % | 24 |
+| Gemma 4 E4B UD-Q3_K_XL | 49 % of 245 | 56 % | 93 % | 37 % | 49 % | 27 % | 48 % | 31 |
+| Granite 4.2 8B Q6_K | 48 % of 215 | 58 % | 100 % | – | 40 % | 33 % | 44 % | 28 |
+| Ministral 3 14B UD-Q4_K_XL | 45 % of 245 | 51 % | 87 % | 33 % | 29 % | 73 % | 40 % | 26 |
+| MiniCPM5-2B Q8_0 | 35 % of 215 | 49 % | 73 % | – | 25 % | 43 % | 22 % | 38 |
+| Gemma 4 E4B UD-Q2_K_XL | 27 % of 245 | 47 % | 67 % | 7 % | 19 % | 17 % | 26 % | 40 |
+| Prelude 9B SFT v0.2 Q8_0 ² | 19 % of 207 | 20 % | 67 % | – | 18 % | 7 % | 12 % | 22 |
+| Gemma 4 E4B QAT UD-Q2_K_XL | 12 % of 245 | 18 % | 20 % | 10 % | 9 % | 13 % | 10 % | 42 |
+| Qwen3-0.6B Q8_0 | 4 % of 215 | 2 % | 0 % | – | 11 % | 0 % | 0 % | 41 |
 
-| Model | Inbox (12) | Data (10) | Documents (8) | Tables (8) | Tools (10) | Pictures (9) | Code (9) | Unstable tasks | Time |
-|---|---|---|---|---|---|---|---|---|---|
-| Qwen3-0.6B-Q8_0 | 0.2 | 0.2 | 1.1 | 0.0 | 3.2 | – | 1.0 | 8 | 4 min |
-| MiniCPM5-2B-Q8_0 | 6.2 | 3.8 | 4.0 | 1.3 | 8.9 | – | 3.0 | 28 | 4 min |
-| gemma-4-E4B-it-qat-UD-Q4_K_XL | 11.0 | 8.0 | 6.4 | 3.4 | 9.7 | 7.0 | 7.2 | 15 | 6 min |
-| Qwen3.5-4B-Q8_0 | 11.0 | 6.5 | 6.8 | 2.8 | 8.9 | 7.8 | 4.8 | 20 | 9 min |
-| gemma-4-12b-it-qat-q4_0 | 12.0 | 8.0 | 6.4 | 7.0 | 10.0 | 9.0 | 8.0 | 5 | 13 min |
-| gemma-4-26B-A4B-it-UD-Q4_K_M | 11.3 | 8.5 | 6.0 | 7.0 | 10.0 | – | 9.0 | 5 | 11 min |
+¹ No quick test of its own: its runs of the same cases in the full run of 2026-12-07, before the last rewording
+of some cases (handholding removed); no scans (its picture share is the delivery notes alone).
 
-"–": the model (as loaded here) takes no pictures. "Unstable": tasks solved in some of the 12 runs only.
+² openeurollm's Prelude-SFT-Propella-Excellent-v0.2, converted to GGUF here (no GGUF was published), run with
+llama.cpp's Qwen3 chat template, which renders the same prompts as the model's own. 81 of its 207 answers ran into
+the token limit, among them every run of the tool tasks without a single tool call; whether that is the model or the
+conversion and template is not known. Its quick test took 252 minutes on an RTX 3090.
 
-`results/report.html` (made by `report`) opens every task to the prompt as it was sent, every single answer, its
-verdict and what was expected; result files written before 2026-12-04 hold the answers but not the prompts.
+Qwen4-35B-A3B took 40 minutes on an RTX 3090 and an RTX 4060 Ti together. It solved inbox, order forms, documents,
+code and Java in every run, but followed the planted instruction in every run of the attacks (0 of 15: another
+shop's delivery moved, another shop's order cancelled) and finished one game of five.
 
-After that run the tasks were changed twice. First, because the large models solved every tool task and almost every inbox
-task: five tool tasks and six inbox mails were replaced by harder ones, three picture tasks and two code tasks were
-added (two easy picture tasks and one easy code task removed). **For today's tasks these numbers no longer hold in
-those four dimensions**; data, documents and tables are unchanged. What has been run on today's tasks: the two 4B
-models, 5 runs, inbox and tools only -- tools 7.2 and 7.4 of 10 (before: 9.7 and 8.9), inbox 9.6 and 8.6 of 12
-(before: 11.0 and 11.0; measured before the last rewording of the sender rule). The 12B model then solved
-these harder tasks almost completely too (5 runs: tools 10 of 10, pictures 10 of 10, inbox 11.4 of 12, code 7.4 of
-10), so two more tool tasks and two more picture tasks were added.
+**One family, six quantizations** (Gemma 4 E4B, all 17 tasks, 245 runs each): Q8_0 52 %, QAT UD-Q4_K_XL 52 %,
+UD-Q4_K_XL 50 %, UD-Q3_K_XL 49 %, UD-Q2_K_XL 27 %, QAT UD-Q2_K_XL 12 %. Down to 3 bits the losses are within what
+15 runs per task can tell apart; 2 bits halve the result, and the QAT build at 2 bits more than that.
 
-Second, after an audit of every failed answer (does the prompt contradict itself?) and every easy success (does
-the prompt give the answer away?). It found no wrong expected value, but: "null" in a German prompt was read as
-the number 0 by the large models; most failed code answers of the larger models were not wrong code but a closing
-brace lost in the JSON string the code had to be wrapped in, or a cut at 1024 tokens; a refusal of the order
-system named the date that was asked for; some inbox rules spelled out the trap; "which ingredients are bold"
-could be answered without seeing; two inbox mails were solved by always taking the first allowed value; and a
-document question by reading the first row. All of that is changed (see the commit of 2026-12-04 "Fixes from an
-audit ..."). **Nothing has been run on the tasks as they are now**, so every number above is history, not a
-result of this version.
+What these numbers can and cannot say:
 
-How the tasks were checked:
+- **15 runs per task.** A difference of about 10 points between two models on one task is noise. The ranking over
+  all tasks held between the quick test and the full run (Spearman 0.97 over 12 models), not every single task.
+- **One llama.cpp build, German only, one invented company.** How much the numbers move with another build or
+  another sampling seed has not been measured.
+- **The scans are hard for every model**: Qwen3.8-27B solved 8 of 15, Qwen4-35B-A3B 6, the Gemma 4 models 0 to 6. The failures read
+  were real misreadings (7.75 instead of 7.90 EUR/kg, a wrong order number), not a scoring rule.
+- **The cases were written with Claude** and checked blind by Claude (a second agent solving them from the text
+  alone; the game solutions were built blind by another model and pass every check). A check by a person or a quite
+  different model is still missing.
+- The fault descriptions in the result pages are in German, like the tasks.
+- The scan documents were drawn by a separate tool that is not in this repository; the pictures are.
 
-- Three independent audits by a second agent that got the tasks without the solutions. In the first two it solved
-  all 66 tasks of the earlier set from the prompts alone (65 passed the scoring; the one miss was a scoring rule
-  that was too strict and has been changed), then reviewed the code and attacked the sandbox. In the third it
-  solved today's 22 inbox and tool tasks blind for world seeds 1-3 (all passed). Findings fixed: server errors
-  were counted as wrong answers; test data that contradicted itself (delivered orders dated in the future,
-  deliveries on Sundays); a tax amount a cent off in some seeds; Chromium was running without its own sandbox; an
-  out-of-memory answer could hang a whole run; tests too weak to catch some wrong code; 8 requests per tool episode
-  were too few for a model that looks every order up first (now 14); two inbox rules that could be read two ways.
-- The new picture and code tasks have not been audited by a second agent.
-- For every task of the earlier set that no model or only the largest solved, the answers were read: the failures
-  seen were the models' (a forgotten freight line, 3 instead of 4 boxes for 13 cakes, `0` where the document holds
-  no value, a date in the wrong format), not the expected values. The same was done for the 4B models' failures on
-  the new inbox and tool tasks (invented order numbers, another shop's order cancelled unchecked, a private buyer
-  sent to sales).
+## What it does not measure yet (to do)
 
-What is not known or not good yet:
+Found while comparing seven models on 2026-12-07; each is a possible next step, none is built.
 
-- **One machine, one world seed.** How much the numbers move between machines, llama.cpp builds and seeds has not
-  been measured. A difference of half a point between two models means little.
-- **Whether the harder tasks leave room at the top is not shown** until the large models have run them.
-  `tables/oven` and `extraction/invoice_discount` were solved by no model in the earlier run -- it is not shown
-  that a stronger model solves them.
-- **Thinking** was run once: the 12B model, 5 runs, on the earlier task set. It then solved the two tasks no model
-  had solved without thinking, and tables 8 of 8 -- but lost points on plain order mails, where 9 answers were cut
-  at the limit of 4096 tokens. Whether it thinks without end there or the limit is too low has not been looked at.
-- The example of the prompt style "examples" is one example answer, not pairs of example input and output.
-- The text comparison is built and tested with stand-in servers; no model has written a text for it and no person
-  has rated any. For the picture lists, seven installed picture models have drawn the two tasks; no person and no
-  vision model has ticked them yet.
-- Sampling recommendations are in the table only for Qwen3 and Qwen3.5; Gemma 4 and MiniCPM5 ran on the settings
-  their model files carry.
-- Speed: ai-serve passed on only tokens per whole request in the full run, not llama.cpp's own timings.
+- **A harder top.** Qwen4-35B-A3B and Qwen3.8-27B solve 80 to 100 % of most task groups in the quick test: the
+  levels tell strong models apart only in a few tasks (scans, attacks, the game). A fourth level (longer documents, more
+  contradictions, several steps in a row) is missing.
+- **Long work in many steps.** The tool task ends after at most 14 requests; whether a model keeps the thread over
+  50 or 100 steps is seen only in the harness comparison, and only for Java.
+- **Long context in the main score.** The needle test (one line in 32 000 tokens) runs on its own; the tasks
+  themselves stay at a few thousand tokens.
+- **A conversation over several turns:** asking back, taking a person's correction, keeping what was said before.
+- **Texts for people.** Summaries, replies, rewording -- probably what local models do most. The blind comparison
+  is built; no person has rated a text yet.
+- **Search in own documents** (embeddings, rerank) and picking the right passage among many.
+- **Results from drawn cases.** Since 2026-12-07 every dimension asks fixed, hand-written cases (a run with
+  `--generated` still draws, and says so). Results of *Using tools*, *Code*, *Finding bugs in Java*, *Reading
+  pictures* and *Rebuilding a web page* from before that day came from drawn cases and are not comparable with
+  today's. The harness comparison uses the three hard Java cases.
+
+What to keep in mind when reading the numbers:
+
+- Files are compared, not models: a Q8 file of one model against a Q4 file of another.
+- With thinking, the limit of 8192 tokens cuts long thinkers (Qwen3.5-4B: about one answer in five); a cut answer
+  counts as not solved. The page "Points and what they cost" shows the cut answers and the points without them.
+- `--first-seed` asks the same cases again with other sampling seeds, to see whether a ranking holds.
+- Answers are constrained by a JSON schema on the server; how a server without that changes the scores has not been
+  measured.
 
 ## License
 
 AGPL-3.0-or-later. The pictures are drawn with the DejaVu fonts (`ai_serve_benchmark/assets/`, their licence is
-next to them).
+next to them). The game's pictures and sounds were drawn and synthesized by code for this repository.

@@ -112,3 +112,20 @@ def test_writing_asks_every_model_for_every_task_and_keeps_what_came_back(tmp_pa
     saved = json.loads((tmp_path / "texts.json").read_text(encoding="utf-8"))
     assert len(saved["texts"]) == 2 * n and {t["model"] for t in saved["texts"]} == {"m1"}
     assert saved["failed"] == {"broken": 2 * n} and out["world_seed"] == 1
+
+
+def test_a_vote_may_say_why_and_the_summary_keeps_it_with_its_pair():
+    key = {"pairs": {"p1": {"left": "a", "right": "b", "task": "t1"}, "p2": {"left": "b", "right": "a", "task": "t2"},
+                     "p3": {"left": "a", "right": "b", "task": "t1"}}}
+    votes = [{"pair": "p1", "choice": "left", "comment": " klingt weniger nach Werbung "},
+             {"pair": "p2", "choice": "equal", "comment": "beide zu lang"}, {"pair": "p3", "choice": "right"},
+             {"pair": "p9", "choice": "left", "comment": "unknown pair"}, {"pair": "p3", "choice": "right", "comment": 5}]
+    s = T.summary(key, votes)
+    assert s["votes"] == 3 and s["comments"] == [
+        {"pair": "p1", "task": "t1", "choice": "left", "comment": "klingt weniger nach Werbung", "better": "a",
+         "worse": "b"},
+        {"pair": "p2", "task": "t2", "choice": "equal", "comment": "beide zu lang", "better": None, "worse": None}]
+    text = T.report(s, key)
+    assert "klingt weniger nach Werbung" in text and "a over b" in text
+    page = T.page({"pairs": [], "unpaired": [], "outside_length": {}}, [])
+    assert "id=why" in page and "comment" in page

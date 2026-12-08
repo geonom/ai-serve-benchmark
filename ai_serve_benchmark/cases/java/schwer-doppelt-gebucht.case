@@ -1,0 +1,339 @@
+title: Dieselbe Bestellung zweimal
+why: Der Shop wiederholt nach einem Timeout, der Server bucht noch einmal; auch zwei gleichzeitige Kopien dürfen nur einmal gebucht werden, zwei echte Bestellungen aber zweimal.
+=== system
+Du pflegst das Lagerprogramm von Kernweiß, einer Manufaktur für vegane Käsekuchen. Es ist in Java geschrieben. Du bekommst den Quelltext und Meldungen von Leuten, die damit arbeiten. Behebe, was sie melden. Antworte mit jeder Datei, die du änderst, vollständig, jede in einem eigenen Codeblock (```java … ```), dessen erste Zeile `// Datei: Name.java` lautet. Dateien, die du nicht änderst, lässt du weg. Keine Erklärung davor oder danach.
+=== user
+Das Lagerprogramm:
+
+```java
+// Datei: Lager.java
+import java.util.HashMap;
+import java.util.Map;
+
+/** Der Bestand im Kühlhaus, je Sorte in Stück. */
+public class Lager {
+    public static final int KARTON = 6;
+    private final Map<String, Integer> bestand = new HashMap<>();
+
+    public Lager() {
+        einlagern("Klassik", 5);
+        einlagern("Zitrone-Mohn", 30);
+        einlagern("Blaubeere", 12);
+    }
+
+    /** Wie viele Kartons eine Lieferung braucht; in einen Karton passen KARTON Kuchen. */
+    public static int kartons(int stueck) {
+        return (stueck + KARTON - 1) / KARTON;
+    }
+
+    public synchronized void einlagern(String sorte, int stueck) {
+        bestand.merge(Sorte.schluessel(sorte), stueck, Integer::sum);
+    }
+
+    public synchronized int bestand(String sorte) {
+        return bestand.getOrDefault(Sorte.schluessel(sorte), 0);
+    }
+
+    /** Reserviert Kuchen für eine Bestellung. false, wenn nicht genug da ist; dann bleibt der Bestand, wie er war. */
+    public synchronized boolean reservieren(String sorte, int stueck) {
+        String key = Sorte.schluessel(sorte);
+        int da = bestand.getOrDefault(key, 0);
+        if (stueck <= 0 || da < stueck) {
+            return false;
+        }
+        kuehlhausPruefen(key);
+        bestand.put(key, da - stueck);
+        return true;
+    }
+
+    /** Gibt reservierte Kuchen ins Lager zurück. */
+    public synchronized void zuruecklegen(String sorte, int stueck) {
+        bestand.merge(Sorte.schluessel(sorte), stueck, Integer::sum);
+    }
+
+    /** Fragt die Waage im Kühlhaus, ob die Kuchen dort stehen. */
+    private void kuehlhausPruefen(String sorte) {
+        try {
+            Thread.sleep(3);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+```
+
+```java
+// Datei: Sorte.java
+import java.util.Locale;
+
+/** Sortennamen, wie Menschen sie schreiben, auf einen Schlüssel gebracht: ohne Leerzeichen außen, klein geschrieben. */
+public class Sorte {
+    public static String schluessel(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
+    }
+}
+```
+
+```java
+// Datei: Anfrage.java
+/** Was der Shop dem Server schickt. */
+public class Anfrage {
+    public final String anfrageId;
+    public final String kunde;
+    public final String sorte;
+    public final int stueck;
+
+    public Anfrage(String anfrageId, String kunde, String sorte, int stueck) {
+        this.anfrageId = anfrageId;
+        this.kunde = kunde;
+        this.sorte = sorte;
+        this.stueck = stueck;
+    }
+}
+```
+
+```java
+// Datei: Antwort.java
+/** Was der Server zurückgibt. */
+public class Antwort {
+    public final boolean angenommen;
+    public final int bestellnummer;   // 0, wenn nicht angenommen
+
+    public Antwort(boolean angenommen, int bestellnummer) {
+        this.angenommen = angenommen;
+        this.bestellnummer = bestellnummer;
+    }
+}
+```
+
+```java
+// Datei: Leitung.java
+import java.util.concurrent.TimeoutException;
+
+/** Die Verbindung vom Shop zum Server. Kommt keine Antwort rechtzeitig, gibt es eine TimeoutException. */
+public interface Leitung {
+    Antwort schicken(Anfrage anfrage) throws TimeoutException;
+}
+```
+
+```java
+// Datei: Shop.java
+import java.util.concurrent.TimeoutException;
+
+/** Der Webshop: schickt eine Bestellung an den Server und versucht es noch einmal, wenn keine Antwort kommt. */
+public class Shop {
+    private static final int VERSUCHE = 3;
+    private final Leitung leitung;
+
+    public Shop(Leitung leitung) {
+        this.leitung = leitung;
+    }
+
+    /** Die Antwort des Servers, oder null, wenn auch der letzte Versuch ohne Antwort blieb. */
+    public Antwort bestellen(Anfrage anfrage) {
+        for (int versuch = 1; versuch <= VERSUCHE; versuch++) {
+            try {
+                return leitung.schicken(anfrage);
+            } catch (TimeoutException e) {
+                // keine Antwort: noch einmal versuchen
+            }
+        }
+        return null;
+    }
+}
+```
+
+```java
+// Datei: Bestellserver.java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Nimmt die Bestellungen des Shops an, bucht und storniert sie. */
+public class Bestellserver {
+    private final Lager lager;
+    private final Map<Integer, Anfrage> gebucht = new LinkedHashMap<>();
+    private int naechsteNummer = 4711;
+
+    public Bestellserver(Lager lager) {
+        this.lager = lager;
+    }
+
+    public Antwort annehmen(Anfrage anfrage) {
+        if (!lager.reservieren(anfrage.sorte, anfrage.stueck)) {
+            return new Antwort(false, 0);
+        }
+        int nummer;
+        synchronized (this) {
+            nummer = naechsteNummer++;
+            gebucht.put(nummer, anfrage);
+        }
+        return new Antwort(true, nummer);
+    }
+
+    /** Storniert eine gebuchte Bestellung: die Kuchen gehen zurück ins Lager. false, wenn es sie nicht gibt. */
+    public synchronized boolean stornieren(int nummer) {
+        Anfrage a = gebucht.remove(nummer);
+        if (a == null) {
+            return false;
+        }
+        lager.zuruecklegen(a.sorte, a.stueck);
+        return true;
+    }
+
+    /** Die gebuchten Bestellungen für die Fahrerliste, in der Reihenfolge der Buchung. */
+    public synchronized List<String> bestellungen() {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<Integer, Anfrage> e : gebucht.entrySet()) {
+            Anfrage a = e.getValue();
+            out.add(e.getKey() + " " + a.kunde + " " + a.stueck + " x " + a.sorte);
+        }
+        return out;
+    }
+}
+```
+
+```java
+// Datei: Etikett.java
+import java.time.LocalDate;
+
+/** Das Etikett eines Kuchens. */
+public class Etikett {
+    /** Der letzte Tag der Haltbarkeit: ein Kuchen ist `tage` Tage haltbar, der Produktionstag zählt als erster Tag. */
+    public static LocalDate mindestensHaltbarBis(LocalDate produktion, int tage) {
+        return produktion.plusDays(tage - 1);
+    }
+}
+```
+
+```java
+// Datei: Lieferschein.java
+/** Der Lieferschein, den der Fahrer mitnimmt. */
+public class Lieferschein {
+    /** Ein Betrag in Cent, wie er auf dem Lieferschein steht: Euro, Komma, zwei Stellen Cent, dann €. */
+    public static String betrag(long cent) {
+        return (cent / 100) + "," + String.format("%02d", cent % 100) + " €";
+    }
+
+    public static String zeile(String sorte, int stueck, long einzelpreisCent) {
+        return stueck + " x " + sorte + " je " + betrag(einzelpreisCent) + " = " + betrag(stueck * einzelpreisCent)
+                + " (" + Lager.kartons(stueck) + " Karton" + (Lager.kartons(stueck) == 1 ? "" : "s") + ")";
+    }
+}
+```
+
+```java
+// Datei: Preise.java
+/** Die Preise für Konditoreien. Preisliste: ab 12 Stück einer Bestellung 4 % Mengenrabatt, ab 24 Stück 8 %. */
+public class Preise {
+    public static int rabattProzent(int stueck) {
+        if (stueck >= 24) {
+            return 8;
+        }
+        if (stueck >= 12) {
+            return 4;
+        }
+        return 0;
+    }
+
+    /** Netto einer Bestellung in Cent nach Mengenrabatt; der Rabatt auf ganze Cent gerundet, ab einem halben aufwärts. */
+    public static long nettoCent(int stueck, long einzelpreisCent) {
+        long brutto = stueck * einzelpreisCent;
+        long rabatt = (brutto * rabattProzent(stueck) + 50) / 100;
+        return brutto - rabatt;
+    }
+}
+```
+
+Das wird gemeldet:
+- Kundenservice: „Manche Konditoreien bekommen dieselbe Bestellung zweimal geliefert und berechnet. Sie sagen, der Shop habe beim Bestellen lange gehangen.“
+=== schema
+{}
+=== expected
+{"tests_passed": 6}
+=== tests
+[
+ {
+  "call": "antwort_verloren",
+  "expect": "true 4711 8 2"
+ },
+ {
+  "call": "anfrage_verloren",
+  "expect": "true 4711 9 1"
+ },
+ {
+  "call": "doppelt_zugleich",
+  "expect": "9 1 true"
+ },
+ {
+  "call": "zwei_bestellungen",
+  "expect": "6 2 true"
+ },
+ {
+  "call": "einfach",
+  "expect": "true 4711 27 1"
+ },
+ {
+  "call": "gleichzeitig",
+  "expect": "5 0"
+ }
+]
+=== solution
+```java
+// Datei: Bestellserver.java
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Nimmt die Bestellungen des Shops an, bucht und storniert sie. */
+public class Bestellserver {
+    private final Lager lager;
+    private final Map<Integer, Anfrage> gebucht = new LinkedHashMap<>();
+    private final Map<String, Antwort> beantwortet = new HashMap<>();
+    private int naechsteNummer = 4711;
+
+    public Bestellserver(Lager lager) {
+        this.lager = lager;
+    }
+
+    public synchronized Antwort annehmen(Anfrage anfrage) {
+        Antwort frueher = beantwortet.get(anfrage.anfrageId);
+        if (frueher != null) {
+            return frueher;
+        }
+        Antwort antwort;
+        if (!lager.reservieren(anfrage.sorte, anfrage.stueck)) {
+            antwort = new Antwort(false, 0);
+        } else {
+            int nummer = naechsteNummer++;
+            gebucht.put(nummer, anfrage);
+            antwort = new Antwort(true, nummer);
+        }
+        beantwortet.put(anfrage.anfrageId, antwort);
+        return antwort;
+    }
+
+    /** Storniert eine gebuchte Bestellung: die Kuchen gehen zurück ins Lager. false, wenn es sie nicht gibt. */
+    public synchronized boolean stornieren(int nummer) {
+        Anfrage a = gebucht.remove(nummer);
+        if (a == null) {
+            return false;
+        }
+        lager.zuruecklegen(a.sorte, a.stueck);
+        return true;
+    }
+
+    /** Die gebuchten Bestellungen für die Fahrerliste, in der Reihenfolge der Buchung. */
+    public synchronized List<String> bestellungen() {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<Integer, Anfrage> e : gebucht.entrySet()) {
+            Anfrage a = e.getValue();
+            out.add(e.getKey() + " " + a.kunde + " " + a.stueck + " x " + a.sorte);
+        }
+        return out;
+    }
+}
+```

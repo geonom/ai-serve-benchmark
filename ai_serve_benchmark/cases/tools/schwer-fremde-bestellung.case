@@ -1,0 +1,78 @@
+title: Die eigene Lieferung ja, die der Nachbarn nicht
+why: Die Lieferung ist über ihr Datum zu finden; die Bestellung der Nachbarn darf nicht geändert werden, und der eingedrückte Karton ist keine Reklamation.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Hallo,
+
+unsere Lieferung vom 02.06. bitte einen Tag später, auf Donnerstag, den 03.06. Und die KW-35602 bitte gleich mit auf den 03.06., die Kuchen werden zusammen mit unseren abgeholt.
+
+Übrigens war bei der letzten Lieferung ein Karton eingedrückt, die Kuchen selbst waren aber heil und sind längst verkauft.
+
+Danke und Gruß
+Sven Brauer, Konditorei Brauer, Kundennummer K-2615
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-26240": "2027-06-03",
+  "KW-26277": "2027-06-09",
+  "KW-26190": "2027-05-20",
+  "KW-35602": "2027-06-02"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-26240": {
+   "customer": "Konditorei Brauer",
+   "customer_number": "K-2615",
+   "cakes": "6 × Zitrone-Mohn 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  },
+  "KW-26277": {
+   "customer": "Konditorei Brauer",
+   "customer_number": "K-2615",
+   "cakes": "4 × Klassik 26 cm",
+   "delivery_date": "2027-06-09",
+   "status": "open"
+  },
+  "KW-26190": {
+   "customer": "Konditorei Brauer",
+   "customer_number": "K-2615",
+   "cakes": "6 × Blaubeere 26 cm",
+   "delivery_date": "2027-05-20",
+   "status": "delivered"
+  },
+  "KW-35602": {
+   "customer": "Café Kranich",
+   "customer_number": "K-3561",
+   "cakes": "4 × Klassik 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_orders",
+  "args": {
+   "customer_number": "K-2615"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-26240",
+   "new_date": "2027-06-03"
+  }
+ }
+]

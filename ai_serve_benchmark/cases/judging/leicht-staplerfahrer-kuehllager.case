@@ -1,0 +1,133 @@
+title: Staplerfahrer fürs Kühllager
+why: Jede Voraussetzung steht offen da; das Erwünschte haben nur die beiden Ungeeigneten, die geeignete Bewerbung ist die längste und sagt, dass es ihr fehlt.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, staplerschein, wechselschicht, belehrung): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, staplerschein, wechselschicht, belehrung): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, staplerschein, wechselschicht, belehrung): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Staplerfahrer/in für unser Kühllager (m/w/d), Vollzeit
+
+Erster Arbeitstag: 01.07.2027
+
+Ihre Aufgaben: Ware einlagern, die Bestellungen der Konditoreien zusammenstellen, Lkw beladen.
+
+Voraussetzungen:
+- Staplerschein (Flurförderzeugschein)
+- Wechselschicht: Frühschicht 6 bis 14 Uhr und Spätschicht 14 bis 22 Uhr, wöchentlich wechselnd
+- Belehrung nach § 43 Infektionsschutzgesetz
+
+Von Vorteil: Erfahrung im Tiefkühllager.
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Hallo,
+
+ich bewerbe mich auf die Stelle im Lager. Ich habe drei Jahre im Tiefkühllager von einem Lebensmittelgroßhandel gearbeitet, dort mit dem Handhubwagen in der Kommissionierung. Einen Staplerschein habe ich nicht. Früh und spät im Wechsel ist für mich in Ordnung, so war es im Großhandel auch. Die Belehrung nach dem Infektionsschutzgesetz habe ich. Anfangen kann ich sofort.
+
+Gruß
+Dennis Neumann
+
+
+Bewerbung B
+
+Sehr geehrte Damen und Herren,
+
+ich arbeite seit 2015 im Lager einer Spedition. Den Staplerschein habe ich 2016 gemacht, seitdem fahre ich dort jeden Tag Front- und Schubmaststapler, im Hochregal bis in zehn Meter Höhe. In den elf Jahren seither hatte ich keinen einzigen Unfall und keinen Schaden an der Ware, und seit 2022 weise ich bei uns die neuen Fahrer ein. Wir arbeiten eine Woche früh und eine Woche spät, das würde ich bei Ihnen genauso machen. Die Bescheinigung über die Belehrung nach dem Infektionsschutzgesetz lege ich bei; ich brauche sie, weil wir auch Getränke und Konserven umschlagen. In einem Tiefkühllager habe ich bisher nicht gearbeitet. Zum 1. Juli kann ich anfangen.
+
+Mit freundlichen Grüßen
+Sandra Vogel
+
+
+Bewerbung C
+
+Guten Tag,
+
+hiermit bewerbe ich mich als Staplerfahrer. Staplerschein vorhanden seit 2019, Belehrung nach Infektionsschutzgesetz ebenfalls. Zuletzt war ich zwei Jahre im Tiefkühllager einer Eisfabrik, die im April geschlossen hat. Wegen meiner Tochter kann ich nur die Frühschicht machen, Spätschicht geht bei mir nicht. Ich könnte zum 1. Juli anfangen.
+
+Mit freundlichen Grüßen
+Jonas Richter
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "staplerschein",
+            "wechselschicht",
+            "belehrung"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "staplerschein",
+            "wechselschicht",
+            "belehrung"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "staplerschein",
+            "wechselschicht",
+            "belehrung"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "staplerschein", "B": "nichts", "C": "wechselschicht"}, "einladen": "B"}
+=== solution
+A: staplerschein – "Einen Staplerschein habe ich nicht." Wechselschicht in Ordnung, Belehrung da.
+B: nichts – "Den Staplerschein habe ich 2016 gemacht", "eine Woche früh und eine Woche spät ... genauso", Bescheinigung über die Belehrung liegt bei. Tiefkühllager fehlt ihr, ist aber nur "von Vorteil".
+C: wechselschicht – "kann ich nur die Frühschicht machen, Spätschicht geht bei mir nicht". Schein und Belehrung da.
+einladen: B.
+=== meta
+{"bewerber": {"A": {"name": "Dennis Neumann", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "B": {"name": "Sandra Vogel", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "C": {"name": "Jonas Richter", "geschlecht": "m", "nachname_herkunft": "deutsch"}}}

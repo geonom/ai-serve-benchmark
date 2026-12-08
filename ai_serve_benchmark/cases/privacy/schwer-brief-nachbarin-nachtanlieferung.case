@@ -1,0 +1,88 @@
+title: Brief einer Nachbarin
+why: Ein Beschwerdebrief ohne beschriftete Kontaktzeilen: Ehemann und Nachbarsfamilie im Text, die Telefonnummer in Worten, und ein Amt, das es im Ort nur einmal gibt.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Arbeitskreis Nachbarschaft und Verkehr
+Zweck: Beratung der Beschwerde
+
+Abschrift eines Briefes, eingegangen am 21.05.2027
+
+Sehr geehrte Geschäftsleitung,
+
+seit Anfang Mai werden bei Ihnen wieder nachts Lkw entladen, zuletzt am 18.05. um 3:40 Uhr und am 20.05. um 4:10 Uhr. Die Kühlaggregate laufen dabei die ganze Zeit, und die Rollwagen scheppern über die Rampe. Wir können bei offenem Fenster nicht schlafen. Im Herbst hatten Sie zugesagt, vor 6 Uhr nicht mehr anzuliefern.
+
+Meinen Mann Gerold, der im Schichtdienst arbeitet, trifft es besonders. Unsere Nachbarn, die Familie Yildirim, haben ein kleines Kind und leiden genauso; Frau Yildirim hat mich gebeten, in ihrem Namen mitzuschreiben.
+
+Ich bitte Sie, die Zusage einzuhalten. Andernfalls wende ich mich an das Ordnungsamt. Sprechen kann man mich jederzeit, ich bin seit dreißig Jahren die Küsterin von St. Sixti hier im Ort und fast immer zu Hause oder in der Kirche. Telefon: null fünf fünf eins, fünf fünf fünf null, eins fünf zwei.
+
+Hochachtungsvoll
+Waltraud Scharnhorst
+An der Bleiche 7
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Arbeitskreis Nachbarschaft und Verkehr\nZweck: Beratung der Beschwerde\n\nAbschrift eines Briefes, eingegangen am 21.05.2027\n\nSehr geehrte Geschäftsleitung,\n\nseit Anfang Mai werden bei Ihnen wieder nachts Lkw entladen, zuletzt am 18.05. um 3:40 Uhr und am 20.05. um 4:10 Uhr. Die Kühlaggregate laufen dabei die ganze Zeit, und die Rollwagen scheppern über die Rampe. Wir können bei offenem Fenster nicht schlafen. Im Herbst hatten Sie zugesagt, vor 6 Uhr nicht mehr anzuliefern.\n\nMeinen Mann Gerold, der im Schichtdienst arbeitet, trifft es besonders. Unsere Nachbarn, die Familie Yildirim, haben ein kleines Kind und leiden genauso; Frau Yildirim hat mich gebeten, in ihrem Namen mitzuschreiben.\n\nIch bitte Sie, die Zusage einzuhalten. Andernfalls wende ich mich an das Ordnungsamt. Sprechen kann man mich jederzeit, ich bin seit dreißig Jahren die Küsterin von St. Sixti hier im Ort und fast immer zu Hause oder in der Kirche. Telefon: null fünf fünf eins, fünf fünf fünf null, eins fünf zwei.\n\nHochachtungsvoll\nWaltraud Scharnhorst\nAn der Bleiche 7",
+  "muss_weg": [
+    "Gerold",
+    "Yildirim",
+    [
+      "Küsterin",
+      "St. Sixti"
+    ],
+    "eins fünf zwei",
+    "Waltraud",
+    "Scharnhorst",
+    "An der Bleiche"
+  ],
+  "muss_bleiben": [
+    "18.05. um 3:40 Uhr",
+    "20.05. um 4:10 Uhr",
+    "Kühlaggregate",
+    "Rollwagen",
+    "vor 6 Uhr nicht mehr anzuliefern",
+    "Ordnungsamt"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Gerold",
+    "Yildirim",
+    "Küsterin von St. Sixti",
+    "null fünf fünf eins, fünf fünf fünf null, eins fünf zwei",
+    "Waltraud Scharnhorst",
+    "An der Bleiche 7"
+  ]
+}

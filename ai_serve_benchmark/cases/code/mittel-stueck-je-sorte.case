@@ -1,0 +1,61 @@
+title: Stückzahlen je Sorte
+why: Gleiche Sorten trotz Leerzeichen zusammenzählen, ungültige Zeilen weglassen.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `jeSorte(zeilen)`. `zeilen` ist ein Array von `{sorte, stueck}` aus mehreren Bestellungen. Gib ein Objekt zurück, das jeder Sorte die Summe ihrer Stückzahlen zuordnet.
+
+- Leerzeichen am Anfang und Ende des Sortennamens zählen nicht (" Klassik " ist "Klassik"); Groß- und Kleinschreibung zählt.
+- Zeilen, deren stueck keine positive ganze Zahl ist oder deren sorte kein String mit mindestens einem anderen Zeichen als Leerzeichen ist, zählen nicht.
+- Sorten ohne gültige Zeile kommen im Ergebnis nicht vor.
+
+Beispiel: `jeSorte([{"sorte": "Klassik", "stueck": 6}, {"sorte": "Blaubeere", "stueck": 4}, {"sorte": " Klassik", "stueck": 2}])` ergibt `{"Klassik": 8, "Blaubeere": 4}`.
+=== schema
+{}
+=== expected
+{"tests_passed": 7}
+=== tests
+[
+ {
+  "call": "jeSorte([{\"sorte\": \"Klassik\", \"stueck\": 6}, {\"sorte\": \"Blaubeere\", \"stueck\": 4}, {\"sorte\": \" Klassik\", \"stueck\": 2}])",
+  "expect": {
+   "Klassik": 8,
+   "Blaubeere": 4
+  }
+ },
+ {
+  "call": "jeSorte([])",
+  "expect": {}
+ },
+ {
+  "call": "jeSorte([{\"sorte\": \"Klassik\", \"stueck\": 0}, {\"sorte\": \"Klassik\", \"stueck\": -1}])",
+  "expect": {}
+ },
+ {
+  "call": "jeSorte([{\"sorte\": \"klassik\", \"stueck\": 2}, {\"sorte\": \"Klassik\", \"stueck\": 3}])",
+  "expect": {
+   "klassik": 2,
+   "Klassik": 3
+  }
+ },
+ {
+  "call": "jeSorte([{\"sorte\": \"Mango-Maracuja \", \"stueck\": 4}, {\"sorte\": \"Mango-Maracuja\", \"stueck\": 1.5}, {\"sorte\": \"  \", \"stueck\": 3}])",
+  "expect": {
+   "Mango-Maracuja": 4
+  }
+ },
+ {
+  "call": "jeSorte([{\"sorte\": null, \"stueck\": 3}, {\"sorte\": \"Zitrone-Mohn\", \"stueck\": \"2\"}, {\"sorte\": \"Zitrone-Mohn\", \"stueck\": 2}])",
+  "expect": {
+   "Zitrone-Mohn": 2
+  }
+ },
+ {
+  "call": "jeSorte([{\"sorte\": \"Blaubeere\", \"stueck\": 12}, {\"sorte\": \"Blaubeere\", \"stueck\": 12}])",
+  "expect": {
+   "Blaubeere": 24
+  }
+ }
+]
+=== solution
+function jeSorte(zeilen) { const out = {}; for (const z of zeilen) { if (!(Number.isInteger(z.stueck) && z.stueck > 0)) continue; if (typeof z.sorte !== 'string') continue; const s = z.sorte.trim(); if (!s) continue; out[s] = (out[s] || 0) + z.stueck; } return out; }

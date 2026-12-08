@@ -7,7 +7,10 @@ Against the two biases that spoil such comparisons:
   most MAX_LENGTH_GAP of the longer one. Texts outside are counted per model and not shown.
 - position: over all pairs every model stands left as often as right (one apart at most), and the pairs come in a
   shuffled order. The summary shows how often the rater chose left and right.
-The page holds no model name; which pair was which is in a separate key file. Texts are shown as plain text."""
+The page holds no model name; which pair was which is in a separate key file. Texts are shown as plain text.
+
+With every vote the rater may write why (`comment`). The comments are kept with the votes and listed by the
+summary with the pair they belong to -- raw material for finding out later which criteria people really use."""
 from __future__ import annotations
 
 import datetime as dt
@@ -190,7 +193,8 @@ p{margin:6px 0;color:var(--muted)}.brief{color:var(--fg);font-weight:600;margin-
 .text b{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
 .buttons{display:flex;gap:10px;flex-wrap:wrap}button{font:inherit;padding:9px 16px;border-radius:8px;
 border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}button:hover{border-color:var(--bar)}
-textarea{width:100%;height:180px;font:13px monospace}a{color:var(--bar)}
+textarea{width:100%;height:180px;font:13px monospace}textarea.why{height:90px;font:inherit;padding:8px;
+border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}label{color:var(--muted)}a{color:var(--bar)}
 """
 
 _JS = """
@@ -199,20 +203,24 @@ const STORE = 'ai-serve-benchmark-votes-' + DATA.stamp;
 let votes = {};
 try { votes = JSON.parse(localStorage.getItem(STORE) || '{}') } catch (e) {}
 const $ = id => document.getElementById(id);
+const choice = v => (v && typeof v === 'object') ? v.choice : v;     // votes saved before comments existed
 function save() { try { localStorage.setItem(STORE, JSON.stringify(votes)) } catch (e) {} }
 function show() {
   const next = DATA.pairs.find(p => !(p.id in votes));
   $('count').textContent = Object.keys(votes).length + ' of ' + DATA.pairs.length + ' compared';
   $('work').hidden = !next; $('done').hidden = !!next;
   if (!next) {
-    const out = JSON.stringify(DATA.pairs.map(p => ({pair: p.id, choice: votes[p.id]})), null, 1);
+    const out = JSON.stringify(DATA.pairs.map(p => ({pair: p.id, choice: choice(votes[p.id]),
+                                                     comment: (votes[p.id] || {}).comment || ''})), null, 1);
     $('out').value = out;
     $('file').href = URL.createObjectURL(new Blob([out], {type: 'application/json'}));
     return;
   }
   $('brief').textContent = DATA.briefs[next.task];
   $('left').textContent = next.left; $('right').textContent = next.right;
-  for (const c of ['left', 'equal', 'right']) $('b-' + c).onclick = () => { votes[next.id] = c; save(); show(); scrollTo(0, 0) };
+  $('why').value = '';
+  for (const c of ['left', 'equal', 'right']) $('b-' + c).onclick = () => {
+    votes[next.id] = {choice: c, comment: $('why').value.trim().slice(0, 2000)}; save(); show(); scrollTo(0, 0) };
 }
 $('again').onclick = () => { votes = {}; save(); show() };
 show();
@@ -234,7 +242,10 @@ def page(made: Dict[str, Any], task_list: List[Dict[str, Any]]) -> str:
             "<div class=text><b>Text 1</b><span id=left></span></div>"
             "<div class=text><b>Text 2</b><span id=right></span></div></div><div class=buttons>"
             "<button id=b-left>Text 1 is better</button><button id=b-equal>About the same</button>"
-            "<button id=b-right>Text 2 is better</button></div></div>"
+            "<button id=b-right>Text 2 is better</button></div>"
+            "<p><label for=why>Why? What made the difference -- in your own words (optional; kept with the "
+            "vote, so that the criteria people really use can be collected later)</label></p>"
+            "<textarea id=why class=why maxlength=2000></textarea></div>"
             "<div id=done hidden><p class=brief>Done. Save the votes and hand them to "
             "<code>python -m ai_serve_benchmark votes</code>.</p><p><a id=file download='votes.json'>votes.json</a>"
             "</p><textarea id=out readonly></textarea><p><button id=again>Start again</button></p></div>"
@@ -250,9 +261,11 @@ def summary(key_file: Dict[str, Any], votes: List[Dict[str, Any]]) -> Dict[str, 
         for m in (p["left"], p["right"]):
             models.setdefault(m, {"better": 0, "worse": 0, "equal": 0, "compared": 0})
     seen: Dict[str, str] = {}
+    said: Dict[str, str] = {}
     for v in votes:
         if isinstance(v, dict) and v.get("pair") in known and v.get("choice") in CHOICES:
             seen[v["pair"]] = v["choice"]
+            said[v["pair"]] = v["comment"].strip()[:2000] if isinstance(v.get("comment"), str) else ""
     for pid, choice in seen.items():
         left, right = models[known[pid]["left"]], models[known[pid]["right"]]
         left["compared"] += 1
@@ -263,7 +276,11 @@ def summary(key_file: Dict[str, Any], votes: List[Dict[str, Any]]) -> Dict[str, 
         else:
             (left if choice == "left" else right)["better"] += 1
             (right if choice == "left" else left)["worse"] += 1
-    return {"models": models, "votes": len(seen), "missing": len(known) - len(seen),
+    comments = [{"pair": pid, "task": known[pid]["task"], "choice": seen[pid], "comment": text,
+                 "better": None if seen[pid] == "equal" else known[pid][seen[pid]],
+                 "worse": None if seen[pid] == "equal" else known[pid]["right" if seen[pid] == "left" else "left"]}
+                for pid, text in sorted(said.items()) if text]
+    return {"models": models, "votes": len(seen), "missing": len(known) - len(seen), "comments": comments,
             "left_chosen": sum(c == "left" for c in seen.values()),
             "right_chosen": sum(c == "right" for c in seen.values())}
 
@@ -278,5 +295,10 @@ def report(s: Dict[str, Any], key_file: Dict[str, Any]) -> str:
         lines.append(f"  {m}: {n} text(s) outside the length asked for, not compared")
     for u in key_file.get("unpaired") or []:
         lines.append(f"  no pair for {' / '.join(u['models'])} on {u['task']}: {u['why']}")
+    if s.get("comments"):
+        lines.append("What the rater wrote:")
+        for c in s["comments"]:
+            who = "about the same" if not c["better"] else f"{c['better']} over {c['worse']}"
+            lines.append(f"  {c['pair']} ({c['task']}; {who}): {c['comment']}")
     return "\n".join(lines)
 

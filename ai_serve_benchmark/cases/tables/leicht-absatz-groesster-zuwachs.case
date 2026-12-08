@@ -1,0 +1,66 @@
+title: Welche Sorte legt am meisten zu?
+why: In einer Absatztabelle mit drei Wochen und Summenzeile die zwei gefragten Spalten vergleichen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die gefragte Sorte
+- zuwachs_stueck (ganze Zahl): um wie viele Stück diese Sorte zugelegt hat
+=== user
+Absatz nach Sorte in Stück (alle Größen), Auswertung Vertrieb
+
+| Sorte | KW 18 | KW 19 | KW 20 |
+|---|---|---|---|
+| Klassik | 412 | 398 | 431 |
+| Zitrone-Mohn | 187 | 204 | 229 |
+| Blaubeere | 256 | 241 | 283 |
+| Schoko-Haselnuss | 301 | 322 | 318 |
+| Mango-Maracuja | 143 | 171 | 198 |
+| Summe | 1299 | 1336 | 1459 |
+
+Frage aus dem Vertrieb: Welche Sorte hat von KW 19 auf KW 20 am meisten Stück zugelegt, und um wie viele?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "sorte",
+    "zuwachs_stueck"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "sorte": {
+      "type": "string",
+      "enum": [
+        "klassik",
+        "zitrone_mohn",
+        "blaubeere",
+        "schoko_haselnuss",
+        "mango_maracuja"
+      ]
+    },
+    "zuwachs_stueck": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"sorte": "blaubeere", "zuwachs_stueck": 42}
+=== solution
+sorte: KW 20 − KW 19: Klassik 33, Zitrone-Mohn 25, Blaubeere 42, Schoko-Haselnuss −4, Mango-Maracuja 27 → blaubeere.
+zuwachs_stueck: 283 − 241 = 42.

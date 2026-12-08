@@ -1,0 +1,81 @@
+title: Ein gescannter Preisnachtrag mit Handschrift
+why: Ein schief gescannter Nachtrag eines Lieferanten: der Mengenpreis hängt an einer Fußnote, eine Frist ist durchgestrichen und von Hand ersetzt, ob das gilt, regelt das Dokument selbst.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- cashew_bruch_eur_je_kg (Zahl oder null): der Preis je Kilogramm Cashewkerne Bruch für diesen Abruf
+- abruf_eur (Zahl oder null): der Preis des ganzen Abrufs in Euro
+- zahlungsziel_tage (ganze Zahl oder null): wie viele Tage nach Rechnungsdatum die Rechnung fällig ist
+- mindestabruf_kg (ganze Zahl oder null): die Mindestmenge je Abruf und Artikel in Kilogramm
+- preise_fest_bis (Datum oder null): bis zu welchem Tag die Preise fest sind
+=== user
+Wir rufen heute 1.200 kg Cashewkerne Bruch und 2.400 kg Haselnusskerne geröstet ab, beides zur Lieferung am 15.06.2027. Was kostet das Kilogramm Cashewkerne Bruch bei diesem Abruf, und was kostet der ganze Abruf? Wie viele Tage nach Rechnungsdatum müssen wir zahlen? Wie viele Kilogramm eines Artikels müssen wir je Abruf mindestens abrufen? Bis wann sind die Preise fest?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "cashew_bruch_eur_je_kg",
+  "abruf_eur",
+  "zahlungsziel_tage",
+  "mindestabruf_kg",
+  "preise_fest_bis"
+ ],
+ "properties": {
+  "cashew_bruch_eur_je_kg": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "abruf_eur": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "zahlungsziel_tage": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "mindestabruf_kg": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "preise_fest_bis": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "cashew_bruch_eur_je_kg": 7.9,
+ "abruf_eur": 37440.0,
+ "zahlungsziel_tage": 28,
+ "mindestabruf_kg": 300,
+ "preise_fest_bis": "2027-09-30"
+}
+=== images
+["preisnachtrag-scan-s1.jpg", "preisnachtrag-scan-s2.jpg"]
+=== solution
+Liefertermin 15.06.2027 liegt ab 01.05.2027: neue Preise. Cashew Bruch 1.200 kg < 2.000 kg je Artikel (Fußnote 1: nicht die Summe über Artikel): 7,90; 1.200 × 7,90 = 9.480,00. Haselnuss 2.400 kg ≥ 2.000 kg: 11,65; 2.400 × 11,65 = 27.960,00. Summe 37.440,00. Zahlungsziel: gedruckt 21, von Hand in 28 geändert, mit Datum und Namenszeichen beider Parteien (CJ 18.3.27, HAa 22.3.27) – gilt nach Ziffer 4. Der Bleistiftvermerk bei den Mandeln ist ohne Namenszeichen und ändert nichts. Mindestabruf 300 kg (Ziffer 3). Fest bis 30.09.2027 (Ziffer 1). Die AGB auf Seite 2 (14 Tage) gelten nur ergänzend.

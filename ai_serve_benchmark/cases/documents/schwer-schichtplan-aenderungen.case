@@ -1,0 +1,103 @@
+title: Schichtplan mit späteren Änderungen
+why: Ein Schichtplan als Tabelle, dessen Einträge eine Änderungsliste darunter zum Teil ersetzt; gezählt wird der geltende Stand.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- frueh_donnerstag (ganze Zahl oder null): die Zahl der Personen in der Frühschicht am Donnerstag, 27.05.
+- spaet_donnerstag (ganze Zahl oder null): die Zahl der Personen in der Spätschicht am Donnerstag, 27.05.
+- sommer_freitag (einer von: frueh, spaet, frei, urlaub oder null): was für Paul Sommer am Freitag, 28.05., gilt
+- demir_schichten (ganze Zahl oder null): die Zahl der Schichten, die Emre Demir in dieser Woche arbeitet
+=== user
+DOKUMENT:
+SCHICHTPLAN Produktion – KW 21 (24.05. bis 29.05.2027)
+Kernweiß Manufaktur · Aushang vom 14.05.2027 · erstellt von Felix Brandl
+
+F = Frühschicht 05:30–13:30 Uhr · S = Spätschicht 13:30–21:30 Uhr · U = Urlaub · – = frei
+Mindestbesetzung: Frühschicht 4, Spätschicht 3. * = Ersthelferin oder Ersthelfer
+
+| Name | Mo 24.05. | Di 25.05. | Mi 26.05. | Do 27.05. | Fr 28.05. | Sa 29.05. |
+|---|---|---|---|---|---|---|
+| Aylin Kaya * | F | F | F | F | F | – |
+| Tom Fischer | F | F | F | F | F | – |
+| Emre Demir | F | F | F | F | – | F |
+| Greta Lindqvist | F | F | – | F | F | F |
+| Paul Sommer | S | S | S | S | – | – |
+| Hanna Wolff * | S | S | S | S | S | S |
+| Jonas Richter | S | S | S | – | S | S |
+| Lea Novak | – | S | S | S | S | – |
+| Noah Petersen | U | U | U | F | F | F |
+| Ida Hoffmann | – | F | F | – | S | – |
+
+Am Samstag endet die Spätschicht um 19:30 Uhr. Tauschwünsche bis Mittwoch der Vorwoche an die Produktionsleitung.
+
+ÄNDERUNGEN – Stand 21.05.2027
+- Do 27.05.: Lea Novak Frühschicht statt Spätschicht.
+- Do 27.05.: Emre Demir Spätschicht statt Frühschicht.
+- Do 27.05.: Ida Hoffmann Spätschicht statt frei.
+- Noah Petersen: Urlaub verlängert bis einschließlich Do 27.05.
+- Fr 28.05.: Tom Fischer Urlaub. Paul Sommer übernimmt die Frühschicht statt frei.
+- Sa 29.05.: Emre Demir frei statt Frühschicht.
+
+FRAGE: Wie viele Personen arbeiten am Donnerstag in der Frühschicht und wie viele in der Spätschicht? Was hat Paul Sommer am Freitag? Und wie viele Schichten arbeitet Emre Demir in dieser Woche insgesamt?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frueh_donnerstag",
+    "spaet_donnerstag",
+    "sommer_freitag",
+    "demir_schichten"
+  ],
+  "properties": {
+    "frueh_donnerstag": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "spaet_donnerstag": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "sommer_freitag": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "frueh",
+        "spaet",
+        "frei",
+        "urlaub",
+        null
+      ]
+    },
+    "demir_schichten": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"frueh_donnerstag": 4, "spaet_donnerstag": 4, "sommer_freitag": "frueh", "demir_schichten": 4}
+=== solution
+frueh_donnerstag: 4 – Tabelle Do: Kaya, Fischer, Demir, Lindqvist, Petersen; nach den Änderungen Demir und Petersen heraus, Novak dazu: Kaya, Fischer, Lindqvist, Novak.
+spaet_donnerstag: 4 – Tabelle Do: Sommer, Wolff, Novak; nach den Änderungen Novak heraus, Demir und Hoffmann dazu: Sommer, Wolff, Demir, Hoffmann.
+sommer_freitag: frueh – Änderung Fr 28.05. (Tabelle: frei).
+demir_schichten: 4 – Mo, Di, Mi Früh, Do Spät (Änderung), Fr frei, Sa frei (Änderung; Tabelle: 5).

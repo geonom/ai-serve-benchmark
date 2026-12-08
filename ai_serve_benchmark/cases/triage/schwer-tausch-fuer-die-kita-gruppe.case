@@ -1,0 +1,98 @@
+title: Sortentausch für eine Kita-Gruppe
+why: Eine Änderungsmail enthält eine Frage nach der Verträglichkeit bei Erdnussallergie; welche von zwei bestätigten Bestellungen gemeint ist, folgt nur aus „übermorgen“ und dem zitierten Liefertag.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: AW: Auftragsbestätigung KW-61207 / KW-61388
+
+Hallo Frau Krüger,
+
+danke für die Bestätigung. Eine Änderung habe ich noch: In der Lieferung für übermorgen bitte die zwei Schoko-Haselnuss gegen zwei Klassik tauschen, gleiche Größe.
+
+Hintergrund: Am Mittwochvormittag kommt eine Kita-Gruppe zum Zuschauen in die Backstube, und die Erzieherin hat uns vorab gesagt, dass zwei der Kinder eine Erdnussallergie haben. Mit Haselnuss wollen wir es da gar nicht erst versuchen. Können die beiden denn den Klassik essen, oder kann da Erdnuss drin sein, auch in Spuren? Sonst nehmen wir statt Klassik lieber Zitrone-Mohn.
+
+Die Samstagslieferung wollte ich erst um zwei Blaubeere kürzen, aber die lassen wir so, wie sie ist.
+
+Viele Grüße
+Lea Schubert
+Backhaus Grünewald, Gotha
+Kd.-Nr. K-3307 · Tel. 03621 85 40 12
+
+> Am 21.05.2027 schrieb Mila Krüger:
+> Guten Tag Frau Schubert, hiermit bestätigen wir Ihre beiden Bestellungen:
+> KW-61207 – Lieferung Samstag, 29.05.2027: 4 × Blaubeere 20 cm, 6 × Klassik 26 cm
+> KW-61388 – Lieferung Mittwoch, 26.05.2027: 2 × Schoko-Haselnuss 20 cm, 4 × Zitrone-Mohn 20 cm
+> Die Rechnung kommt wie gewohnt mit der Lieferung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "qualitaetssicherung", "absender": "konditorei", "allergen_bezug": true, "bestellnummer": "KW-61388"}
+=== solution
+allergen_bezug/abteilung: "Können die beiden denn den Klassik essen, oder kann da Erdnuss drin sein?" fragt nach der Verträglichkeit bei Erdnussallergie -> Regel 1: qualitaetssicherung, true (geht dem Sortentausch, sonst kundenservice, vor).
+absender: Backhaus Grünewald -> konditorei.
+bestellnummer: Tausch und Frage betreffen die Lieferung übermorgen = Mittwoch, 26.05.2027 (auch "Mittwochvormittag") -> laut Zitat KW-61388. KW-61207 ist die Samstagslieferung, die bleibt, wie sie ist.

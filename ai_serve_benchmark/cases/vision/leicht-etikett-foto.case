@@ -1,0 +1,40 @@
+title: Ein Etikett als schiefes Handyfoto
+why: Ein Etikett als schiefes Handyfoto: Charge, Datum und Durchmesser ablesen.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Welche Charge, welches Mindesthaltbarkeitsdatum und welcher Durchmesser stehen auf dem Etikett?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "charge",
+  "mhd",
+  "durchmesser_cm"
+ ],
+ "properties": {
+  "charge": {
+   "type": "string"
+  },
+  "mhd": {
+   "type": "string",
+   "description": "YYYY-MM-DD"
+  },
+  "durchmesser_cm": {
+   "type": "integer"
+  }
+ }
+}
+=== expected
+{
+ "charge": "L1766-C",
+ "mhd": "2027-06-02",
+ "durchmesser_cm": 20
+}
+=== images
+["leicht-etikett-foto.jpg"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

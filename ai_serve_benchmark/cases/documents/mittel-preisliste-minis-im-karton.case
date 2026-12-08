@@ -1,0 +1,84 @@
+title: Minis kosten je Karton
+why: Preise aus einer Liste mit Fußnoten lesen: Preis je Karton statt je Stück, ein Saisonaufschlag, der noch nicht gilt, und ein Artikel, den es nicht gibt.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- mini_stueckpreis_eur (Zahl oder null): der Preis eines einzelnen Mini Zitrone-Mohn in Euro
+- warenwert_eur (Zahl oder null): der Warenwert der ganzen Bestellung in Euro, ohne Lieferkosten und Pfand
+- mango_mini_karton_eur (Zahl oder null): der Preis eines Kartons Mini Mango-Maracuja in Euro
+=== user
+DOKUMENT:
+PREISLISTE 2027 für Konditoreien und Cafés
+Kernweiß Manufaktur GmbH · gültig ab 01.04.2027 · ersetzt die Preisliste vom 01.10.2026
+
+Alle Preise in Euro, netto je Stück, zuzüglich 7 % Umsatzsteuer.
+
+| Sorte | 16 cm | 20 cm | 26 cm | Mini 12 cm ¹ |
+|---|---|---|---|---|
+| Klassik | 14,50 | 19,80 | 29,50 | 27,00 |
+| Zitrone-Mohn | 15,50 | 21,00 | 31,00 | 28,80 |
+| Blaubeere ² | 16,50 | 22,50 | 33,00 | 30,60 |
+| Schoko-Haselnuss | 17,00 | 23,00 | 34,50 | 31,80 |
+| Mango-Maracuja ³ | 16,50 | 22,50 | – | – |
+
+– = nicht im Sortiment
+
+¹ Minis geben wir nur im Karton zu 6 Stück ab; der Preis gilt je Karton.
+² Vom 01.06. bis 31.08. mit frischen statt tiefgekühlten Blaubeeren: Aufschlag 1,50 € je Kuchen, nicht bei Minis. Maßgeblich ist der Liefertag.
+³ Nur auf Vorbestellung, mindestens 4 Stück je Größe und Lieferung.
+
+Zusatzleistungen
+Aufschrift aus Schokolade (bis 30 Zeichen): 4,00 € je Kuchen, nicht bei Minis
+Vorgeschnitten in 12 Stücke (nur 26 cm): 1,20 € je Kuchen
+Mehrweg-Kühlbox: 20,00 € Pfand je Box
+
+Lieferkosten und Zahlungsbedingungen stehen in unseren Lieferbedingungen.
+
+FRAGE: Das Café Zuckerbogen möchte für Donnerstag, den 27.05.2027, 18 Mini Zitrone-Mohn und 2 Blaubeere mit 26 cm bestellen, ohne Zusatzleistungen. Was kostet ein Mini Zitrone-Mohn je Stück, und wie hoch ist der Warenwert der Bestellung? Außerdem fragt das Café, was ein Karton Mini Mango-Maracuja kostet.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mini_stueckpreis_eur",
+    "warenwert_eur",
+    "mango_mini_karton_eur"
+  ],
+  "properties": {
+    "mini_stueckpreis_eur": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "warenwert_eur": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "mango_mini_karton_eur": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"mini_stueckpreis_eur": 4.8, "warenwert_eur": 152.4, "mango_mini_karton_eur": null}
+=== solution
+mini_stueckpreis_eur: 4.80 – Zeile Zitrone-Mohn, Spalte Mini: 28,80 € je Karton zu 6 Stück (Fußnote 1), 28,80 ÷ 6.
+warenwert_eur: 152.40 – 18 Minis = 3 Kartons × 28,80 = 86,40; 2 × 33,00 = 66,00 (Fußnote 2 gilt erst ab 01.06., Liefertag ist der 27.05.); 86,40 + 66,00.
+mango_mini_karton_eur: null – Zeile Mango-Maracuja, Spalte Mini: „–“, nicht im Sortiment.

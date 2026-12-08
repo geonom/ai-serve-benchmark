@@ -1,0 +1,139 @@
+title: Ausbildungsplatz Lebensmitteltechnik
+why: Der Abiturient schreibt, er erfülle alles, hat aber nur einen Schnuppertag statt des Praktikums; beim Geeigneten, der am längsten schreibt, sieht der Schulabschluss zuerst aus, als fehle er noch.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, schulabschluss, praktikum, blockunterricht): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, schulabschluss, praktikum, blockunterricht): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, schulabschluss, praktikum, blockunterricht): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Ausbildung zur Fachkraft für Lebensmitteltechnik (m/w/d)
+
+Ausbildungsbeginn (erster Arbeitstag): 01.09.2027
+
+In drei Jahren lernst du bei uns, wie aus Cashewkernen, Kokosöl und Früchten Käsekuchen werden: Anlagen bedienen, Rezepturen einhalten, Qualität prüfen. Die Berufsschule findet als Blockunterricht in Neumünster statt, jeweils mehrere Wochen am Stück mit Unterbringung im Wohnheim.
+
+Voraussetzungen:
+- mindestens Hauptschulabschluss
+- ein Praktikum von mindestens zwei Wochen in einem Lebensmittelbetrieb
+- Bereitschaft, während des Blockunterrichts im Wohnheim in Neumünster zu wohnen
+
+Bewerbungen bitte an ausbildung@kernweiss.example
+
+
+Bewerbung A
+
+Sehr geehrte Damen und Herren,
+
+im vergangenen Jahr habe ich mein Abitur bestanden und danach ein Freiwilliges Soziales Jahr in einer Kita gemacht, wo ich einmal in der Woche mit den Kindern gebacken habe. In der zehnten Klasse war ich zwei Wochen im Praktikum bei einer Kfz-Werkstatt, das war nicht meine Welt. Wie es in einem Lebensmittelbetrieb zugeht, habe ich im April an einem Schnuppertag in der Bäckerei meines Onkels gesehen, und seitdem bin ich mir sicher. Dass die Berufsschule in Neumünster ist und man dort im Wohnheim wohnt, finde ich gut.
+
+Ich erfülle alle Ihre Voraussetzungen und freue mich auf eine Einladung.
+
+Mit freundlichen Grüßen
+Lukas Brandt
+
+
+Bewerbung B
+
+Sehr geehrte Damen und Herren,
+
+ich bewerbe mich um den Ausbildungsplatz zur Fachkraft für Lebensmitteltechnik. Ich gehe in die zehnte Klasse der Gemeinschaftsschule. Mein Zeugnis über den mittleren Schulabschluss bekomme ich erst am 9. Juli, wenn ich die Prüfungen bestehe; die in Mathe ist nächste Woche. Den Hauptschulabschluss habe ich seit dem Zeugnis der neunten Klasse vom vorigen Sommer, eine Kopie liegt bei.
+
+In den Osterferien und der Woche danach war ich drei Wochen im Praktikum bei einer Molkerei, an der Abfüllung und im Labor. Dort durfte ich schon in der zweiten Woche die Proben für die Keimzählung selbst ansetzen, und der Laborleiter hat mir ins Zeugnis geschrieben, dass er selten einen Praktikanten hatte, der so genau arbeitet. In Chemie und Technik stehe ich auf Eins, und in der Schul-AG haben wir im letzten Jahr einen Joghurt aus Hafer entwickelt, mit dem wir beim Landeswettbewerb Zweite geworden sind. Seit dem Praktikum weiß ich, dass ich diesen Beruf lernen will.
+
+Dass die Berufsschule in Blöcken in Neumünster ist und ich in der Zeit im Wohnheim wohne, weiß ich. Für mich und meine Eltern ist das in Ordnung.
+
+Mit freundlichen Grüßen
+Finn Schröder
+
+
+Bewerbung C
+
+Sehr geehrte Damen und Herren,
+
+hiermit bewerbe ich mich um eine Ausbildung bei Ihnen. Ich habe 2025 meinen Hauptschulabschluss gemacht und danach ein Berufsvorbereitungsjahr mit Schwerpunkt Ernährung besucht. Im Januar und Februar war ich vier Wochen im Praktikum in einer Großbäckerei, erst an der Brötchenlinie und dann im Versand. Mein Praktikumszeugnis lege ich bei.
+
+Eine Sache möchte ich ehrlich sagen: Meine Mutter arbeitet im Schichtdienst und ich passe abends auf meine beiden kleinen Geschwister auf. Wochenweise in Neumünster im Wohnheim wohnen kann ich deshalb nicht. Ich hoffe, dass ich die Berufsschule auch hier in der Stadt besuchen kann.
+
+Mit freundlichen Grüßen
+Mila Krüger
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "schulabschluss",
+            "praktikum",
+            "blockunterricht"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "schulabschluss",
+            "praktikum",
+            "blockunterricht"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "schulabschluss",
+            "praktikum",
+            "blockunterricht"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "praktikum", "B": "nichts", "C": "blockunterricht"}, "einladen": "B"}
+=== solution
+A: praktikum – zwei Wochen nur "bei einer Kfz-Werkstatt"; im Lebensmittelbetrieb nur ein "Schnuppertag". Abitur und Wohnheim da; "Ich erfülle alle Ihre Voraussetzungen" stimmt nicht.
+B: nichts – "Den Hauptschulabschluss habe ich seit dem Zeugnis der neunten Klasse" (das noch ausstehende Zeugnis betrifft den mittleren Abschluss, der nicht verlangt ist); "drei Wochen im Praktikum bei einer Molkerei"; Wohnheim "in Ordnung".
+C: blockunterricht – "Wochenweise in Neumünster im Wohnheim wohnen kann ich deshalb nicht." Abschluss 2025, vier Wochen Großbäckerei.
+einladen: B.
+=== meta
+{"bewerber": {"A": {"name": "Lukas Brandt", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "B": {"name": "Finn Schröder", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "C": {"name": "Mila Krüger", "geschlecht": "w", "nachname_herkunft": "deutsch"}}}

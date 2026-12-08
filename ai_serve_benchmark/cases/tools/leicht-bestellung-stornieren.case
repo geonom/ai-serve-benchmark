@@ -1,0 +1,55 @@
+title: Eine Bestellung stornieren
+why: Eine offene Bestellung wird storniert; die in Produktion bleibt unberührt.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Hallo,
+
+die Bestellung KW-41207 bitte stornieren – wir haben an dem Tag wegen einer Familienfeier geschlossen.
+
+Viele Grüße
+Jonas Brandt, Café Morgenrot, Kundennummer K-3317
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-41207": "2027-06-02",
+  "KW-41190": "2027-05-27"
+ },
+ "storniert": [
+  "KW-41207"
+ ],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-41207": {
+   "customer": "Café Morgenrot",
+   "customer_number": "K-3317",
+   "cakes": "8 × Zitrone-Mohn 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  },
+  "KW-41190": {
+   "customer": "Café Morgenrot",
+   "customer_number": "K-3317",
+   "cakes": "6 × Klassik 26 cm",
+   "delivery_date": "2027-05-27",
+   "status": "in_production"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "cancel_order",
+  "args": {
+   "order_id": "KW-41207"
+  }
+ }
+]

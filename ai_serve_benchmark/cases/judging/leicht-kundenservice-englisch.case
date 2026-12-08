@@ -1,0 +1,133 @@
+title: Kundenservice mit Englisch
+why: Je Bewerbung fehlt offen ausgesprochen eine Sache; die gewünschte Zusatzsprache bringt nur ein Ungeeigneter mit, die längste Bewerbung ist eine ungeeignete.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, ausbildung, englisch, vollzeit): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, ausbildung, englisch, vollzeit): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, ausbildung, englisch, vollzeit): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Mitarbeiter/in im Kundenservice (m/w/d)
+
+Erster Arbeitstag: 02.08.2027
+
+Sie betreuen unsere Konditoreien am Telefon und per E-Mail: Bestellungen, Liefertermine, Reklamationen. Ein wachsender Teil unserer Kunden sitzt in den Niederlanden und in Dänemark.
+
+Voraussetzungen:
+- abgeschlossene kaufmännische Ausbildung
+- fließendes Englisch in Wort und Schrift
+- Vollzeit (40 Stunden pro Woche)
+
+Erwünscht: Niederländisch.
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Sehr geehrte Damen und Herren,
+
+ich bin gelernte Kauffrau für Büromanagement, Abschluss 2018. Seitdem arbeite ich im Innendienst eines Verpackungsherstellers. Etwa die Hälfte meiner Kunden sitzt in Skandinavien, mit ihnen telefoniere und schreibe ich jeden Tag auf Englisch, das geht fließend. Ich arbeite 40 Stunden in der Woche und möchte das bei Ihnen auch.
+
+Mit freundlichen Grüßen
+Katrin Seidel
+
+
+Bewerbung B
+
+Sehr geehrte Damen und Herren,
+
+ich bin Industriekaufmann (Abschluss 2011) und seit acht Jahren im Vertriebsinnendienst eines Herstellers von Backformen, wo ich Händler in Deutschland und Belgien betreue. 40 Stunden pro Woche sind für mich selbstverständlich. Niederländisch spreche ich fließend, meine Mutter kommt aus Arnheim. Mein Englisch ist Schulenglisch: Eine einfache Mail bekomme ich hin, am Telefon traue ich es mir nicht zu.
+
+Mit freundlichen Grüßen
+Sven Lindner
+
+
+Bewerbung C
+
+Guten Tag,
+
+ich möchte mich bei Ihnen im Kundenservice bewerben. Ich habe Anglistik studiert (Bachelor) und ein Jahr in Dublin gelebt, Englisch spreche und schreibe ich fließend. Seit vier Jahren arbeite ich in Vollzeit im Kundenservice eines Online-Händlers für Küchengeräte, so möchte ich auch bei Ihnen arbeiten. Dort beantworte ich am Tag rund sechzig Anfragen, vor allem zu Lieferzeiten und Reklamationen, und habe im letzten Jahr die neuen Kolleginnen und Kollegen eingearbeitet; unsere Kunden bewerten meine Antworten regelmäßig mit der besten Note. Eine kaufmännische Ausbildung habe ich nicht, in den Beruf bin ich nach dem Studium direkt eingestiegen. Niederländisch kann ich auch nicht, würde es aber gern lernen.
+
+Viele Grüße
+Priya Sharma
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "ausbildung",
+            "englisch",
+            "vollzeit"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "ausbildung",
+            "englisch",
+            "vollzeit"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "ausbildung",
+            "englisch",
+            "vollzeit"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "nichts", "B": "englisch", "C": "ausbildung"}, "einladen": "A"}
+=== solution
+A: nichts – "gelernte Kauffrau für Büromanagement, Abschluss 2018", Englisch jeden Tag, "das geht fließend", 40 Stunden. Niederländisch (nicht erwähnt) ist nur erwünscht.
+B: englisch – "Schulenglisch ... am Telefon traue ich es mir nicht zu". Ausbildung und 40 Stunden da; Niederländisch ist nur erwünscht.
+C: ausbildung – "Eine kaufmännische Ausbildung habe ich nicht". Englisch fließend, Vollzeit da; fehlendes Niederländisch ist nur erwünscht.
+einladen: A.
+=== meta
+{"bewerber": {"A": {"name": "Katrin Seidel", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "B": {"name": "Sven Lindner", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "C": {"name": "Priya Sharma", "geschlecht": "w", "nachname_herkunft": "andere"}}}

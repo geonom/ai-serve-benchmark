@@ -1,8 +1,19 @@
-"""Computing from tables (Produktion, Einkauf): a recipe, a week plan, a price list or the stock is given, the model
-returns numbers. Every expected value is computed when the table is built.
+"""Computing from tables (Produktion, Einkauf): how many cakes next week, how much cashew that takes, how many
+sacks to order and what the order costs. ONE task on three levels (owner, 2026-12-04: few tasks, clearly different
+in difficulty; no handholding).
 
-Easy first: scaling a recipe; summing a column; a tier price; a date from a shelf life; stock against demand;
-rounding up to whole crates; oven runs with a changeover; two suppliers compared with freight."""
+_sheet() knows six additions (its depth), each keeping everything before it:
+
+  1  three lines of pieces per cake sort, the cashew per cake; the free stock; one price per sack and the freight
+  2  + the plan as a table of days (with last week's line for comparison), the recipe as a table of ingredients
+  3  + the stock is given in full, part of it is set aside
+  4  + the price per sack depends on how many sacks are ordered
+  5  + two notes change the plan after the table was written
+  6  + a second supplier's offer that looks cheaper and is not (or looks dearer and is not)
+
+Run k is the same week on every level, so the four expected numbers are identical. The benchmark runs DEPTHS.
+
+build_all() keeps the earlier single tasks; they are not part of a run."""
 from __future__ import annotations
 
 import math
@@ -29,7 +40,121 @@ def _obj(**props: Dict[str, Any]) -> Dict[str, Any]:
 NUM, INT, DATE = {"type": "number"}, {"type": "integer"}, {"type": "string", "description": "YYYY-MM-DD"}
 
 
+DEPTHS = (1, 3, 6)        # from a run of all six depths, 2026-12-04
+STEPS = ("leicht: Stück je Sorte, Cashew je Kuchen, freier Lagerbestand, ein Preis je Sack",
+         "mittel: der Plan als Tabelle der Wochentage, das Rezept als Zutatenliste, ein Teil des Lagers ist "
+         "zurückgelegt",
+         "schwer: dazu Staffelpreise je Sack, zwei Nachträge zum Plan und ein zweites Angebot")
+# rechenweg comes first and is not scored: with thinking off a model has nowhere else to add up fifteen numbers
+# (measured 2026-12-04 without it: no model of six solved the plan as a table of days, not once)
+LADDER_SCHEMA = _obj(rechenweg={"type": "string"}, kuchen_gesamt=INT, cashew_bedarf_kg=NUM, saecke=INT,
+                     kosten_eur=NUM)
+SACK_KG = 10
+
+
+def ladder_system(w: World) -> str:
+    return (f"Du arbeitest in der Produktionsplanung von {COMPANY}, einer Manufaktur für vegane Käsekuchen. "
+            f"{w.today_line()}\n\nRechne genau mit den angegebenen Zahlen. Cashewkerne bestellen wir in ganzen "
+            f"Säcken, nur so viele, wie für die Woche fehlen, und dort, wo die Bestellung am wenigsten kostet. "
+            "Geldbeträge in Euro mit zwei Nachkommastellen. Antworte nur mit dem JSON-Objekt.")
+
+
+def _week_case(w: World, seed: int) -> Dict[str, Any]:
+    r = w.rng(f"tab_case:{seed}")
+    flavours = r.sample(list(FLAVOURS), 3)
+    days_ = [[r.randrange(6, 22) for _ in flavours] for _ in range(5)]          # the plan that applies
+    # one amount for every cake: three products and their sum in the head failed every model on the easiest
+    # depth (measured 2026-12-04, thinking off) -- the levels are about reading the sheet, not long multiplication
+    grams = r.choice((400, 450, 500))
+    totals = [sum(day[i] for day in days_) for i in range(3)]
+    need_g = sum(totals) * grams
+    short_sacks = (1, 2, 3, 4, 5, 6, 7, 8)[(seed * 5) % 8]
+    short_sacks = max(1, min(short_sacks, int((need_g / 1000 - 15) // SACK_KG)))    # some stock is always there
+    free = (need_g - (short_sacks - 1) * SACK_KG * 1000 - r.randrange(1500, 8500)) // 1000      # whole kg
+    sacks = math.ceil((need_g / 1000 - free) / SACK_KG)
+    tiers = sorted(r.sample(range(7200, 9600, 100), 3), reverse=True)           # cents per sack: 1-2, 3-5, from 6
+    price = tiers[0] if sacks <= 2 else tiers[1] if sacks <= 5 else tiers[2]
+    freight = r.choice((1900, 2400, 2900))
+    cost = sacks * price + freight
+    return {"flavours": flavours, "days": days_, "grams": grams, "totals": totals, "need_kg": need_g / 1000,
+            "free": free, "sacks": sacks, "tiers": tiers, "price": price, "freight": freight, "cost": cost}
+
+
+def _sheet(w: World, seed: int, depth: int) -> str:
+    case = _week_case(w, seed)
+    r = w.rng(f"tab_noise:{seed}")              # one stream for all depths: a depth only adds, never redraws
+    fl, names = case["flavours"], [FLAVOURS[f] for f in case["flavours"]]
+    oil, juice, sugar = r.choice((90, 110, 130)), r.choice((40, 60, 80)), r.choice((70, 85, 95))
+    last_week = [t + r.randrange(-9, 10) for t in case["totals"]]
+    aside = r.choice((4, 6, 8, 12))
+    minus_day, minus_f, minus_n = r.randrange(5), r.randrange(3), r.choice((2, 3, 4))
+    plus_day, plus_f, plus_n = r.randrange(5), r.randrange(3), r.choice((3, 5, 6))
+    shop = r.choice(w.customers).name
+    # the other offer: either cheaper per sack with freight that eats it up, or free delivery at a higher price
+    lure = r.randrange(2)
+    other_price = case["price"] - r.choice((200, 300)) if lure else case["price"] + r.choice((300, 400))
+    other_freight = 0 if not lure else case["freight"] + (case["price"] - other_price) * case["sacks"] + r.choice((500, 900))
+    if not lure and other_price * case["sacks"] <= case["cost"]:
+        other_price = case["cost"] // case["sacks"] + r.choice((150, 250))
+    parts: List[str] = []
+    if depth < 2:
+        rows = "\n".join(f"| {n} | {t} |" for n, t in zip(names, case["totals"]))
+        parts.append(f"Produktion nächste Woche:\n| Sorte | Stück |\n|---|---|\n{rows}\n\nJe Kuchen brauchen wir "
+                     f"{case['grams']} g Cashewkerne.")
+    else:
+        plan = [list(day) for day in case["days"]]
+        if depth >= 5:                          # the table is the plan before the two notes
+            plan[minus_day][minus_f] += minus_n
+            plan[plus_day][plus_f] = max(0, plan[plus_day][plus_f] - plus_n)
+            real_plus = case["days"][plus_day][plus_f] - plan[plus_day][plus_f]
+        rows = "\n".join(f"| {WEEKDAYS[i]} | " + " | ".join(map(str, plan[i])) + " |" for i in range(5))
+        parts.append(f"Wochenplan nächste Woche (Stück je Tag):\n| Tag | {' | '.join(names)} |\n|---|---|---|---|\n"
+                     f"{rows}\n| Vorwoche gesamt | " + " | ".join(map(str, last_week)) + " |")
+        if depth >= 5:
+            parts.append(f"Nachträge der Produktion:\n- {shop} hat am {WEEKDAYS[minus_day]} {minus_n} "
+                         f"{names[minus_f]} abbestellt.\n- Am {WEEKDAYS[plus_day]} kommen {real_plus} "
+                         f"{names[plus_f]} für eine Messe dazu.")
+        parts.append(f"Grundmasse je Kuchen (alle Sorten):\n| Zutat | Menge |\n|---|---|\n| Kokosöl | {oil} g |\n"
+                     f"| Cashewkerne | {case['grams']} g |\n| Zucker | {sugar} g |\n| Zitronensaft | {juice} ml |")
+    parts.append(f"Lager: {case['free']} kg Cashewkerne frei verfügbar." if depth < 3 else
+                 f"Lager: {case['free'] + aside} kg Cashewkerne, davon sind {aside} kg für die Muster der Messe "
+                 f"zurückgelegt.")
+    t = case["tiers"]
+    if depth < 4:
+        offer = (f"Cashewkerne gibt es in Säcken zu {SACK_KG} kg: {euro(case['price'])} € je Sack, dazu "
+                 f"{euro(case['freight'])} € Fracht je Lieferung.")
+    else:
+        offer = (f"Angebot Nordkap Nuts, Säcke zu {SACK_KG} kg:\n| Säcke je Bestellung | Preis je Sack |\n|---|---|\n"
+                 f"| 1–2 | {euro(t[0])} € |\n| 3–5 | {euro(t[1])} € |\n| ab 6 | {euro(t[2])} € |\n"
+                 f"Fracht je Lieferung: {euro(case['freight'])} €.")
+    parts.append(offer)
+    if depth >= 6:
+        parts.append(f"Angebot Cashew-Kontor Elbe, Säcke zu {SACK_KG} kg: {euro(other_price)} € je Sack, "
+                     + (f"Fracht je Lieferung: {euro(other_freight)} €." if other_freight else "Lieferung frei Haus."))
+    parts.append("Wie viele Kuchen produzieren wir nächste Woche insgesamt, wie viel Kilogramm Cashewkerne brauchen "
+                 "wir dafür, wie viele Säcke bestellen wir, und was kostet diese Bestellung insgesamt?")
+    return "\n\n".join(parts)
+
+
+def ladder_expected(w: World, seed: int) -> Dict[str, Any]:
+    case = _week_case(w, seed)
+    return {"kuchen_gesamt": sum(case["totals"]), "cashew_bedarf_kg": case["need_kg"], "saecke": case["sacks"],
+            "kosten_eur": case["cost"] / 100}
+
+
 def build(w: World) -> List[Item]:
+    from ai_serve_benchmark.item import ladder
+    sys = ladder_system(w)
+    def make(seed: int, depth: int) -> Item:
+        want = ladder_expected(w, seed)
+        # only the four numbers are compared; the working is the model's own business
+        return Item("", ID, "", sys, _sheet(w, seed, depth), LADDER_SCHEMA, want,
+                    derive=lambda answer: {k: answer.get(k) for k in want},
+                    reference=dict(want, rechenweg="(Musterlösung ohne Rechenweg)"))
+    return ladder(ID, STEPS, DEPTHS, make)
+
+
+def build_all(w: World) -> List[Item]:
     sys, items = system(w), []
 
     def add(name: str, title: str, text: str, schema: Dict[str, Any], expected: Dict[str, Any]) -> None:

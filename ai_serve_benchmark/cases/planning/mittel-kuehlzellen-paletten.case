@@ -1,0 +1,110 @@
+title: Sieben Paletten in drei Kühlzellen
+why: Paletten auf Kühlzellen verteilen: passende Temperatur, freie Stellplätze, zwei Paletten gehören zusammen.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Zettel vom Lagerleiter – Wareneingang morgen
+
+Morgen kommen sieben Paletten, die gekühlt stehen müssen. Frei sind im Moment:
+- Zelle A (Kühlung, +4 °C): 3 Stellplätze
+- Zelle B (Kühlung, +4 °C): 4 Stellplätze
+- Zelle C (Tiefkühlung, −18 °C): 3 Stellplätze
+
+Die Paletten:
+- P1: Blaubeeren, tiefgekühlt
+- P2: Himbeeren, tiefgekühlt
+- P3: Kokosöl
+- P4: Cashewkerne
+- P5: Seidentofu. Überbreite Palette, sie braucht zwei Stellplätze.
+- P6: Hafersahne
+- P7: Pflanzenmargarine
+
+Jede Palette außer P5 braucht einen Stellplatz. Tiefkühlware gehört in die Tiefkühlzelle, alles andere in eine der beiden Zellen mit +4 °C. P3 und P7 kommen vom selben Lieferanten auf Leihpaletten und müssen in derselben Zelle stehen.
+
+Bitte jede Palette einer Zelle zuordnen.
+
+Kennungen für den Plan – Posten: P1, P2, P3, P4, P5, P6, P7. Plätze: A, B, C.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"P1": 1, "P2": 1, "P3": 1, "P4": 1, "P5": 2, "P6": 1, "P7": 1},
+  "slots": ["A", "B", "C"],
+  "allowed": {
+    "P1": ["C"],
+    "P2": ["C"],
+    "P3": ["A", "B"],
+    "P4": ["A", "B"],
+    "P5": ["A", "B"],
+    "P6": ["A", "B"],
+    "P7": ["A", "B"]
+  },
+  "capacity": [
+    {"slots": ["A"], "max": 3},
+    {"slots": ["B"], "max": 4},
+    {"slots": ["C"], "max": 3}
+  ],
+  "same": [
+    ["P3", "P7"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "P1 und P2 in die Tiefkühlzelle C. Zelle A: P3 + P7 + P4 = 3 Stellplätze. Zelle B: P5 (2) + P6 = 3 Stellplätze.",
+  "plan": [
+    {"posten": "P1", "platz": "C"},
+    {"posten": "P2", "platz": "C"},
+    {"posten": "P3", "platz": "A"},
+    {"posten": "P4", "platz": "A"},
+    {"posten": "P5", "platz": "B"},
+    {"posten": "P6", "platz": "B"},
+    {"posten": "P7", "platz": "A"}
+  ]
+}

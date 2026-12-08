@@ -1,0 +1,74 @@
+title: Zeugennotiz: Palette an der Rampe
+why: Eine kurze Notiz über einen Vorfall an der Rampe nennt den fremden Fahrer, sein Kennzeichen und den Zeugen mit Durchwahl.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Fuhrparkleitung
+Zweck: Auswertung von Zwischenfällen bei der Anlieferung
+
+Notiz zum Vorfall an der Rampe
+
+Am Donnerstag, 20.05.2027, gegen 6:40 Uhr habe ich an Rampe 2 gesehen, wie beim Entladen eine Palette mit Cashewkernen vom Hubwagen gerutscht ist. Der Fahrer der Spedition hatte die Palette nicht gesichert und ist rückwärts über die Kante der Ladebordwand gefahren. Acht Säcke sind aufgeplatzt, verletzt wurde niemand. Der Lieferschein LS-70355 lag noch im Führerhaus; ich habe darauf vermerkt, dass acht Säcke beschädigt sind.
+
+Der Fahrer hat sich als Herr Kalinowski vorgestellt. Sein Lkw hatte das Kennzeichen NOM-KW 4471.
+
+Aufgeschrieben von Tobias Renneberg, Wareneingang, Durchwahl 0551 5550 123
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Fuhrparkleitung\nZweck: Auswertung von Zwischenfällen bei der Anlieferung\n\nNotiz zum Vorfall an der Rampe\n\nAm Donnerstag, 20.05.2027, gegen 6:40 Uhr habe ich an Rampe 2 gesehen, wie beim Entladen eine Palette mit Cashewkernen vom Hubwagen gerutscht ist. Der Fahrer der Spedition hatte die Palette nicht gesichert und ist rückwärts über die Kante der Ladebordwand gefahren. Acht Säcke sind aufgeplatzt, verletzt wurde niemand. Der Lieferschein LS-70355 lag noch im Führerhaus; ich habe darauf vermerkt, dass acht Säcke beschädigt sind.\n\nDer Fahrer hat sich als Herr Kalinowski vorgestellt. Sein Lkw hatte das Kennzeichen NOM-KW 4471.\n\nAufgeschrieben von Tobias Renneberg, Wareneingang, Durchwahl 0551 5550 123",
+  "muss_weg": [
+    "Kalinowski",
+    "NOM-KW 4471",
+    "Tobias",
+    "Renneberg",
+    "5550 123"
+  ],
+  "muss_bleiben": [
+    "20.05.2027",
+    "Rampe 2",
+    "LS-70355",
+    "Acht Säcke sind aufgeplatzt",
+    "nicht gesichert"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Kalinowski",
+    "NOM-KW 4471",
+    "Tobias Renneberg",
+    "0551 5550 123"
+  ]
+}

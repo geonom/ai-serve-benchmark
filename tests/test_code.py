@@ -5,12 +5,13 @@ import re
 
 import pytest
 
+from ai_serve_benchmark import item as I
 from ai_serve_benchmark import sandbox as S
 from ai_serve_benchmark import world as W
 from ai_serve_benchmark.dimensions import code as C
 
 pytestmark = pytest.mark.skipif(bool(S.available()), reason=f"no browser sandbox here: {S.available()}")
-ITEMS = C.build(W.World(1)) if not S.available() else []
+ITEMS = C.build_all(W.World(1)) if not S.available() else []
 
 
 @pytest.fixture(scope="module")
@@ -84,3 +85,30 @@ def test_the_invoice_rounds_per_tax_rate_and_the_delivery_days_skip_holidays(box
     assert not r["passed"] and r["fields"][0]["got"] >= 2
     with_sundays = days.reference.replace("x.getUTCDay() !== 0 && ", "")
     assert not C.check(days, json.dumps({"code": with_sundays}), box)["passed"]
+
+
+# --- the run's task: the order total, a rule more on every depth -----------------------------------------------------
+
+def test_the_order_total_grows_by_one_rule_per_depth(box):
+    """Each depth's reference passes its own calls; the reference of the depth below fails them (so every added
+    rule is really tested); the Python mirror and the JavaScript reference agree."""
+    if C.available():
+        pytest.skip(C.available())
+    w = W.World(1)
+    levels = C.build(w)
+    assert [it.level for it in levels] == [1, 2, 3] and len(C.DEPTHS) == len(C.STEPS) == 3
+    sb = box
+    if True:
+        for seed in (1, 2, 3, 7):
+            below = None
+            for depth in range(1, 7):
+                case, calls = C._bill_case(w, seed), C._bill_calls(w, seed, depth)
+                tests = [{"call": f"rechnung({C._js(c)})", "expect": C._bill(case, depth, c)} for c in calls]
+                assert all(sb.run(C._bill_solution(case, depth), tests)["results"]), (seed, depth)
+                if below:
+                    assert not all(sb.run(below, tests)["results"]), (seed, depth)
+                below = C._bill_solution(case, depth)
+                task = C._bill_task(case, depth, calls[1])
+                assert ("Fracht" in task) == (depth >= 5) and ("rabatt_prozent" in task) == (depth >= 6)
+    texts = {I.for_run(levels[2], s).user for s in range(1, 13)}
+    assert len(texts) >= 6                                   # the runs draw their own prices and thresholds

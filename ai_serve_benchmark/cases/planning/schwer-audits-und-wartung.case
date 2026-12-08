@@ -1,0 +1,103 @@
+title: Drei Audits, eine Wartung, eine Vorbegehung
+why: Ganztägige Termine legen bei festen Tagen der Prüfer, Terminen, die sich ausschließen, und einer Reihenfolge; ein Nachtrag ändert die Tage einer Prüferin und fügt eine Reihenfolge hinzu.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Von: Ines (Qualitätssicherung)
+Betreff: Audits und Wartung der Kühlanlage in der Woche vom 31.05. bis 04.06.
+
+In der nächsten Woche müssen fünf ganztägige Termine untergebracht werden:
+
+- Bio-Kontrolle durch die Kontrollstelle. Die Prüferin kann am Montag, Dienstag oder Donnerstag.
+- IFS-Audit. Der Auditor kann von Mittwoch bis Freitag.
+- Kundenaudit der Konditoreikette Hansen. Hansen kann an jedem Tag außer Freitag.
+- Wartung der Kühlanlage durch die Kältefirma. Der Techniker kann am Montag, Dienstag oder Mittwoch.
+- Interne Vorbegehung. Die macht Tom allein, bei ihm geht jeder Tag.
+
+Ich begleite jedes der drei Audits selbst, deshalb liegen nie zwei Audits am selben Tag. Am Tag der Wartung sind die Kühlräume offen und die Produktion steht: An dem Tag gibt es kein Audit und auch keine Vorbegehung. Für das IFS-Audit brauchen wir das Wartungsprotokoll und den Bericht der Vorbegehung, es liegt also an einem späteren Tag als die Wartung und an einem späteren Tag als die Vorbegehung. Die Vorbegehung darf auf den Tag der Bio-Kontrolle oder des Kundenaudits fallen.
+
+Nachtrag, 11:40 Uhr: Die Kontrollstelle hat angerufen. Die Prüferin kann am Dienstag doch nicht, dafür am Freitag. Und Hansen will sein Audit erst machen, wenn unser IFS-Audit durch ist, also an einem späteren Tag als das IFS-Audit.
+
+Bitte lege die fünf Termine fest.
+
+Kennungen für den Plan – Posten: bio, ifs, hansen, wartung, vorbegehung. Plätze: montag, dienstag, mittwoch, donnerstag, freitag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["bio", "ifs", "hansen", "wartung", "vorbegehung"],
+  "slots": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+  "allowed": {
+    "bio": ["montag", "donnerstag", "freitag"],
+    "ifs": ["mittwoch", "donnerstag", "freitag"],
+    "hansen": ["montag", "dienstag", "mittwoch", "donnerstag"],
+    "wartung": ["montag", "dienstag", "mittwoch"]
+  },
+  "apart": [
+    ["bio", "ifs", "hansen"],
+    ["wartung", ["bio", "ifs", "hansen", "vorbegehung"]]
+  ],
+  "after": [
+    ["ifs", "wartung"],
+    ["ifs", "vorbegehung"],
+    ["hansen", "ifs"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Hansen liegt nach dem IFS-Audit und nicht am Freitag, das IFS-Audit frühestens am Mittwoch: IFS am Mittwoch, Hansen am Donnerstag. Wartung und Vorbegehung liegen davor an verschiedenen Tagen: Wartung Montag, Vorbegehung Dienstag. Die Bio-Kontrolle geht nach dem Nachtrag am Montag, Donnerstag oder Freitag; Montag ist Wartungstag, Donnerstag ist Hansen, also Freitag.",
+  "plan": [
+    {"posten": "bio", "platz": "freitag"},
+    {"posten": "ifs", "platz": "mittwoch"},
+    {"posten": "hansen", "platz": "donnerstag"},
+    {"posten": "wartung", "platz": "montag"},
+    {"posten": "vorbegehung", "platz": "dienstag"}
+  ]
+}

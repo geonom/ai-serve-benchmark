@@ -32,6 +32,26 @@ class Item:
     images: Optional[List[Any]] = None
     # --- code to run: test calls ({"call": "fn(1)", "expect": 2}) for the browser sandbox (sandbox.py)
     tests: Optional[List[Dict[str, Any]]] = None
+    level: int = 0                 # 1 easy .. 4 very hard, set by the dimension's LEVELS
+    # --- a task whose content changes from run to run (a ladder: the same kind of task, another case each run):
+    # variants(seed) gives the item of that run; this item itself is the one of run 1
+    variants: Optional[Callable[[int], "Item"]] = None
+    # --- an answer that is not compared field by field but by what it does: derive(answer) gives the facts that
+    # are compared with `expected` (e.g. what is still readable after the answer's redactions were applied)
+    derive: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
+    # --- a hand-written case (cases.py): asked `runs` times as it stands; `told`: its system prompt is complete,
+    # the fields of the answer are explained in it by hand; `why` says what the case is there to test
+    runs: Optional[int] = None
+    told: bool = False
+    why: str = ""
+    meta: Optional[Dict[str, Any]] = None        # about the case; never sent to a model, never scored
+    max_rounds: Optional[int] = None             # an episode: how many requests it may take (default: episode.py)
+    answer_in_turn: bool = False                 # an episode with a schema: an answer the model already gave in that
+                                                 # form, or one its tools hold (world.answer()), is taken without a
+                                                 # further request
+    answer_form: str = ""                        # an episode with a schema: the form of the answer, left out of the
+                                                 # system prompt while the model works and sent with the closing
+                                                 # question (toolkit.split_form)
 
 
 def _is_number(v: Any) -> bool:
@@ -86,10 +106,15 @@ def check(item: Item, raw: Optional[str]) -> Dict[str, Any]:
     answer = parse(raw)
     if answer is None:
         return {"passed": False, "invalid_json": True, "fields": []}
+    problem = schema_error(item.schema, answer)
+    if item.derive:
+        if problem:                  # what the answer does can only be worked out from an answer of the right form
+            return {"passed": False, "invalid_json": False, "fields": [], "schema_error": problem}
+        answer = item.derive(answer)
     fields = [{"field": k, "ok": k in answer and same(v, answer[k]), "expected": v, "got": answer.get(k, MISSING)}
               for k, v in item.expected.items()]
     return {"passed": all(f["ok"] for f in fields), "invalid_json": False, "fields": fields,
-            "schema_error": schema_error(item.schema, answer)}
+            "schema_error": problem}
 
 
 def check_observed(item: Item, observed: Dict[str, Any]) -> Dict[str, Any]:
@@ -143,7 +168,7 @@ def system_text(item: "Item", style: str = "describe") -> str:
     grammars/README says so), and what other servers do is not known. So field names, allowed values, formats
     such as "YYYY-MM-DD" and a few words on what each field holds stand in the prompt, the same for every server
     (fields.py). Style "examples" adds an example answer with invented values."""
-    if not item.schema:
+    if not item.schema or item.told:
         return item.system
     from ai_serve_benchmark import fields
     return item.system + "\n\n" + fields.prompt_part(item.dimension, item.schema, style)
@@ -154,10 +179,13 @@ def shown(item: "Item", style: str = "describe") -> Dict[str, Any]:
     the texts, the schema or tools, the pictures, and what was expected."""
     import base64
     out: Dict[str, Any] = {"system": system_text(item, style), "user": item.user, "expected": item.expected}
+    if item.answer_form:
+        out["answer_form"] = item.answer_form
     if item.tools:
         out["tools"] = item.tools
-        out["reference"] = [{"name": n, "args": a} for n, a in (item.reference or [])]
-    elif item.schema:
+        if not item.schema:         # with a schema the tools only help on the way; the answer is what is scored
+            out["reference"] = [{"name": n, "args": a} for n, a in (item.reference or [])]
+    if item.schema:
         out["schema"] = item.schema
     if item.tests:
         out["tests"] = item.tests
@@ -165,3 +193,39 @@ def shown(item: "Item", style: str = "describe") -> Dict[str, Any]:
     if item.images:
         out["images"] = [{"mime": kind, "b64": base64.b64encode(data).decode()} for kind, data in item.images]
     return out
+
+
+def levelled(items: List["Item"], levels: Dict[str, int]) -> List["Item"]:
+    """The tasks a dimension runs: those named in `levels`, each with its level, easiest first."""
+    by_name = {it.id.split("/", 1)[1]: it for it in items}
+    missing = [name for name in levels if name not in by_name]
+    if missing and items:            # (no items at all: the dimension can't be built here, e.g. no Pillow)
+        raise KeyError(f"no such task: {', '.join(missing)}")
+    out = []
+    for name, level in sorted(levels.items(), key=lambda kv: kv[1]):
+        if name in by_name:
+            by_name[name].level = level
+            out.append(by_name[name])
+    return out
+
+
+def for_run(item: "Item", seed: int) -> "Item":
+    """The item as run `seed` gets it: its own variant when the task draws another case per run."""
+    return item.variants(seed) if item.variants else item
+
+
+def ladder(dimension: str, steps: List[str], depths: List[int], make: Callable[[int, int], "Item"]) -> List["Item"]:
+    """One task on a few levels (owner, 2026-12-04: a quick benchmark -- few tasks, clearly different in
+    difficulty, the same kind of task on every level). `make(seed, depth)` builds the item of run `seed`; a depth
+    keeps everything of the depths below it and adds something around the same case, so run k expects the same
+    answer on every level. The levels are the chosen `depths`, named by `steps`."""
+    items = []
+    for level, (step, depth) in enumerate(zip(steps, depths), start=1):
+        def variant(seed: int, level: int = level, step: str = step, depth: int = depth) -> "Item":
+            it = make(seed, depth)
+            it.id, it.dimension, it.title, it.level = f"{dimension}/stufe_{level}", dimension, f"Stufe {level} – {step}", level
+            return it
+        first = variant(1)
+        first.variants = variant
+        items.append(first)
+    return items

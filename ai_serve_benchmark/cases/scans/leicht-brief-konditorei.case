@@ -1,0 +1,106 @@
+title: Ein Brief einer Konditorei, leicht gescannt
+why: Ein Brief auf Briefbogen, der eine Bestellung ändert: drei Auftragsnummern, eine Kundennummer und sieben Daten stehen daneben; die Uhrzeit steht nicht im Brief.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- auftrag_nr (Zeichenkette oder null): unsere Auftragsnummer, wie gedruckt
+- liefertag (Datum oder null): der Tag, an dem jetzt geliefert werden soll
+- sorte (einer von klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja oder null): die Sorte, deren Menge sich ändert
+- groesse (einer von 16_cm, 20_cm, 26_cm, mini oder null): die Größe dieser Sorte
+- stueck_neu (ganze Zahl oder null): wie viele Stück dieser Sorte und Größe jetzt geliefert werden sollen
+- uhrzeit (Uhrzeit als HH:MM oder null): wann die Lieferung bei der Konditorei sein soll
+=== user
+Um welchen unserer Aufträge geht es? An welchem Tag sollen wir jetzt liefern, bei welcher Sorte und Größe ändert sich die Menge, und wie viele Stück davon will die Konditorei jetzt? Um wie viel Uhr soll die Lieferung dort sein?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "auftrag_nr",
+  "liefertag",
+  "sorte",
+  "groesse",
+  "stueck_neu",
+  "uhrzeit"
+ ],
+ "properties": {
+  "auftrag_nr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "liefertag": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "sorte": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "klassik",
+    "zitrone_mohn",
+    "blaubeere",
+    "schoko_haselnuss",
+    "mango_maracuja",
+    null
+   ]
+  },
+  "groesse": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "16_cm",
+    "20_cm",
+    "26_cm",
+    "mini",
+    null
+   ]
+  },
+  "stueck_neu": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "uhrzeit": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+  }
+ }
+}
+=== expected
+{
+ "auftrag_nr": "AB-27-0612",
+ "liefertag": "2027-06-04",
+ "sorte": "zitrone_mohn",
+ "groesse": "26_cm",
+ "stueck_neu": 12,
+ "uhrzeit": null
+}
+=== images
+["brief-konditorei.jpg"]
+=== solution
+Betreff und erster Absatz: Auftragsbestätigung AB-27-0612 (AB-27-0544 ist der Auftrag vom vergangenen Freitag, 2027-118 die eigene Bestellnummer der Konditorei, 30412 ihre Kunden-Nr.). Zweiter Absatz: nicht am 02.06.2027, sondern am Freitag, 04.06.2027. Dritter Absatz: statt 8 Zitrone-Mohn 26 cm jetzt 12 Stück; Klassik 20 cm und Blaubeere Mini bleiben. Uhrzeit: der Brief sagt nur 'zur gewohnten Zeit', keine Uhrzeit -> null (die Öffnungszeiten 8–18 Uhr im Fuß sind die des Cafés).

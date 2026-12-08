@@ -1,0 +1,77 @@
+title: Ausbeute und Ausschuss aus dem Protokoll
+why: Aus einem Tagesprotokoll mit Summenzeile eine Versuchscharge herausnehmen, einen Nachtrag der QS einrechnen und Masse in Soll-Stück umrechnen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- soll_stueck (ganze Zahl): wie viele Kuchen die eingesetzte Masse beim Sollgewicht ergibt
+- abgefuellt_stueck (ganze Zahl): die abgefüllten Kuchen des Tages
+- ausschuss_stueck (ganze Zahl): der Ausschuss des Tages in Stück
+- gute_stueck (ganze Zahl): die abgefüllten Kuchen ohne den Ausschuss
+=== user
+Produktionsprotokoll Linie 1, Freitag 21.05.2027
+
+| Charge | Sorte (20 cm) | Masse eingesetzt | abgefüllt (Stück) | Ausschuss (Stück) | Bemerkung |
+|---|---|---|---|---|---|
+| C-2105-01 | Klassik | 36,0 kg | 44 | 2 | |
+| C-2105-02 | Klassik | 36,0 kg | 45 | 1 | |
+| C-2105-03 | Blaubeere | 32,0 kg | 39 | 4 | Risse nach dem Kühlen |
+| C-2105-04 | Blaubeere | 8,0 kg | 9 | 9 | Versuch neue Glasur* |
+| C-2105-05 | Zitrone-Mohn | 28,0 kg | 34 | 1 | |
+| Summe | | 140,0 kg | 171 | 17 | |
+
+* Versuchschargen zählen in der Auswertung der Linie nicht mit, weder bei Masse und Stückzahl noch beim Ausschuss.
+
+Sollgewicht der Füllung je Kuchen 20 cm: 800 g
+
+Nachtrag QS vom 22.05.: Bei der Nachkontrolle von C-2105-05 wurden 3 weitere Kuchen wegen Untergewicht aussortiert; der Ausschuss dieser Charge beträgt damit 4 Stück.
+
+Frage aus der Produktionsleitung: Für die Auswertung von Linie 1 am 21.05.: Wie viele Kuchen hätte die eingesetzte Masse beim Sollgewicht ergeben, wie viele wurden abgefüllt, wie viele sind Ausschuss, und wie viele gute Kuchen bleiben?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "soll_stueck",
+    "abgefuellt_stueck",
+    "ausschuss_stueck",
+    "gute_stueck"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "soll_stueck": {
+      "type": "integer"
+    },
+    "abgefuellt_stueck": {
+      "type": "integer"
+    },
+    "ausschuss_stueck": {
+      "type": "integer"
+    },
+    "gute_stueck": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"soll_stueck": 165, "abgefuellt_stueck": 162, "ausschuss_stueck": 11, "gute_stueck": 151}
+=== solution
+soll_stueck: ohne Versuchscharge 36 + 36 + 32 + 28 = 132 kg; 132 kg / 0,8 kg = 165.
+abgefuellt_stueck: 44 + 45 + 39 + 34 = 162.
+ausschuss_stueck: 2 + 1 + 4 + 4 (Nachtrag QS) = 11.
+gute_stueck: 162 − 11 = 151.

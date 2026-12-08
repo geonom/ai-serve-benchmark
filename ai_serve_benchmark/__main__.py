@@ -1,6 +1,13 @@
 """python -m ai_serve_benchmark run --model <id> [--model <id> ...] [--quick] [--thinking off|on|both]
 python -m ai_serve_benchmark show <result.json> [--recheck] [--answers <item id>]
-python -m ai_serve_benchmark report [<folder>] [--out page.html]
+python -m ai_serve_benchmark report [<folder>] [--out page.html]            everything in one file
+python -m ai_serve_benchmark site [<folder>]            the results as several small pages (<folder>/site)
+python -m ai_serve_benchmark speed --model <id> [--gpu 0|1|all]   reading and writing speed by filled context (not scored)
+python -m ai_serve_benchmark needle --model <id> [--gpu 0|1|all]  one line in 32 000 tokens: start, middle, end, all three
+python -m ai_serve_benchmark harness --model <id> [--way direct|aider|opencode|kilo]   the same fix asked directly and through coding harnesses
+python -m ai_serve_benchmark page --model <id> ...              models make an advertising page; checked, then
+python -m ai_serve_benchmark pagecompare [results/pages.json]     compared blind by a person, with comments
+python -m ai_serve_benchmark serve                      serve those pages on this machine (what ai-serve starts)
 python -m ai_serve_benchmark texts --model <id> --model <id> ... [--out results/texts.json]     models write texts
 python -m ai_serve_benchmark compare [results/texts.json]      a page to compare them blind, and its key file
 python -m ai_serve_benchmark votes <key.json> <votes.json>     count the votes saved from that page
@@ -67,7 +74,7 @@ def _answers(result, item_id: str) -> str:
     return f"no item {item_id!r} in this result"
 
 
-def main(argv=None) -> int:
+def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ai_serve_benchmark", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -77,15 +84,43 @@ def main(argv=None) -> int:
                    help="an OpenAI-compatible server (default: ai-serve on this machine)")
     r.add_argument("--quick", action="store_true",
                    help=f"{runner.QUICK_RUNS} runs per item instead of {runner.RUNS}")
-    r.add_argument("--thinking", choices=("off", "on", "both"), default="off")
+    r.add_argument("--thinking", choices=("off", "on", "both", "targeted"), default="off",
+                   help="targeted: thinking only in the tasks where it measurably helps (runner.THINK_HELPS)")
+    r.add_argument("--schnelltest", action="store_true",
+                   help="the quick test: the 17 compared tasks (runner.COMPARED, unless --only), one hand-written case "
+                        "a level (five runs each, as always) and targeted thinking")
     r.add_argument("--only", action="append", default=[], help="run only this dimension (repeatable)")
     r.add_argument("--prompt-style", choices=("describe", "examples", "both"), default="describe",
                    help="describe: every answer field explained in the prompt; examples: plus one example answer "
                         "with invented values (counted when one of them turns up in a real answer)")
     r.add_argument("--parallel", type=int, default=4,
                    help="runs of an item sent side by side after the first, timed one (1 = one after another)")
+    r.add_argument("--cases", action="store_true",
+                   help="(the default now; kept so older command lines still work) the hand-written cases")
+    r.add_argument("--generated", action="store_true",
+                   help="also run the dimensions that have no fixed cases yet, with cases drawn from the world seed "
+                        "(left out by default: owner 2026-12-05, fixed cases only)")
+    r.add_argument("--per-level", type=int, default=None,
+                   help="the quick test: only the first N hand-written cases of each level (their runs stay the same)")
+    r.add_argument("--effort-off", default=None, help="reasoning_effort sent with thinking off, for models that have "
+                   "levels instead of a switch (gpt-oss: low)")
+    r.add_argument("--effort-on", default=None, help="reasoning_effort sent with thinking on (gpt-oss: high)")
+    r.add_argument("--parallel-tool-calls", action="store_true",
+                   help="send parallel_tool_calls: true (llama.cpp: several tool calls in one answer)")
+    r.add_argument("--lenient-tool-calls", action="store_true",
+                   help="the harness also reads tool calls the server left in the answer's text (toolread.py)")
+    r.add_argument("--max-tokens", type=int, default=None,
+                   help="another limit for one answer than 8192 -- to tell what a limit costs; "
+                        "the result file names it, and results are only comparable for the same limit")
+    r.add_argument("--gpu", default=None,
+                   help="ai-serve only: the card the model is loaded on (its number, or 'all' for every card). "
+                        "Without it ai-serve picks the card with most room, so speeds of two runs may come from "
+                        "different cards")
     r.add_argument("--world-seed", type=int, default=1,
                    help="draws the company's concrete values; results are only comparable for the same seed")
+    r.add_argument("--first-seed", type=int, default=1,
+                   help="the sampling seed of the first run (default 1): a second pass asks the same cases with other "
+                        "sampling seeds, to see how stable a ranking is")
     r.add_argument("--out", default="results")
     s = sub.add_parser("show", help="the report of a saved result")
     s.add_argument("result")
@@ -121,7 +156,109 @@ def main(argv=None) -> int:
     k.add_argument("key")
     k.add_argument("ticks")
     k.add_argument("--other")
-    a = ap.parse_args(argv)
+    sp = sub.add_parser("speed", help="how fast a model reads and writes, by how much context is filled (not scored)")
+    sp.add_argument("--model", action="append", required=True)
+    sp.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    sp.add_argument("--gpu", default=None, help="ai-serve only: the card's number, or 'all'")
+    sp.add_argument("--fill", action="append", type=int, default=None,
+                    help="prompt tokens to aim at (repeatable; default 500, 2000, 8000, 16000, 30000, 64000, 92000, 128000)")
+    sp.add_argument("--repeats", type=int, default=3)
+    sp.add_argument("--out", default="results/speed")
+    nd = sub.add_parser("needle", help="does a model find one line in 32 000 tokens: at the start, in the middle, "
+                                       "at the end, and all three at once")
+    nd.add_argument("--tools", action="store_true", help="offer a search in the text (find a string, read lines)")
+    nd.add_argument("--lenient-tool-calls", action="store_true",
+                    help="the harness also reads tool calls the server left in the answer's text (toolread.py)")
+    nd.add_argument("--model", action="append", required=True)
+    nd.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    nd.add_argument("--gpu", default=None, help="ai-serve only: the card's number, or 'all'")
+    nd.add_argument("--runs", type=int, default=6)
+    nd.add_argument("--out", default="results/needle")
+    pg = sub.add_parser("page", help="models make an advertising page from a brief; what can be measured about "
+                                     "it is checked, the rest is compared blind by a person")
+    pg.add_argument("--model", action="append", required=True)
+    pg.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    pg.add_argument("--gpu", default=None, help="ai-serve only: the card's number, or 'all'")
+    pg.add_argument("--world-seed", type=int, default=1)
+    pg.add_argument("--out", default="results/pages.json")
+    pc = sub.add_parser("pagecompare", help="a page that shows the made pages in blind pairs, with room to say why")
+    pc.add_argument("file", nargs="?", default="results/pages.json")
+    hs = sub.add_parser("harness", help="the hardest Java level asked directly and through coding harnesses "
+                                        "(aider, opencode, kilo) working in a box")
+    hs.add_argument("--model", action="append", required=True)
+    hs.add_argument("--way", action="append", default=None,
+                    help="direct, aider, opencode, kilo (repeatable; default: all of them)")
+    hs.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    hs.add_argument("--runs", type=int, default=6)
+    hs.add_argument("--time-limit", type=int, default=900, help="seconds a harness may take for one run")
+    hs.add_argument("--out", default="results/harness")
+    w = sub.add_parser("site", help="the results as a small static site (several pages)")
+    w.add_argument("folder", nargs="?", default="results")
+    w.add_argument("--out", default=None, help="where the pages go (default: <folder>/site)")
+    v2 = sub.add_parser("serve", help="serve the results pages on this machine (what ai-serve starts)")
+    v2.add_argument("--results", default="results")
+    v2.add_argument("--port", type=int, default=8097)
+    return ap
+
+
+def main(argv=None) -> int:
+    a = parser().parse_args(argv)
+
+    if a.cmd == "speed":
+        from ai_serve_benchmark import speed
+        key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        for model in a.model:
+            r = speed.measure(a.base_url, model, Path(a.out), a.fill or speed.FILLS, a.repeats, a.gpu, api_key=key,
+                              progress=lambda line: print("  " + line, flush=True))
+            print(f"  -> {r['file']}\n", flush=True)
+        return 0
+    if a.cmd == "needle":
+        from ai_serve_benchmark import needle
+        key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        for model in a.model:
+            r = needle.measure(a.base_url, model, Path(a.out), a.runs, a.gpu, api_key=key,
+                               progress=lambda line: print("  " + line, flush=True), tools=a.tools,
+                               lenient=a.lenient_tool_calls)
+            print(f"  {r.get('error', '')}\n  -> {r['file']}\n", flush=True)
+        return 0
+    if a.cmd == "page":
+        from ai_serve_benchmark import pages
+        key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        saved = pages.write(a.base_url, a.model, Path(a.out), world_seed=a.world_seed, api_key=key, gpu=a.gpu,
+                            progress=lambda line: print("  " + line, flush=True))
+        print(pages.report(saved) + f"\n  -> {a.out}")
+        return 0
+    if a.cmd == "pagecompare":
+        from ai_serve_benchmark import pages, texts
+        saved = json.loads(Path(a.file).read_text(encoding="utf-8"))
+        made = pages.pairs(saved)
+        folder = Path(a.file).parent
+        (folder / "compare-pages.html").write_text(pages.page(made, saved), encoding="utf-8")
+        (folder / "compare-pages.key.json").write_text(json.dumps(texts.key(made), ensure_ascii=False, indent=1),
+                                                       encoding="utf-8")
+        print(f"{len(made['pairs'])} pairs -> {folder / 'compare-pages.html'}\n"
+              f"the key (who made which) -> {folder / 'compare-pages.key.json'}")
+        return 0
+    if a.cmd == "harness":
+        from ai_serve_benchmark import harness
+        key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        for model in a.model:
+            r = harness.compare(a.base_url, model, a.way or ["direct", *harness.HARNESSES], Path(a.out), a.runs,
+                                api_key=key, time_limit=a.time_limit,
+                                progress=lambda line: print("  " + line, flush=True))
+            print(harness.report(r) + f"\n  -> {r['file']}\n", flush=True)
+        return 0
+    if a.cmd == "site":
+        from ai_serve_benchmark import report, site
+        from ai_serve_benchmark import needle, speed
+        print(site.build(report.load(Path(a.folder).glob("*.json")), Path(a.out or Path(a.folder) / "site"),
+                         speed.load(Path(a.folder)), needle.load(Path(a.folder)))
+              / "index.html")
+        return 0
+    if a.cmd == "serve":
+        from ai_serve_benchmark import serve
+        serve.run(Path(a.results), Path(a.results) / "site", a.port)
+        return 0
 
     if a.cmd in ("pictures", "sheet", "look", "ticks"):
         from ai_serve_benchmark import pictures
@@ -183,10 +320,21 @@ def main(argv=None) -> int:
     if a.cmd == "run":
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
         for model in a.model:
-            for thinking in {"off": [False], "on": [True], "both": [False, True]}[a.thinking]:
+            if a.schnelltest:
+                a.thinking, a.per_level, a.only = "targeted", a.per_level or 1, runner.quick_test_tasks(a.only)
+            for thinking in {"off": [False], "on": [True], "both": [False, True], "targeted": [False]}[a.thinking]:
                 for style in (["describe", "examples"] if a.prompt_style == "both" else [a.prompt_style]):
                     result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
-                                        parallel=a.parallel, world_seed=a.world_seed, style=style)
+                                        parallel=a.parallel, world_seed=a.world_seed, style=style, gpu=a.gpu,
+                                        first_seed=a.first_seed,
+                                        max_tokens=a.max_tokens, hand_written=True,
+                                        allow_generated=a.generated,
+                                        parallel_tool_calls=a.parallel_tool_calls,
+                                        lenient_tool_calls=a.lenient_tool_calls,
+                                        effort=a.effort_on if thinking else a.effort_off,
+                                        per_level=a.per_level,
+                                        think_dims=runner.THINK_HELPS if a.thinking == "targeted" else None,
+                                        effort_on=a.effort_on)
                     print(_report(result) + f"\n  -> {result['file']}\n", flush=True)
         return 0
     if a.cmd == "report":

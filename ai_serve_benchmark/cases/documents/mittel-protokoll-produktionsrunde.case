@@ -1,0 +1,133 @@
+title: Was die Produktionsrunde entschieden hat
+why: Aus einem Besprechungsprotokoll Beschlüsse, Vertagtes und Termine trennen; für eine Aufgabe ist kein Termin gesetzt.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schnellkuehler (einer von: beschlossen, abgelehnt, vertagt oder null): was die Runde zum zweiten Schnellkühler entschieden hat
+- graspapier_kartons (einer von: beschlossen, abgelehnt, vertagt oder null): was die Runde zur Umstellung auf Graspapier-Kartons entschieden hat
+- betriebsausflug (einer von: beschlossen, abgelehnt, vertagt oder null): was die Runde zum Betriebsausflug entschieden hat
+- samstage_juni (Liste oder null): die Samstage im Juni, an denen produziert wird
+  - jeder Eintrag (Text): ein Tag als YYYY-MM-DD
+- kartonangebot_bis (Text oder null): der Tag, bis zu dem das zweite Kartonangebot eingeholt sein muss, als YYYY-MM-DD
+- bericht_bis (Text oder null): der Tag, bis zu dem der Bericht zur Reklamation vorliegen muss, als YYYY-MM-DD
+=== user
+DOKUMENT:
+PROTOKOLL Produktionsrunde
+Kernweiß Manufaktur · Donnerstag, 20.05.2027, 14:00–15:10 Uhr, Besprechungsraum
+Anwesend: Carla Jensen (Geschäftsführung), Felix Brandl (Produktionsleitung), Nora Albrecht (Qualitätssicherung), Sophie Martin (Einkauf), Mila Krüger (Versand)
+Entschuldigt: Lukas Brandt (Vertrieb)
+Protokoll: Mila Krüger
+
+TOP 1 – Zweiter Schnellkühler
+Felix Brandl stellt die beiden Angebote vor: Kältetechnik Hansen 18.400 € netto, Lieferung in 5 Wochen; Frostwerk 16.900 € netto, Lieferung in 11 Wochen. Wegen der Sommersaison spricht alles für die kürzere Lieferzeit. Die Runde gibt die Bestellung bei Kältetechnik Hansen frei. Sophie Martin bestellt bis 25.05.
+
+TOP 2 – Einzelkartons aus Graspapier
+Die Muster liegen vor. Sie sind 0,06 € je Karton teurer als die bisherigen; ob sie sich sauber bedrucken lassen, ist noch nicht geklärt, und es gibt erst ein Angebot. Mila Krüger holt bis 28.05. ein zweites Angebot mit Druckmuster ein. Über die Umstellung wird in der nächsten Runde entschieden.
+
+TOP 3 – Samstagsschichten im Juni
+Felix Brandl schlägt vor, an allen vier Juni-Samstagen eine Frühschicht zu fahren. Carla Jensen hält das wegen der Überstundenkonten für zu viel. Beschluss: Frühschicht an den Samstagen 05.06. und 19.06.; am 12.06. und 26.06. wird nicht produziert. Der Schichtplan geht bis 27.05. an alle.
+
+TOP 4 – Reklamation Konditorei Blütenzucker
+Am 14.05. kamen sechs Kuchen angetaut an. Ob die Kühlbox zu spät gepackt wurde oder der Fahrer zu lange unterwegs war, ist offen. Nora Albrecht liest den Datenlogger der Tour aus und schreibt einen Bericht; einen Termin dafür gibt es noch nicht, weil der Logger beim Spediteur liegt. Die Gutschrift über die sechs Kuchen hat der Kundenservice schon erteilt.
+
+TOP 5 – Schulung Allergenmanagement
+Nora Albrecht schlägt eine Schulung für alle Mitarbeitenden der Produktion und des Versands vor. Beschluss: Die Schulung findet am 09.06. von 13:30 bis 15:00 Uhr statt und ist Pflicht; wer fehlt, holt sie am 23.06. nach.
+
+TOP 6 – Verschiedenes
+Der Vorschlag aus der Belegschaft, im Juli einen Betriebsausflug zu machen, findet in der Hochsaison keine Mehrheit; in diesem Jahr gibt es keinen Betriebsausflug.
+
+Nächste Runde: Donnerstag, 03.06.2027, 14:00 Uhr.
+
+FRAGE: Ich war bei der Runde nicht dabei. Was ist aus dem Schnellkühler, den Graspapier-Kartons und dem Betriebsausflug geworden? An welchen Samstagen im Juni wird produziert? Bis wann muss das zweite Kartonangebot da sein, und bis wann der Bericht zur Reklamation?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schnellkuehler",
+    "graspapier_kartons",
+    "betriebsausflug",
+    "samstage_juni",
+    "kartonangebot_bis",
+    "bericht_bis"
+  ],
+  "properties": {
+    "schnellkuehler": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "beschlossen",
+        "abgelehnt",
+        "vertagt",
+        null
+      ]
+    },
+    "graspapier_kartons": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "beschlossen",
+        "abgelehnt",
+        "vertagt",
+        null
+      ]
+    },
+    "betriebsausflug": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "beschlossen",
+        "abgelehnt",
+        "vertagt",
+        null
+      ]
+    },
+    "samstage_juni": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "kartonangebot_bis": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "bericht_bis": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"schnellkuehler": "beschlossen", "graspapier_kartons": "vertagt", "betriebsausflug": "abgelehnt", "samstage_juni": ["2027-06-05", "2027-06-19"], "kartonangebot_bis": "2027-05-28", "bericht_bis": null}
+=== solution
+schnellkuehler: beschlossen – TOP 1: Bestellung freigegeben.
+graspapier_kartons: vertagt – TOP 2: Entscheidung in der nächsten Runde.
+betriebsausflug: abgelehnt – TOP 6: keine Mehrheit, dieses Jahr keiner.
+samstage_juni: 2027-06-05, 2027-06-19 – TOP 3, Beschluss (der Vorschlag „alle vier“ wurde nicht angenommen).
+kartonangebot_bis: 2027-05-28 – TOP 2.
+bericht_bis: null – TOP 4: für den Bericht gibt es noch keinen Termin.

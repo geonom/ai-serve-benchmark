@@ -1,0 +1,71 @@
+title: Kisten und Paletten für die Tour
+why: Je Kunde und Größe auf ganze Kisten aufrunden und die Kisten der Tour auf Paletten verteilen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- kisten_20cm (ganze Zahl): die Kisten mit Kuchen 20 cm auf der ganzen Tour
+- kisten_26cm (ganze Zahl): die Kisten mit Kuchen 26 cm auf der ganzen Tour
+- paletten (ganze Zahl): die Paletten für alle Kisten der Tour
+=== user
+Ladeliste Tour Süd, Mittwoch 26.05.2027
+
+| Stopp | Kunde | Kuchen 20 cm | Kuchen 26 cm |
+|---|---|---|---|
+| 1 | Konditorei Sandmann & Töchter, Erfurt | 14 | 6 |
+| 2 | Patisserie Lindenhof, Bamberg | 24 | – |
+| 3 | Café Achtelnote, Würzburg | 9 | 10 |
+| 4 | Konditorei Hufnagel, Nürnberg | 30 | 8 |
+| 5 | Tortenwerk Sieben, Stuttgart | 7 | 3 |
+| 6 | Backstube Morgenrot, Freiburg | 18 | 12 |
+| | Summe | 102 | 39 |
+
+Packvorschrift Versand:
+- Eine Transportkiste fasst 6 Kuchen mit 20 cm oder 4 Kuchen mit 26 cm. Die Größen werden nicht gemischt.
+- Jede Kiste geht an genau einen Kunden.
+- Auf eine Palette passen 4 Kisten je Lage, höchstens 7 Lagen. Die Paletten werden für die ganze Tour gemeinsam beladen.
+
+Frage aus dem Versand: Wie viele Kisten brauchen wir für die Tour, getrennt nach Größe, und wie viele Paletten?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "kisten_20cm",
+    "kisten_26cm",
+    "paletten"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "kisten_20cm": {
+      "type": "integer"
+    },
+    "kisten_26cm": {
+      "type": "integer"
+    },
+    "paletten": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"kisten_20cm": 19, "kisten_26cm": 11, "paletten": 2}
+=== solution
+kisten_20cm: je Kunde Stück / 6 aufgerundet: 3 + 4 + 2 + 5 + 2 + 3 = 19.
+kisten_26cm: je Kunde Stück / 4 aufgerundet: 2 + 0 + 3 + 2 + 1 + 3 = 11.
+paletten: 30 Kisten; eine Palette fasst 4 × 7 = 28; 30 / 28 → 2.

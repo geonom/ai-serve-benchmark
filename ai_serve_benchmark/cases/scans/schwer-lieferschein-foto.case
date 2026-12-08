@@ -1,0 +1,93 @@
+title: Ein Lieferschein als Handyfoto am Wareneingang
+why: Ein schräg fotografierter Lieferschein auf dem Karton, ein zweiter Beleg ragt ins Bild; eine Menge ist von Hand geändert, fünf weitere Nummern und Daten stehen im Bild.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- lieferschein_nr (Zeichenkette oder null): die Lieferschein-Nummer, nur die Ziffern
+- lieferschein_datum (Datum oder null): das Datum des Lieferscheins
+- positionen (Liste, nach Position aufsteigend; je Position pos (ganze Zahl) und menge (ganze Zahl): angenommene Gebinde)
+=== user
+Welche Nummer und welches Datum hat der Lieferschein von Nordkap Nuts, und wie viele Gebinde haben wir je Position angenommen?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lieferschein_nr",
+  "lieferschein_datum",
+  "positionen"
+ ],
+ "properties": {
+  "lieferschein_nr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "lieferschein_datum": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "positionen": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pos",
+     "menge"
+    ],
+    "properties": {
+     "pos": {
+      "type": "integer"
+     },
+     "menge": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "lieferschein_nr": "80412773",
+ "lieferschein_datum": "2027-05-20",
+ "positionen": [
+  {
+   "pos": 1,
+   "menge": 48
+  },
+  {
+   "pos": 2,
+   "menge": 14
+  },
+  {
+   "pos": 3,
+   "menge": 20
+  },
+  {
+   "pos": 4,
+   "menge": 6
+  }
+ ]
+}
+=== images
+["lieferschein-foto.jpg"]
+=== solution
+Kasten rechts oben: Lieferschein-Nr. 80412773, Datum 20.05.2027 (Liefertermin, Stempel, Aufkleber und Handvermerk nennen den 21.05., die Bestellung den 12.05.; der zweite Lieferschein rechts ist von Papyra). Mengen: 48; 16 durchgestrichen, 14 daneben geschrieben und mit TF abgezeichnet; 20; 6.

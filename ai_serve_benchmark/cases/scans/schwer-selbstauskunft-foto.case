@@ -1,0 +1,134 @@
+title: Eine Selbstauskunft als Handyfoto
+why: Ein zweiseitiges, von Hand ausgefülltes Formular: zwei Kreuze korrigiert, eines neben dem Kästchen, eine Schalenfrucht nur als Randnachtrag, eine Zahl durchgestrichen.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- standard (einer von ifs_food, brcgs_food, fssc_22000, iso_22000, kein_standard oder null): der Standard, nach dem die Betriebsstätte zertifiziert ist
+- zertifikat_gueltig_bis (Datum oder null): bis wann das Zertifikat gilt
+- allergene (Liste aus gluten, krebstiere, eier, fisch, erdnuesse, soja, milch, schalenfruechte, sellerie, senf, sesam, sulfite, lupinen, weichtiere): die Allergene, die in der Betriebsstätte verarbeitet oder gelagert werden
+- schalenfruechte (Liste aus mandel, haselnuss, walnuss, cashew, pekannuss, paranuss, pistazie, macadamia): welche Schalenfrüchte dort verarbeitet werden
+- unangekuendigte_audits (true, false oder null): ob unangekündigte Audits durch uns möglich sind
+- gluten_grenzwert_mg_kg (ganze Zahl oder null): der Gluten-Grenzwert in mg/kg für die Freigabe der Linie nach einem Produktwechsel
+=== user
+Nach welchem Standard ist die Betriebsstätte zertifiziert, und bis wann gilt das Zertifikat? Welche Allergene werden dort verarbeitet oder gelagert, und welche Schalenfrüchte genau? Dürfen wir unangekündigt auditieren? Bis zu welchem Gluten-Grenzwert wird die Linie nach einem Produktwechsel freigegeben?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "standard",
+  "zertifikat_gueltig_bis",
+  "allergene",
+  "schalenfruechte",
+  "unangekuendigte_audits",
+  "gluten_grenzwert_mg_kg"
+ ],
+ "properties": {
+  "standard": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "ifs_food",
+    "brcgs_food",
+    "fssc_22000",
+    "iso_22000",
+    "kein_standard",
+    null
+   ]
+  },
+  "zertifikat_gueltig_bis": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "allergene": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "gluten",
+     "krebstiere",
+     "eier",
+     "fisch",
+     "erdnuesse",
+     "soja",
+     "milch",
+     "schalenfruechte",
+     "sellerie",
+     "senf",
+     "sesam",
+     "sulfite",
+     "lupinen",
+     "weichtiere"
+    ]
+   }
+  },
+  "schalenfruechte": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "mandel",
+     "haselnuss",
+     "walnuss",
+     "cashew",
+     "pekannuss",
+     "paranuss",
+     "pistazie",
+     "macadamia"
+    ]
+   }
+  },
+  "unangekuendigte_audits": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "gluten_grenzwert_mg_kg": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "standard": "fssc_22000",
+ "zertifikat_gueltig_bis": "2028-04-02",
+ "allergene": [
+  "gluten",
+  "soja",
+  "schalenfruechte",
+  "sesam",
+  "lupinen"
+ ],
+ "schalenfruechte": [
+  "haselnuss",
+  "mandel",
+  "walnuss"
+ ],
+ "unangekuendigte_audits": true,
+ "gluten_grenzwert_mg_kg": 10
+}
+=== images
+["selbstauskunft-foto-s1.jpg", "selbstauskunft-foto-s2.jpg"]
+=== solution
+2.1: IFS Food angekreuzt, dann ungültig ausgefüllt und mit JP abgezeichnet, gültig ist FSSC 22000; Zertifikat gültig bis 02.04.2028 (Feld unter 2.1). 3.1: Gluten, Soja, Schalenfrüchte, Sesam (Kreuz etwas neben dem Kästchen), Lupinen. 3.2: Haselnüsse und Mandeln, am Rand ergänzt und abgezeichnet: + Walnüsse seit 03/27. 4.10: zuerst Nein, das Kästchen dann ungültig ausgefüllt, Ja angekreuzt. 5.2: Freigabe nach Schnelltest auf Gluten, Grenzwert 10 mg/kg (die 150 dort ist durchgestrichen).

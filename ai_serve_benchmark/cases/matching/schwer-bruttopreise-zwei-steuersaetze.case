@@ -1,0 +1,185 @@
+title: Shop-Rechnung mit Bruttopreisen
+why: Die Rechnung nennt Preise einschließlich Umsatzsteuer zu zwei Sätzen, die Bestellung netto: Preise müssen zurückgerechnet werden, dazu Versandkosten über der Freigrenze und eine richtig berechnete Teilmenge.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27448 vom 06.05.2027
+Kernweiß an Backstubenbedarf Lindner GmbH (bestellt im Händlershop, Kundenkonto 18844)
+
+| Artikel | Menge | Preis je Gebinde (netto, Händlerpreisliste Mai 2027) |
+|---|---|---|
+| Kakaopulver stark entölt, Beutel 5 kg | 6 Beutel | 46,00 € |
+| Blaumohn, Sack 5 kg | 4 Säcke | 38,00 € |
+| Agavendicksaft, Kanister 5 kg | 5 Kanister | 27,00 € |
+| Backpapier-Zuschnitte 40 × 60 cm, Karton à 500 Blatt | 10 Kartons | 20,00 € |
+| Etiketten blanko 60 × 40 mm, Rolle à 1.000 Stück | 8 Rollen | 12,00 € |
+
+Konditionen laut Händlerpreisliste: Versand frei ab 500,00 € Nettobestellwert, darunter 9,90 € netto je Sendung. Zahlung 14 Tage.
+
+WARENEINGANGSSCHEIN vom 12.05.2027
+Lieferant: Backstubenbedarf Lindner, 4 Pakete per Paketdienst, zu EK-27448
+Angenommen:
+- 10 Karton Backpapier-Zuschnitte
+- 6 Beutel Kakaopulver 5 kg
+- 6 Rollen Etiketten blanko
+- 5 Kanister Agavendicksaft 5 kg
+- 4 Sack Blaumohn 5 kg
+Bemerkung: laut Packzettel folgen 2 Rollen Etiketten.
+gez. T. Brandt, Lager
+
+Backstubenbedarf Lindner GmbH – Onlineshop für Profis
+RECHNUNG Nr. 4000317752 vom 12.05.2027
+Kundenkonto 18844 Kernweiß, Ihre Bestellung EK-27448
+Alle Preise in Euro einschließlich Umsatzsteuer. Steuerkennzeichen: A = 19 %, B = 7 %.
+
+| Pos. | Artikel | Menge | Einzelpreis | Gesamt | St. |
+|---|---|---|---|---|---|
+| 1 | Kakaopulver stark entölt, Beutel 5 kg | 6 | 49,22 | 295,32 | B |
+| 2 | Blaumohn, Sack 5 kg | 4 | 42,80 | 171,20 | B |
+| 3 | Agavendicksaft, Kanister 5 kg | 5 | 28,89 | 144,45 | B |
+| 4 | Backpapier-Zuschnitte 40 × 60 cm, Karton à 500 Blatt | 10 | 23,80 | 238,00 | A |
+| 5 | Etiketten blanko 60 × 40 mm, Rolle à 1.000 Stück | 6 | 14,28 | 85,68 | A |
+| 6 | Versandkosten | 1 | 11,78 | 11,78 | A |
+
+Rechnungsbetrag: 946,43 €
+
+| Steuer | Brutto | Netto | Umsatzsteuer |
+|---|---|---|---|
+| A 19 % | 335,46 | 281,90 | 53,56 |
+| B 7 % | 610,97 | 571,00 | 39,97 |
+
+Noch offen aus Ihrer Bestellung: 2 Rollen Etiketten blanko, Versand folgt.
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": [], "falscher_preis": ["mohn"], "nicht_bestellt": ["fracht"], "offener_abzug_eur": 0.0, "zahlbetrag_eur": 835.0}
+=== solution
+falsche_menge: keine – Etiketten 6 Rollen angenommen und 6 berechnet (2 folgen); alle anderen Mengen wie bestellt.
+falscher_preis: mohn – Rechnung 42,80 € brutto ÷ 1,07 = 40,00 € netto, bestellt 38,00 €. (Kakao 49,22 ÷ 1,07 = 46,00; Agavendicksaft 28,89 ÷ 1,07 = 27,00; Backpapier 23,80 ÷ 1,19 = 20,00; Etiketten 14,28 ÷ 1,19 = 12,00 stimmen.)
+nicht_bestellt: fracht – Bestellwert netto 276,00 + 152,00 + 135,00 + 200,00 + 96,00 = 859,00 € ≥ 500,00 €, Versand frei (Regel 4).
+offener_abzug_eur: 0.
+zahlbetrag_eur: 6 × 46,00 + 4 × 38,00 + 5 × 27,00 + 10 × 20,00 + 6 × 12,00 = 276,00 + 152,00 + 135,00 + 200,00 + 72,00 = 835,00.

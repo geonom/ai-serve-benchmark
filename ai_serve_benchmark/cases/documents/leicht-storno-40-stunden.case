@@ -1,0 +1,76 @@
+title: Stornierung 40 Stunden vor der Lieferung
+why: Eine Staffel in den Lieferbedingungen treffen und erkennen, dass ein Expresszuschlag dort nicht vorkommt.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- storno_prozent (ganze Zahl oder null): der Anteil des Bestellwerts in Prozent, den wir bei dieser Stornierung berechnen
+- express_zuschlag_eur (Zahl oder null): der Zuschlag für eine Expresslieferung in Euro
+=== user
+DOKUMENT:
+LIEFERBEDINGUNGEN FÜR GEWERBLICHE KUNDEN
+Kernweiß Manufaktur GmbH · gültig ab 01.01.2027
+
+1. Bestellung
+Bestellungen nehmen wir über den Webshop, per E-Mail oder am Telefon an. Bestellschluss ist 12:00 Uhr am dritten Werktag vor dem gewünschten Liefertag. Der Mindestbestellwert beträgt 120,00 € netto je Lieferung.
+
+2. Liefertage
+Wir liefern dienstags bis samstags mit dem eigenen Kühlfahrzeug oder mit einer Kühlspedition, nicht an Sonn- und Feiertagen. Das Lieferfenster (6 bis 11 Uhr oder 12 bis 16 Uhr) wählt der Kunde bei der Bestellung.
+
+3. Lieferkosten
+Je Lieferung berechnen wir 14,90 € netto. Ab einem Bestellwert von 300,00 € netto liefern wir frei Haus.
+
+4. Änderung und Stornierung
+Bis 72 Stunden vor dem Liefertermin kann eine Bestellung kostenfrei geändert oder storniert werden. Bei einer späteren Stornierung berechnen wir 50 % des Bestellwerts, bei einer Stornierung weniger als 24 Stunden vor dem Liefertermin den vollen Bestellwert.
+
+5. Annahme der Ware
+Die Ware ist bei der Übergabe auf Menge, Unversehrtheit und Temperatur zu prüfen und sofort zu kühlen. Ist zum vereinbarten Lieferfenster niemand anzutreffen, berechnen wir für die zweite Anfahrt 25,00 € netto.
+
+6. Mehrweg-Kühlboxen
+Mehrweg-Kühlboxen bleiben unser Eigentum. Je Box berechnen wir 20,00 € Pfand; es wird gutgeschrieben, wenn die Box innerhalb von 14 Tagen sauber zurückgegeben wird.
+
+7. Reklamationen
+Mängel sind innerhalb von 24 Stunden nach der Lieferung mit Foto und Chargennummer an den Kundenservice zu melden.
+
+8. Zahlung
+Rechnungen sind 14 Tage nach Rechnungsdatum ohne Abzug fällig.
+
+FRAGE: Die Konditorei Silberlöffel will ihre Bestellung absagen; bis zum Liefertermin sind es noch 40 Stunden. Wie viel Prozent des Bestellwerts berechnen wir ihr? Und welchen Zuschlag nehmen wir für eine Expresslieferung am nächsten Tag?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "storno_prozent",
+    "express_zuschlag_eur"
+  ],
+  "properties": {
+    "storno_prozent": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "express_zuschlag_eur": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"storno_prozent": 50, "express_zuschlag_eur": null}
+=== solution
+storno_prozent: 50 – Abschnitt 4: 40 Stunden sind später als 72 Stunden und nicht weniger als 24 Stunden vor dem Termin.
+express_zuschlag_eur: null – eine Expresslieferung kommt im Dokument nicht vor (25,00 € ist die zweite Anfahrt, 14,90 € die Lieferkosten).

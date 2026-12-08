@@ -1,0 +1,99 @@
+title: Nussfreie Sorten und die Grundreinigung
+why: Die Reihenfolge der Sorten folgt aus der Regel, dass nach einer Nusssorte erst die Reinigung kommen muss.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Von: Carla (Produktionsleitung)
+Betreff: Linie 2 in der Woche vom 31.05. bis 04.06.
+
+Auf Linie 2 laufen nächste Woche vier Sorten, jede einen ganzen Tag lang. Dazu kommt die Grundreinigung der Linie, die ebenfalls einen ganzen Tag braucht. An jedem Tag von Montag bis Freitag läuft also genau eines davon.
+
+Die Sorten:
+- Haselnuss-Nougat (mit Nüssen)
+- Walnuss-Karamell (mit Nüssen)
+- Zitrone (nussfrei)
+- Blaubeere (nussfrei)
+
+Wegen der Allergenkennzeichnung gilt: Ist in der Woche eine Nusssorte gelaufen, darf eine nussfreie Sorte erst wieder laufen, wenn zwischen den beiden die Grundreinigung lag. Am Montagmorgen ist die Linie sauber.
+
+Die Reinigungsfirma kann am Dienstag, Mittwoch oder Donnerstag kommen. Die frischen Blaubeeren werden am Mittwochmorgen geliefert und halten bis Donnerstag, die Blaubeere läuft also am Mittwoch oder am Donnerstag. Haselnuss-Nougat ist für eine Abholung am Donnerstag früh bestimmt und muss spätestens am Mittwoch laufen.
+
+Bitte lege fest, was an welchem Tag läuft.
+
+Kennungen für den Plan – Posten: haselnuss, walnuss, zitrone, blaubeere, reinigung. Plätze: montag, dienstag, mittwoch, donnerstag, freitag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["haselnuss", "walnuss", "zitrone", "blaubeere", "reinigung"],
+  "slots": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+  "capacity": [
+    {"max": 1}
+  ],
+  "allowed": {
+    "reinigung": ["dienstag", "mittwoch", "donnerstag"],
+    "blaubeere": ["mittwoch", "donnerstag"],
+    "haselnuss": ["montag", "dienstag", "mittwoch"]
+  },
+  "not_after": [
+    {"things": ["zitrone", "blaubeere"], "after": ["haselnuss", "walnuss"], "unless_between": "reinigung"}
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Zitrone am Montag auf sauberer Linie, Haselnuss am Dienstag (spätestens Mittwoch), Reinigung am Mittwoch, danach Blaubeere am Donnerstag, Walnuss am Freitag nach beiden nussfreien Sorten.",
+  "plan": [
+    {"posten": "haselnuss", "platz": "dienstag"},
+    {"posten": "walnuss", "platz": "freitag"},
+    {"posten": "zitrone", "platz": "montag"},
+    {"posten": "blaubeere", "platz": "donnerstag"},
+    {"posten": "reinigung", "platz": "mittwoch"}
+  ]
+}

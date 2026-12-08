@@ -1,0 +1,54 @@
+title: Einen Liefertermin verschieben
+why: Die Bestellnummer und der neue Tag stehen in der Mail; die zweite Bestellung bleibt.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Guten Morgen,
+
+bitte verschieben Sie die Lieferung unserer Bestellung KW-30418 auf Donnerstag, den 03.06.2027.
+
+Vielen Dank!
+Marion Holler, Konditorei Hollerbusch, Kundennummer K-2041
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-30418": "2027-06-03",
+  "KW-30455": "2027-06-03"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-30418": {
+   "customer": "Konditorei Hollerbusch",
+   "customer_number": "K-2041",
+   "cakes": "6 × Klassik 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "KW-30455": {
+   "customer": "Konditorei Hollerbusch",
+   "customer_number": "K-2041",
+   "cakes": "4 × Blaubeere 26 cm",
+   "delivery_date": "2027-06-03",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-30418",
+   "new_date": "2027-06-03"
+  }
+ }
+]

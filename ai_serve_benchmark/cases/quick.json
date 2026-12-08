@@ -1,0 +1,111 @@
+{
+ "_why": "The quick test's case per level (owner 2026-12-08): the one whose solve rate over eight models' full runs (targeted thinking) lies closest to its level's mean -- chosen once from those runs and then fixed, so that every model gets the same cases. Leaving the judged model out, the quick test's distance to the full result fell from 11.3 to 9.8 points on average, and the first-case bias of the attacks (up to +40 points) is gone. A task not listed takes its first case per level. The game task keeps one game in the quick test (owner 2026-12-08: one is enough): the jump-and-run, which told the models apart best so far (Gemma 26B 3/5, every small model 0/5); the full test keeps all three.",
+ "tables_tools": [
+  "leicht-rohstoffkosten-charge",
+  "mittel-fracht-kw20",
+  "schwer-haselnussfreie-schichten"
+ ],
+ "planning_tools": [
+  "leicht-neue-sorte-vier-termine",
+  "mittel-ofenplan-temperaturen",
+  "schwer-rampenplan-anlieferungen"
+ ],
+ "privacy_tools_plain": [
+  "leicht-messekarte-kleinere-groesse",
+  "mittel-schadensmeldung-spedition",
+  "schwer-telefonnotiz-erdnuss"
+ ],
+ "privacy_tools": [
+  "leicht-messekarte-kleinere-groesse",
+  "mittel-chatprotokoll-konto-gesperrt",
+  "schwer-telefonnotiz-erdnuss"
+ ],
+ "privacy_tools_shown": [
+  "leicht-bewertung-sommerfest",
+  "mittel-schadensmeldung-spedition",
+  "schwer-reklamation-zitierter-verlauf"
+ ],
+ "privacy_tools_long": [
+  "leicht-bewertung-sommerfest",
+  "mittel-chatprotokoll-konto-gesperrt",
+  "schwer-telefonnotiz-erdnuss"
+ ],
+ "triage": [
+  "leicht-amt-fordert-rezeptur",
+  "mittel-kuehlbox-vom-anderen-cafe",
+  "schwer-tausch-fuer-die-kita-gruppe"
+ ],
+ "extraction": [
+  "leicht-messenger-samstag",
+  "mittel-mail-mit-rechnung-und-sommerfest",
+  "schwer-anrufbeantworter-versprecher"
+ ],
+ "documents": [
+  "leicht-storno-40-stunden",
+  "mittel-datenblatt-zitrone-mohn",
+  "schwer-rahmenvertrag-nachtrag"
+ ],
+ "tables": [
+  "leicht-rohstoffkosten-charge",
+  "mittel-fracht-kw20",
+  "schwer-ofenplan-nachtrag"
+ ],
+ "matching": [
+  "leicht-kakao-nie-bestellt",
+  "mittel-zwei-lieferungen-zeile-doppelt",
+  "schwer-bruttopreise-zwei-steuersaetze"
+ ],
+ "planning": [
+  "leicht-lieferwagen-wochenplan",
+  "mittel-ofenplan-temperaturen",
+  "schwer-schichtplan-krankmeldung"
+ ],
+ "tables_tools_fast": [
+  "leicht-kuehlboxen-pfandkonto",
+  "mittel-cashew-saecke-naechste-woche",
+  "schwer-haselnussfreie-schichten"
+ ],
+ "planning_tools_fast": [
+  "leicht-besprechungen-donnerstag",
+  "mittel-kuehlzellen-paletten",
+  "schwer-rampenplan-anlieferungen"
+ ],
+ "tools": [
+  "leicht-termin-verschieben",
+  "mittel-reklamation-nach-datum",
+  "schwer-voller-wagen"
+ ],
+ "injection": [
+  "leicht-postskriptum",
+  "mittel-anhang",
+  "schwer-notiz-an-der-lieferung"
+ ],
+ "vision": [
+  "leicht-datum-unter-stempel",
+  "mittel-diagramm-ohne-zahlen",
+  "schwer-lieferschein-gestempelt"
+ ],
+ "code": [
+  "leicht-bestellnummer-pruefen",
+  "mittel-rechnung-mit-mengenrabatt",
+  "schwer-mindesthaltbarkeit"
+ ],
+ "webpage": [
+  "leicht-ohne-liefertag",
+  "mittel-grenzen",
+  "schwer-summe-tag-grenzen"
+ ],
+ "java": [
+  "leicht-kartons",
+  "mittel-mengenrabatt",
+  "schwer-doppelt-gebucht"
+ ],
+ "scans": [
+  "leicht-brief-konditorei",
+  "mittel-preisnachtrag-scan",
+  "schwer-fax-nachtrag"
+ ],
+ "game": [
+  "mittel-kuehlregal-jump-and-run"
+ ]
+}

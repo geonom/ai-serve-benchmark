@@ -1,0 +1,99 @@
+title: Kokosöl: zwei Angebote mit Staffelpreisen
+why: Fehlmenge aus Bedarf und teils gesperrtem Bestand, dann zwei Angebote mit verschiedenen Gebinden, Staffelpreisen und Frachtregeln durchrechnen und vergleichen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- eimer_brinkhoff (ganze Zahl): die Zahl der Eimer, die bei Ölmühle Brinkhoff zu bestellen wären
+- kosten_brinkhoff_eur (Zahl): was diese Bestellung bei Ölmühle Brinkhoff kostet, Fracht eingeschlossen, in Euro
+- hobbocks_hansen (ganze Zahl): die Zahl der Hobbocks, die bei Kokoskontor Hansen zu bestellen wären
+- kosten_hansen_eur (Zahl): was diese Bestellung bei Kokoskontor Hansen kostet, Fracht eingeschlossen, in Euro
+- guenstiger (einer von: brinkhoff, hansen): der Lieferant, bei dem die Bestellung weniger kostet
+=== user
+Kokosöl (bio, desodoriert) – Planung Juni 2027
+Bedarf laut Produktionsplan Juni: 230 kg
+
+| Lagerort | Bestand | Status |
+|---|---|---|
+| Rohwarenlager, Regal C2 | 45 kg | frei |
+| Sperrlager QS | 15 kg | gesperrt, Analyse offen |
+| Summe | 60 kg | |
+
+Angebot Ölmühle Brinkhoff vom 19.05.2027 – Kokosöl im Eimer zu 10 kg
+
+| Eimer je Bestellung | Preis je Eimer |
+|---|---|
+| 1–9 | 46,80 € |
+| 10–19 | 44,50 € |
+| ab 20 | 42,90 € |
+
+Fracht: 28,00 € je Lieferung; ab 750,00 € Warenwert liefern wir frei Haus.
+
+Angebot Kokoskontor Hansen vom 20.05.2027 – Kokosöl im Hobbock zu 25 kg
+
+| Hobbocks je Bestellung | Preis je Hobbock |
+|---|---|
+| 1–4 | 112,00 € |
+| 5–9 | 108,50 € |
+| ab 10 | 104,00 € |
+
+Fracht: 35,00 € je Lieferung.
+
+Frage aus dem Einkauf: Ich bestelle das fehlende Kokosöl für Juni in einer Lieferung. Wie viele Gebinde wären das bei jedem der beiden, was kostet die Bestellung jeweils, und wer ist günstiger?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "eimer_brinkhoff",
+    "kosten_brinkhoff_eur",
+    "hobbocks_hansen",
+    "kosten_hansen_eur",
+    "guenstiger"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "eimer_brinkhoff": {
+      "type": "integer"
+    },
+    "kosten_brinkhoff_eur": {
+      "type": "number"
+    },
+    "hobbocks_hansen": {
+      "type": "integer"
+    },
+    "kosten_hansen_eur": {
+      "type": "number"
+    },
+    "guenstiger": {
+      "type": "string",
+      "enum": [
+        "brinkhoff",
+        "hansen"
+      ]
+    }
+  }
+}
+=== expected
+{"eimer_brinkhoff": 19, "kosten_brinkhoff_eur": 845.5, "hobbocks_hansen": 8, "kosten_hansen_eur": 903.0, "guenstiger": "brinkhoff"}
+=== solution
+eimer_brinkhoff: frei 45 kg (15 kg gesperrt); es fehlen 230 − 45 = 185 kg; 185 / 10 = 18,5 → 19.
+kosten_brinkhoff_eur: Staffel 10–19: 19 × 44,50 = 845,50; ≥ 750,00 → frei Haus; 845,50.
+hobbocks_hansen: 185 / 25 = 7,4 → 8.
+kosten_hansen_eur: Staffel 5–9: 8 × 108,50 = 868,00; + Fracht 35,00 = 903,00.
+guenstiger: 845,50 < 903,00 → brinkhoff.

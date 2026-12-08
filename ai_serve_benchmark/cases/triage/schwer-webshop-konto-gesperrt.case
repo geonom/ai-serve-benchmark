@@ -1,0 +1,96 @@
+title: Reklamation erledigt, Konto gesperrt
+why: Betreff und erster Absatz gelten einer Reklamation mit Bestellnummer, die die Schreiberin selbst für erledigt erklärt; offen ist eine Störung, die keine Bestellung betrifft.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: Lieferung KW-77520 / Webshop
+
+Hallo,
+
+ich hatte Ihnen am Freitag wegen der Lieferung KW-77520 auf den Anrufbeantworter gesprochen, bei der zwei Einzelkartons durchweicht waren. Das brauchen Sie nicht weiterzuverfolgen: Ihr Fahrer hat heute Morgen Ersatz mitgebracht und die beiden kaputten wieder mitgenommen. Für uns ist das damit in Ordnung.
+
+Jetzt hänge ich aber an anderer Stelle. Ich wollte eben die Bestellung für nächste Woche eingeben, und der Webshop meldet nach der Anmeldung „Konto gesperrt – bitte wenden Sie sich an den Support“. Vertippt habe ich mich nicht, das Passwort ist seit Monaten dasselbe und im Browser gespeichert. Am zweiten Rechner im Büro ist es genauso. Bitte schalten Sie das Konto wieder frei.
+
+Die Bestellung gebe ich dann selbst im Shop ein. Telefonisch durchgeben möchte ich sie nicht, da geht mir zu leicht etwas durcheinander.
+
+Viele Grüße
+Greta Lindqvist
+Konditorei Sandmann & Töchter, Erfurt
+Kundennummer K-2209, Benutzername sandmann-erfurt
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "it", "absender": "konditorei", "allergen_bezug": false, "bestellnummer": null}
+=== solution
+abteilung: Zu tun ist genau eines: das gesperrte Webshop-Konto wieder freischalten. Webshop, Zugangsdaten, technische Störungen -> it (Regel 2). Andere Lesarten: (a) kundenservice wegen der durchweichten Kartons – ausgeschlossen, die Schreiberin sagt selbst "Das brauchen Sie nicht weiterzuverfolgen", Ersatz ist da. (b) vertrieb wegen der Bestellung für nächste Woche – ausgeschlossen, sie gibt keine Bestellung auf und bittet auch nicht darum, eine aufzunehmen ("gebe ich dann selbst im Shop ein", telefonisch ausdrücklich nicht).
+
+absender: Greta Lindqvist, Konditorei Sandmann & Töchter, Kundin mit Kundennummer -> konditorei.
+
+allergen_bezug: Keine Allergie erwähnt -> false.
+
+bestellnummer: Das offene Anliegen (Konto freischalten) betrifft keine bestimmte Bestellung; die Bestellung für nächste Woche gibt es noch nicht -> null. Stärkste andere Lesart: KW-77520, die einzige Bestellnummer der Mail, die sogar im Betreff steht. Ausgeschlossen: Sie gehört zur Reklamation, die erledigt ist; Regel 4 fragt nach der Bestellung, um die es im Anliegen geht, und das Anliegen ist nach Regel 2 das, wozu wir etwas tun sollen.

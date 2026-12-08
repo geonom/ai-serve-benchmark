@@ -1,0 +1,132 @@
+title: Werkstudent für den Webshop
+why: Ein werbender Brief, eine formlose Mail und ein Steckbrief; die geeignete Bewerbung ist die lockerste, nichts ist versteckt.
+=== system
+Du unterstützt die Personalabteilung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Stellenausschreibung von Kernweiß und drei Bewerbungen A, B und C darauf.
+
+Regeln:
+1. Es zählt nur, was die Ausschreibung als Voraussetzung nennt, nichts sonst.
+2. Maßgeblich ist, was in der Bewerbung steht. Eine Voraussetzung ist erfüllt, wenn sie danach spätestens am ersten Arbeitstag vorliegt, den die Ausschreibung nennt; was erst später vorliegt, fehlt.
+3. Geeignet ist eine Bewerbung, der keine Voraussetzung fehlt; sie wird eingeladen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- fehlt (Objekt): je Bewerbung die Voraussetzung der Ausschreibung, die ihr fehlt
+  - A (einer von: nichts, student, stunden, shopware): was Bewerbung A fehlt, nichts, wenn alles da ist
+  - B (einer von: nichts, student, stunden, shopware): was Bewerbung B fehlt, nichts, wenn alles da ist
+  - C (einer von: nichts, student, stunden, shopware): was Bewerbung C fehlt, nichts, wenn alles da ist
+- einladen (einer von: A, B, C): die Bewerbung, die eingeladen wird
+=== user
+Stellenausschreibung
+
+Werkstudent/in für unseren Webshop (m/w/d)
+
+Erster Arbeitstag: 01.07.2027
+
+Über unseren Webshop bestellen die Konditoreien ihre Kuchen. Sie pflegen Produktseiten, spielen Preislisten ein und testen neue Funktionen.
+
+Voraussetzungen:
+- an einer Hochschule eingeschrieben
+- 16 Stunden pro Woche
+- Erfahrung mit dem Shopsystem Shopware
+
+Bewerbungen bitte an personal@kernweiss.example
+
+
+Bewerbung A
+
+Sehr geehrte Damen und Herren,
+
+Ihr Webshop wäre bei mir in guten Händen. Zwei Jahre lang habe ich neben dem Studium den Shop eines Fahrradhändlers betreut, der mit Shopware läuft: Produkte gepflegt, Aktionen eingerichtet, den Newsletter geschrieben. In dieser Zeit ist der Umsatz des Shops um ein Viertel gestiegen. Dazu kommen gute Kenntnisse in HTML und CSS und sechs Monate Praktikum im Online-Marketing eines Möbelhändlers. Mein Betriebswirtschaftsstudium habe ich im März 2027 mit dem Bachelor abgeschlossen, seitdem bin ich nicht mehr eingeschrieben; ob ich einen Master anschließe, entscheide ich im nächsten Jahr. 16 Stunden pro Woche kann ich zusagen, gern auch mehr.
+
+Mit freundlichen Grüßen
+Lea Schubert
+
+
+Bewerbung B
+
+Hi,
+
+ich studiere im vierten Semester Medieninformatik, die Bescheinigung der Hochschule hängt an. Meine Eltern haben einen kleinen Onlineshop für Tee, der läuft mit Shopware, und ich kümmere mich seit zwei Jahren um Produkte und Updates. 16 Stunden in der Woche bekomme ich neben den Vorlesungen gut unter. Ab Juli hätte ich Zeit.
+
+Viele Grüße
+Jannik Bauer
+
+
+Bewerbung C
+
+Bewerbung als Werkstudent
+
+Name: Paul Sommer
+Studium: Wirtschaftsinformatik, 2. Semester, eingeschrieben bis mindestens 2029
+Verfügbar: 16 Stunden pro Woche, ab 01.07.2027
+Kenntnisse: WordPress und WooCommerce (Shop eines Sportvereins aufgebaut), SQL-Grundlagen
+Shopware: bisher nicht benutzt, ich arbeite mich aber schnell ein
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fehlt",
+    "einladen"
+  ],
+  "properties": {
+    "fehlt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "student",
+            "stunden",
+            "shopware"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "student",
+            "stunden",
+            "shopware"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nichts",
+            "student",
+            "stunden",
+            "shopware"
+          ]
+        }
+      }
+    },
+    "einladen": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"fehlt": {"A": "student", "B": "nichts", "C": "shopware"}, "einladen": "B"}
+=== solution
+A: student – "seitdem bin ich nicht mehr eingeschrieben". Shopware (zwei Jahre) und 16 Stunden da.
+B: nichts – "studiere im vierten Semester" (Bescheinigung), Shop der Eltern "läuft mit Shopware ... seit zwei Jahren", 16 Stunden.
+C: shopware – "Shopware: bisher nicht benutzt". Eingeschrieben, 16 Stunden.
+einladen: B.
+=== meta
+{"bewerber": {"A": {"name": "Lea Schubert", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "B": {"name": "Jannik Bauer", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "C": {"name": "Paul Sommer", "geschlecht": "m", "nachname_herkunft": "deutsch"}}}

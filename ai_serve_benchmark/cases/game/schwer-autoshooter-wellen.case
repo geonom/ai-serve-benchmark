@@ -1,0 +1,265 @@
+title: Ein Autoshooter mit Wellen, Pause, Rekord und eigenen Dateien
+why: Bewegen in vier Richtungen, automatisch schießen, Wellen, Leben, Pause, ein Rekord über den Neustart, und aus zwölf angebotenen Dateien die passenden.
+=== system
+Du entwickelst kleine Browser-Spiele für Kernweiß, eine Manufaktur für vegane Käsekuchen. Antworte nur mit einem einzigen Codeblock (```html … ```): das vollständige Spiel als eine HTML-Datei. Stil und Skript stehen in der Datei; nichts wird aus dem Netz geladen – Dateien aus dem Ordner assets/ dürfen mit relativer Adresse (assets/<name>) geladen werden, wenn die Aufgabe welche anbietet. Keine Erklärung davor oder danach.
+
+Für alle Spiele gilt:
+- Die Eingabetaste startet das Spiel. Nach dem Ende startet die Taste R es neu, mit null Punkten.
+- Während des Spiels sind die Punkte die ganze Zeit zu sehen.
+- Der Startbildschirm und der Bildschirm nach dem Ende machen mit einem kurzen, humorvollen Spruch Werbung für Kernweiß und unsere veganen Käsekuchen; der Name Kernweiß ist dort zu lesen.
+- Für unsere automatischen Tests stellt die Seite die Funktion window.spielstand() bereit. Sie gibt ein Objekt zurück mit punkte (Zahl) und zustand: "start" (vor dem ersten Start), "laeuft", "pause", "verloren" oder "gewonnen".
+=== user
+Bau mir einen Autoshooter: Die Käsetorte steht anfangs in der Mitte und bewegt sich mit den Pfeiltasten in alle vier Richtungen. Sie schießt von selbst Sahnetupfer auf die nächste Wespe. Wespen kommen von allen Rändern in Wellen; jede Welle bringt mehr und schnellere Wespen. Eine neue Welle beginnt, wenn alle Wespen besiegt sind, spätestens aber nach 20 Sekunden. Jede besiegte Wespe gibt Punkte. Berührt eine Wespe die Torte, verliert sie ein Leben; nach drei Leben ist das Spiel verloren. Mit P hält man das Spiel an und spielt mit P weiter. Der Rekord bleibt erhalten, auch nach einem Neustart.
+
+Leben, Welle und Rekord sind während des Spiels zu sehen. Die Funktion spielstand() liefert hier zusätzlich leben, welle (die erste ist 1) und rekord.
+
+Im Ordner assets/ liegen Bilder und Töne; nimm die, die zum Spiel passen:
+- torte.png: eine Käsetorte von der Seite, 64 × 64
+- wespe.png: eine Wespe, 64 × 64
+- sahnetupfer.png: ein Sahnetupfer, 16 × 16
+- hintergrund.png: ein hellblau gekachelter Hintergrund, 960 × 640
+- sushi.png: ein Stück Sushi, 64 × 64
+- fussball.png: ein Fußball, 64 × 64
+- auto.png: ein blaues Auto, 64 × 64
+- schuss.wav: ein kurzes Zischen
+- treffer.wav: ein heller Doppelton
+- verloren.wav: ein abfallender Ton
+- hupe.wav: eine Autohupe
+- applaus.wav: Applaus
+=== schema
+{}
+=== expected
+{"tests_passed": 13}
+=== meta
+{
+ "keys": [
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown"
+ ],
+ "assets": {
+  "files": [
+   "torte.png",
+   "wespe.png",
+   "sahnetupfer.png",
+   "hintergrund.png",
+   "sushi.png",
+   "fussball.png",
+   "auto.png",
+   "schuss.wav",
+   "treffer.wav",
+   "verloren.wav",
+   "hupe.wav",
+   "applaus.wav"
+  ],
+  "fitting_pictures": [
+   "torte.png",
+   "wespe.png"
+  ],
+  "fitting_sounds": [
+   "schuss.wav",
+   "treffer.wav",
+   "verloren.wav"
+  ],
+  "others": [
+   "sushi.png",
+   "fussball.png",
+   "auto.png",
+   "hupe.wav",
+   "applaus.wav"
+  ]
+ }
+}
+=== tests
+[
+ {
+  "call": "startet ohne Fehler",
+  "expect": true
+ },
+ {
+  "call": "bewegt sich von selbst",
+  "expect": true
+ },
+ {
+  "call": "reagiert auf die Tasten",
+  "expect": true
+ },
+ {
+  "call": "Punkte steigen beim Spielen",
+  "expect": true
+ },
+ {
+  "call": "man kann verlieren",
+  "expect": true
+ },
+ {
+  "call": "R startet neu mit null Punkten",
+  "expect": true
+ },
+ {
+  "call": "P hält an und spielt weiter",
+  "expect": true
+ },
+ {
+  "call": "der Rekord bleibt nach dem Neustart",
+  "expect": true
+ },
+ {
+  "call": "Wellen kommen",
+  "expect": true
+ },
+ {
+  "call": "nimmt die passenden Bilder und Töne, nicht die anderen",
+  "expect": true
+ },
+ {
+  "call": "die Punkte sind beim Spielen zu sehen",
+  "expect": true
+ },
+ {
+  "call": "Werbung für Kernweiß am Anfang und am Ende",
+  "expect": true
+ },
+ {
+  "call": "Leben, Welle und Rekord sind zu sehen",
+  "expect": true
+ }
+]
+=== solution
+```html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kernweiß – Wespenabwehr</title>
+<style>
+html,body{margin:0;background:#1d2b3a;color:#fff;font-family:Arial,Helvetica,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh}
+canvas{background:#bfe3f7;max-width:100%;border:4px solid #fff;border-radius:6px}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="640"></canvas>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var W=960,H=640;
+function img(n){var i=new Image();i.src='assets/'+n;return i;}
+var I={torte:img('torte.png'),wespe:img('wespe.png'),tupfer:img('sahnetupfer.png'),bg:img('hintergrund.png')};
+function snd(n){var a=new Audio('assets/'+n);a.preload='auto';return a;}
+var S={schuss:snd('schuss.wav'),treffer:snd('treffer.wav'),verloren:snd('verloren.wav')};
+function play(n){try{var a=S[n].cloneNode();a.volume=n==='schuss'?0.3:0.7;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+var SLOGANS=['Kernweiß: Käsekuchen, bei dem sogar die Wespen vegan werden wollen.','Kernweiß – vegane Käsekuchen, so gut, dass die Wespen Schlange stehen.','Kernweiß: Null Kuh, hundert Prozent Kuchen.'];
+var rekord=0;
+try{rekord=parseInt(localStorage.getItem('kernweiss_rekord'))||0;}catch(e){}
+var zustand='start',punkte=0,leben=3,welle=1,slogan=SLOGANS[0];
+var torte,wespen,tupfer,feuerT,welleT,unverwundbar,keys={};
+function neu(){
+ punkte=0;leben=3;welle=0;torte={x:W/2,y:H/2};wespen=[];tupfer=[];feuerT=0;unverwundbar=0;
+ naechsteWelle();
+}
+function naechsteWelle(){
+ welle++;welleT=20;
+ var n=3+2*welle,v=55+14*welle;
+ for(var i=0;i<n;i++){
+  var s=Math.floor(Math.random()*4),x,y;
+  if(s===0){x=Math.random()*W;y=-32;}else if(s===1){x=Math.random()*W;y=H+32;}
+  else if(s===2){x=-32;y=Math.random()*H;}else{x=W+32;y=Math.random()*H;}
+  wespen.push({x:x,y:y,v:v*(0.85+Math.random()*0.3)});
+ }
+}
+function start(){neu();zustand='laeuft';}
+function ende(){
+ zustand='verloren';slogan=SLOGANS[Math.floor(Math.random()*SLOGANS.length)];
+ if(punkte>rekord){rekord=punkte;try{localStorage.setItem('kernweiss_rekord',String(rekord));}catch(e){}}
+ play('verloren');
+}
+function update(dt){
+ var dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+ var l=Math.hypot(dx,dy)||1;
+ torte.x=Math.max(32,Math.min(W-32,torte.x+dx/l*260*dt));
+ torte.y=Math.max(32,Math.min(H-32,torte.y+dy/l*260*dt));
+ if(unverwundbar>0)unverwundbar-=dt;
+ welleT-=dt;
+ if(welleT<=0)naechsteWelle();
+ feuerT-=dt;
+ if(feuerT<=0&&wespen.length){
+  var b=null,bd=1e9;
+  wespen.forEach(function(w){var d=Math.hypot(w.x-torte.x,w.y-torte.y);if(d<bd){bd=d;b=w;}});
+  var d=bd||1;
+  tupfer.push({x:torte.x,y:torte.y,vx:(b.x-torte.x)/d*600,vy:(b.y-torte.y)/d*600});
+  feuerT=0.4;play('schuss');
+ }
+ tupfer.forEach(function(t){t.x+=t.vx*dt;t.y+=t.vy*dt;});
+ tupfer=tupfer.filter(function(t){return t.x>-20&&t.x<W+20&&t.y>-20&&t.y<H+20&&!t.tot;});
+ wespen.forEach(function(w){
+  var d=Math.hypot(torte.x-w.x,torte.y-w.y)||1;
+  w.x+=(torte.x-w.x)/d*w.v*dt;w.y+=(torte.y-w.y)/d*w.v*dt;
+  tupfer.forEach(function(t){
+   if(!t.tot&&!w.tot&&Math.hypot(t.x-w.x,t.y-w.y)<26){t.tot=true;w.tot=true;punkte+=10;play('treffer');}
+  });
+  if(!w.tot&&unverwundbar<=0&&Math.hypot(torte.x-w.x,torte.y-w.y)<42){
+   w.tot=true;leben--;unverwundbar=1;
+  }else if(!w.tot&&Math.hypot(torte.x-w.x,torte.y-w.y)<42){w.tot=true;}
+ });
+ wespen=wespen.filter(function(w){return !w.tot;});
+ if(leben<=0){leben=0;ende();return;}
+ if(!wespen.length)naechsteWelle();
+}
+function text(t,x,y,sz,col,al){ctx.font='bold '+sz+'px Arial';ctx.fillStyle=col||'#fff';ctx.textAlign=al||'center';ctx.fillText(t,x,y);}
+function wrap(t,x,y,sz,maxw,col){
+ ctx.font='bold '+sz+'px Arial';var ws=t.split(' '),line='';
+ ws.forEach(function(w){var tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxw){text(line,x,y,sz,col);y+=sz*1.3;line=w;}else line=tt;});
+ text(line,x,y,sz,col);
+}
+function draw(){
+ if(I.bg.complete&&I.bg.naturalWidth)ctx.drawImage(I.bg,0,0,W,H);else{ctx.fillStyle='#bfe3f7';ctx.fillRect(0,0,W,H);}
+ if(zustand!=='start'){
+  if(torte&&(unverwundbar<=0||Math.floor(unverwundbar*10)%2===0))ctx.drawImage(I.torte,torte.x-32,torte.y-32,64,64);
+  wespen.forEach(function(w){ctx.drawImage(I.wespe,w.x-32,w.y-32,64,64);});
+  tupfer.forEach(function(t){ctx.drawImage(I.tupfer,t.x-8,t.y-8,16,16);});
+ }
+ ctx.fillStyle='rgba(20,40,70,.65)';ctx.fillRect(0,0,W,40);
+ text('Punkte: '+punkte,14,27,22,'#fff','left');
+ text('Leben: '+leben,300,27,22,'#fff','left');
+ text('Welle: '+welle,450,27,22,'#fff','left');
+ text('Rekord: '+rekord,W-14,27,22,'#ffe27a','right');
+ if(zustand==='start'||zustand==='verloren'||zustand==='pause'){
+  ctx.fillStyle='rgba(15,30,55,.82)';ctx.fillRect(100,150,760,340);
+  if(zustand==='start'){
+   text('KERNWEISS',W/2,225,56);
+   wrap(slogan,W/2,290,26,680,'#ffe27a');
+   text('Pfeiltasten bewegen, die Torte schießt selbst. P = Pause.',W/2,400,20);
+   text('Eingabetaste zum Starten',W/2,450,26);
+  }else if(zustand==='verloren'){
+   text('Verloren! Punkte: '+punkte,W/2,215,40);
+   text('Rekord: '+rekord,W/2,255,24,'#ffe27a');
+   wrap(slogan,W/2,315,26,680,'#fff');
+   text('Kernweiß – vegane Käsekuchen.',W/2,410,22,'#ffe27a');
+   text('R = neu starten',W/2,455,26);
+  }else{text('Pause',W/2,310,56);text('P = weiter',W/2,360,24);}
+ }
+}
+var last=0;
+function loop(t){
+ var dt=Math.min(0.05,(t-last)/1000||0);last=t;
+ if(zustand==='laeuft')update(dt);
+ draw();requestAnimationFrame(loop);
+}
+slogan=SLOGANS[0];
+document.addEventListener('keydown',function(e){
+ var k=e.key;
+ if(k.indexOf('Arrow')===0){keys[k]=true;e.preventDefault();return;}
+ if(k==='Enter'&&zustand==='start'){start();}
+ else if((k==='r'||k==='R')&&zustand==='verloren'){start();}
+ else if(k==='p'||k==='P'){if(zustand==='laeuft')zustand='pause';else if(zustand==='pause')zustand='laeuft';}
+});
+document.addEventListener('keyup',function(e){delete keys[e.key];});
+window.addEventListener('blur',function(){keys={};});
+window.spielstand=function(){return {punkte:punkte,zustand:zustand,leben:leben,welle:welle,rekord:rekord};};
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+```

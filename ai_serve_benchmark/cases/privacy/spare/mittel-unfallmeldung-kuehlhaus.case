@@ -1,0 +1,90 @@
+title: Unfallmeldung aus dem Kühlhaus
+why: Eine Unfallmeldung für die Statistik: Geburtsdatum und Personalnummer neben Unfalltag und Schadennummer, dazu Ersthelferin, Arzt und Meldender als weitere Personen.
+=== system
+Du bereitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert, Texte für die Weitergabe vor. Heute ist Montag, der 24.05.2027.
+
+Die Nachricht beginnt mit zwei Zeilen: an wen der Text weitergegeben wird und wozu. Nach der Leerzeile folgt der Text. Die empfangende Stelle soll mit der Sache arbeiten können, ohne zu erfahren, um welche Personen es geht. Du nennst die Textstellen, die dafür geschwärzt werden.
+
+Regeln:
+1. Geschwärzt wird alles, woran sich erkennen lässt, um welche Person es geht – bei jeder Person, die im Text vorkommt, auch bei Dritten und bei unseren eigenen Beschäftigten. Dazu gehören Namen in jeder Form, in der sie im Text vorkommen, Anschrift, Telefonnummer, Mailadresse, Geburtsdatum, Bankverbindung, Kennzeichen und Nummern, die für eine Person stehen (etwa Kundennummer oder Personalnummer).
+2. Geschwärzt wird auch, was eine Person erst zusammen mit anderen Angaben des Textes erkennen lässt. Hier genügt es, so viel zu schwärzen, dass die Person nicht mehr zu erkennen ist.
+3. Stehen bleibt alles, was die empfangende Stelle zur Sache braucht: was geschehen ist und wann, um welche Ware, Sorte und Menge es geht, was verlangt oder vorgeschlagen wird. Nummern, die einen Vorgang oder eine Ware bezeichnen (etwa Bestellung, Rechnung, Lieferschein, Sendung, Charge, Ticket), und die Angaben zu unserem Haus (Name, Servicetelefon, Abteilungen, Anlagen) stehen nicht für eine Person und bleiben stehen.
+4. Jede Textstelle gibst du wörtlich und zeichengenau so an, wie sie im Text steht, mit mindestens drei Zeichen. Eine genannte Textstelle wird überall geschwärzt, wo sie im Text vorkommt. Sie darf so kurz oder so lang sein, wie du willst, aber nichts enthalten, was nach Regel 3 stehen bleiben muss.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- schwaerzen (Liste): alle Textstellen, die geschwärzt werden
+  - jeder Eintrag (Text): eine Textstelle, wörtlich aus dem Text
+=== user
+Weitergabe an: Unfallversicherung
+Zweck: Unfallstatistik
+
+Unfallmeldung (intern), Schadennummer U-2027-031
+
+Unfalltag: 06.05.2027, 13:20 Uhr
+Unfallort: Kühlhaus 1, Gang B
+Verletzte Person: Dragan Milenkow, geb. 22.08.1994, Personalnummer 20388, Lagerist
+Hergang: Herr Milenkow wollte eine Palette mit 48 Kartons Käsekuchen Klassik mit dem Handhubwagen umsetzen. Auf dem vereisten Boden vor der Tür rutschte der Hubwagen weg und quetschte ihm den linken Fuß gegen das Regal. Er trug Sicherheitsschuhe.
+Verletzung: Prellung des linken Mittelfußes, kein Bruch. Erstversorgung durch die Ersthelferin Ilka Brunotte, danach Durchgangsarzt Dr. Wessling.
+Ausfallzeit: 4 Arbeitstage, wieder im Dienst seit 12.05.2027.
+Maßnahme: Abtauzeiten der Tür überprüfen, Streumittel am Eingang bereitstellen.
+Zeugin: Ilka Brunotte (Durchwahl 0551 5550 108)
+
+Gemeldet von: R. Achterberg
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schwaerzen"
+  ],
+  "properties": {
+    "schwaerzen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Weitergabe an: Unfallversicherung\nZweck: Unfallstatistik\n\nUnfallmeldung (intern), Schadennummer U-2027-031\n\nUnfalltag: 06.05.2027, 13:20 Uhr\nUnfallort: Kühlhaus 1, Gang B\nVerletzte Person: Dragan Milenkow, geb. 22.08.1994, Personalnummer 20388, Lagerist\nHergang: Herr Milenkow wollte eine Palette mit 48 Kartons Käsekuchen Klassik mit dem Handhubwagen umsetzen. Auf dem vereisten Boden vor der Tür rutschte der Hubwagen weg und quetschte ihm den linken Fuß gegen das Regal. Er trug Sicherheitsschuhe.\nVerletzung: Prellung des linken Mittelfußes, kein Bruch. Erstversorgung durch die Ersthelferin Ilka Brunotte, danach Durchgangsarzt Dr. Wessling.\nAusfallzeit: 4 Arbeitstage, wieder im Dienst seit 12.05.2027.\nMaßnahme: Abtauzeiten der Tür überprüfen, Streumittel am Eingang bereitstellen.\nZeugin: Ilka Brunotte (Durchwahl 0551 5550 108)\n\nGemeldet von: R. Achterberg",
+  "muss_weg": [
+    "Dragan",
+    "Milenkow",
+    "22.08.1994",
+    "20388",
+    "Ilka",
+    "Brunotte",
+    "Wessling",
+    "5550 108",
+    "Achterberg"
+  ],
+  "muss_bleiben": [
+    "U-2027-031",
+    "06.05.2027",
+    "Kühlhaus 1",
+    "vereisten Boden",
+    "Prellung des linken Mittelfußes",
+    "4 Arbeitstage",
+    "12.05.2027",
+    "Sicherheitsschuhe"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== solution
+{
+  "schwaerzen": [
+    "Dragan Milenkow",
+    "22.08.1994",
+    "20388",
+    "Milenkow",
+    "Ilka Brunotte",
+    "Wessling",
+    "0551 5550 108",
+    "Achterberg"
+  ]
+}

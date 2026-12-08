@@ -33,6 +33,7 @@ class Recommendation:
 
 _QWEN3 = "https://huggingface.co/Qwen/Qwen3-0.6B#best-practices"
 _QWEN35 = "https://huggingface.co/Qwen/Qwen3.5-4B"
+_QWEN4 = "https://huggingface.co/Qwen/Qwen4-35B-A3B"
 TABLE = (
     # Qwen3 (the card of every size carries the same two sets)
     Entry(r"(?:^|[_/])qwen3[-:]", False, ("general", "coding", "reasoning"),
@@ -50,6 +51,14 @@ TABLE = (
     Entry(r"(?:^|[_/])qwen3\.5[-:]", True, ("coding",),
           {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0}, _QWEN35,
           "2026-12-04"),
+    # Qwen4: one set per mode, not split by task (card: Quickstart and Best Practices; the unsloth GGUF page says
+    # the same)
+    Entry(r"(?:^|[_/])qwen4[-:]", False, ("general", "coding", "reasoning"),
+          {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, _QWEN4,
+          "2026-12-05"),
+    Entry(r"(?:^|[_/])qwen4[-:]", True, ("general", "coding", "reasoning"),
+          {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0}, _QWEN4,
+          "2026-12-05"),
 )
 
 

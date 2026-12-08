@@ -1,0 +1,53 @@
+title: Bruttopreis in Cent
+why: Eine Formel mit kaufmännischer Rundung auf ganze Cent.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `bruttoCent(nettoCent, steuersatz)`. `nettoCent` ist ein Nettobetrag in ganzen Cent (ganze Zahl ≥ 0), `steuersatz` ist 7 oder 19. Gib den Bruttobetrag in ganzen Cent zurück: Netto plus Steuer, die Steuer auf ganze Cent gerundet, kaufmännisch (ab einem halben Cent aufwärts).
+
+Beispiel: `bruttoCent(2190, 7)` ergibt `2343`.
+=== schema
+{}
+=== expected
+{"tests_passed": 9}
+=== tests
+[
+ {
+  "call": "bruttoCent(2190, 7)",
+  "expect": 2343
+ },
+ {
+  "call": "bruttoCent(1850, 7)",
+  "expect": 1980
+ },
+ {
+  "call": "bruttoCent(50, 7)",
+  "expect": 54
+ },
+ {
+  "call": "bruttoCent(150, 19)",
+  "expect": 179
+ },
+ {
+  "call": "bruttoCent(0, 19)",
+  "expect": 0
+ },
+ {
+  "call": "bruttoCent(2650, 19)",
+  "expect": 3154
+ },
+ {
+  "call": "bruttoCent(1, 7)",
+  "expect": 1
+ },
+ {
+  "call": "bruttoCent(7, 7)",
+  "expect": 7
+ },
+ {
+  "call": "bruttoCent(9950, 7)",
+  "expect": 10647
+ }
+]
+=== solution
+function bruttoCent(nettoCent, steuersatz) { return nettoCent + Math.floor((nettoCent * steuersatz + 50) / 100); }

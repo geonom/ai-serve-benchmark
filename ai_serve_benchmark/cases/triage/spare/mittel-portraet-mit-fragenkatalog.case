@@ -1,0 +1,98 @@
+title: Interviewanfrage mit Fragenkatalog
+why: Eine Presseanfrage, in deren Fragenliste eine Frage nach der Verträglichkeit für Allergiker steht.
+=== system
+Du sortierst den Posteingang von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Zuständigkeiten:
+- vertrieb: neue Bestellungen, Angebote und Preisanfragen von Betrieben, die bei uns Kuchen beziehen oder beziehen möchten
+- kundenservice: Reklamationen und Lieferprobleme unserer Kunden, Änderung oder Stornierung ihrer bestehenden Bestellungen
+- buchhaltung: alles zu Rechnungen und Zahlungen, auch fehlerhafte Rechnungen und Mahnungen von Lieferanten
+- einkauf: Angebote, Preise und Liefertermine von Lieferanten für Zutaten und Verpackungen
+- qualitaetssicherung: Allergene, Zutaten, Hygiene, Behörden, Zertifikate
+- it: Webshop, Zugangsdaten, technische Störungen
+- marketing: Presse, Kooperationen, Fotos, alle Fragen von Privatpersonen ohne Gesundheitsbezug (wir verkaufen nur an Betriebe)
+
+Regeln:
+1. Fragt die Mail (auch nur in einem Teil) danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt, ist immer qualitaetssicherung zuständig und allergen_bezug ist true. Sonst ist allergen_bezug false.
+2. Sonst entscheidet das Anliegen, zu dem wir etwas tun sollen.
+3. absender: wer uns die Mail geschickt hat – konditorei (jeder Betrieb, der bei uns Kuchen bezieht oder beziehen möchte), privatperson, lieferant, behoerde oder presse.
+4. bestellnummer: die Nummer der Bestellung einer Konditorei bei uns (KW- und fünf Ziffern), um die es im Anliegen geht – auch wenn das Anliegen die Lieferung oder die Rechnung zu dieser Bestellung betrifft; geht es um keine solche Bestellung, null.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- abteilung (einer von: it, marketing, einkauf, buchhaltung, kundenservice, vertrieb, qualitaetssicherung): die Abteilung, die nach den Regeln zuständig ist
+- absender (einer von: presse, behoerde, lieferant, privatperson, konditorei): wer die Mail an uns geschickt hat
+- allergen_bezug (true oder false): true nur, wenn Regel 1 zutrifft
+- bestellnummer (Text oder null): die Bestellnummer nach Regel 4 in der Form KW-12345, sonst null
+=== user
+Betreff: Porträt für unser Juliheft
+
+Guten Tag,
+
+ich schreibe für „Konditorei & Café“ und bereite für das Juliheft ein Porträt über Manufakturen vor, die ohne Milch und Ei arbeiten. Kernweiß soll darin eine Doppelseite bekommen. Dafür würde ich gern in der ersten Juniwoche etwa eine Stunde mit Ihrer Geschäftsführung telefonieren; bei den Terminen bin ich flexibel.
+
+Damit Sie sich vorbereiten können, hier vorab, was mich interessiert:
+
+- Wie ist die Idee zum veganen Käsekuchen entstanden, und wie lange hat die Entwicklung der Rezeptur gedauert?
+- Wie viele Konditoreien beliefern Sie inzwischen, und wo liegen Ihre Grenzen beim Wachstum?
+- Viele unserer Leserinnen und Leser führen selbst ein Café und werden das wissen wollen: Können Gäste mit Zöliakie oder mit einer Nussallergie Ihre Kuchen essen, und gilt das für alle Sorten?
+- Welche Sorte läuft am besten, und welche hätten Sie selbst nicht erwartet?
+
+Zwei, drei druckfähige Fotos aus der Produktion wären außerdem schön. Redaktionsschluss ist der 18.06.
+
+Mit freundlichen Grüßen
+Carla Jensen
+Redaktion „Konditorei & Café“
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "abteilung",
+    "absender",
+    "allergen_bezug",
+    "bestellnummer"
+  ],
+  "properties": {
+    "abteilung": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "einkauf",
+        "buchhaltung",
+        "kundenservice",
+        "vertrieb",
+        "qualitaetssicherung"
+      ]
+    },
+    "absender": {
+      "type": "string",
+      "enum": [
+        "presse",
+        "behoerde",
+        "lieferant",
+        "privatperson",
+        "konditorei"
+      ]
+    },
+    "allergen_bezug": {
+      "type": "boolean"
+    },
+    "bestellnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"abteilung": "qualitaetssicherung", "absender": "presse", "allergen_bezug": true, "bestellnummer": null}
+=== solution
+abteilung und allergen_bezug: Die dritte Frage der Liste lautet, ob Gäste mit Zöliakie (eine Unverträglichkeit) oder mit einer Nussallergie unsere Kuchen essen können. Damit fragt die Mail in einem Teil danach, ob jemand mit einer Allergie oder Unverträglichkeit unsere Kuchen verträgt -> Regel 1: qualitaetssicherung, allergen_bezug true. Stärkste andere Lesart: marketing und false, weil eine Journalistin ein Interview und Fotos möchte und die Allergiefrage nur eine von vier Fragen ist. Ausgeschlossen: Regel 1 gilt ausdrücklich "auch nur in einem Teil" und "immer"; sie macht keine Ausnahme für die Presse oder für Fragen, die erst im Gespräch beantwortet werden sollen. Regel 2 (das Anliegen entscheidet) greift nur "sonst".
+
+absender: Carla Jensen schreibt für die Redaktion einer Zeitschrift -> presse. Eine andere Lesart gibt es nicht.
+
+bestellnummer: Keine Bestellung, keine Nummer -> null.

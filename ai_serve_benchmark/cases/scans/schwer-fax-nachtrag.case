@@ -1,0 +1,63 @@
+title: Ein Fax mit Vertragsnachtrag und Handänderung
+why: Ein zweiseitiges Fax: ein Preis ist von Hand geändert und nur von einer Seite abgezeichnet, der Nachtrag lässt Handänderungen nur mit beiden Zeichen gelten; grobe Faxauflösung.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kokosoel_desodoriert_eur_je_kg (Zahl oder null): der Preis je Kilogramm Kokosöl desodoriert für eine Lieferung am 12.07.2027
+- mindestabnahme_kg (ganze Zahl oder null): wie viele Kilogramm wir je Abruf mindestens abnehmen müssen
+- gilt_ab (Datum oder null): ab wann die Änderungsvereinbarung gilt
+=== user
+Was kostet uns das Kilogramm Kokosöl desodoriert bei einer Lieferung am 12.07.2027? Wie viele Kilogramm müssen wir je Abruf mindestens abnehmen, und ab wann gilt die Änderungsvereinbarung?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kokosoel_desodoriert_eur_je_kg",
+  "mindestabnahme_kg",
+  "gilt_ab"
+ ],
+ "properties": {
+  "kokosoel_desodoriert_eur_je_kg": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "mindestabnahme_kg": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "gilt_ab": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "kokosoel_desodoriert_eur_je_kg": 4.85,
+ "mindestabnahme_kg": 360,
+ "gilt_ab": "2027-07-01"
+}
+=== images
+["fax-nachtrag-s1.jpg", "fax-nachtrag-s2.jpg"]
+=== solution
+12.07.2027 liegt ab 01.07.2027 und vor 01.01.2028: Spalte 'ab 01.07.2027', Zeile 210 Kokosöl desodoriert: gedruckt 4,85, von Hand durchgestrichen und 4,60 daneben, abgezeichnet nur mit 'MW 20.5.27' (Malte Wiebking, Verkäufer). § 4: handschriftliche Änderungen gelten nur, wenn beide Parteien sie mit Namenszeichen und Datum abgezeichnet haben -> es gilt 4,85 (Kokosöl nativ 7,35 ist ein anderer Artikel; 4,40 ist der bisherige Preis). Mindestabnahme § 2: 360 kg je Abruf und Artikel (bisher 180 kg; 40 Eimer und 5 Werktage im Anschreiben sind keine Mindestmengen). Gilt ab § 5: Abrufe mit Liefertermin ab 01.07.2027 (Unterschriften 18.05./20.05., Fax 21.05., Liefervertrag 10.11.2025 sind andere Daten).

@@ -1,0 +1,179 @@
+title: Rechnung als Mail, mehr geliefert und neue Preisliste
+why: Die Rechnungszeilen stehen im Text einer Mail: eine Mehrlieferung ist mitberechnet und ein Preis folgt einer Preisliste, der wir nicht zugestimmt haben.
+=== system
+Du arbeitest in der Buchhaltung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst zu einer Rechnung eines Lieferanten unsere Bestellung, die Belege über das, was angekommen ist, und die Rechnung, manchmal weitere Unterlagen. Prüfe die Rechnung: Was stimmt an ihr nicht, und welchen Betrag bezahlen wir für sie?
+
+Regeln:
+1. Bestellt ist, was in unserer Bestellung steht, zu den Preisen und Bedingungen der Bestellung und der Vereinbarung, auf die sie sich bezieht (Angebot, Preisliste, Rahmenvereinbarung). Eine spätere Änderung gilt, wenn beide Seiten ihr schriftlich zugestimmt haben; sie ersetzt dann die frühere Angabe. Was nur eine Seite mitteilt, ändert die Bestellung nicht.
+2. Erhalten ist, was unser Lager laut Wareneingangsschein angenommen hat. Gibt es keinen Wareneingangsschein, gilt der Lieferschein. Mehrere Lieferungen zu einer Bestellung zählen zusammen.
+3. Je Artikel bezahlen wir höchstens die Menge, die bestellt und erhalten ist, und höchstens den vereinbarten Preis. Mehrere Rechnungszeilen zum selben Artikel zählen zusammen. Berechnet die Rechnung eine kleinere Menge oder einen niedrigeren Preis, bezahlen wir, was sie berechnet. Artikel, die wir nicht bestellt haben, bezahlen wir nicht, auch wenn sie geliefert wurden.
+4. Nebenkosten (Fracht, Versand, Pfand) bezahlen wir nur, wenn sie nach Bestellung oder Vereinbarung für diese Bestellung anfallen, und höchstens in der dort genannten Höhe. Fallen sie danach nicht an, gelten sie als nicht bestellt.
+5. Eine offene Gutschrift des Lieferanten und das Pfand für Paletten, die wir zurückgegeben haben, ziehen wir vom Zahlbetrag ab, soweit die Rechnung sie nicht schon selbst abzieht – auch wenn sie aus einer früheren Lieferung desselben Lieferanten stammen.
+6. Alle Beträge der Antwort sind netto, also ohne Umsatzsteuer, in Euro mit zwei Nachkommastellen. Nennt ein Beleg Preise einschließlich Umsatzsteuer, rechnen wir sie mit dem dort genannten Steuersatz auf netto zurück. Ein Zeilenbetrag ist Menge mal Preis; ein Rabatt in Prozent wird vom Zeilenbetrag abgezogen, und ein vereinbarter Rabatt, den die Rechnung nicht abzieht, ist ein zu hoher Preis; gerundet wird je Zeile kaufmännisch auf ganze Cent. Skonto ziehen wir nicht ab.
+
+Kennungen der Artikel und Nebenkosten: cashew = Cashewkerne, kokosoel = Kokosöl, haferflocken = Haferflocken, datteln = Datteln, zitronensaft = Zitronensaft, agavendicksaft = Agavendicksaft, blaubeeren = Blaubeeren, kakao = Kakaopulver, mohn = Blaumohn, haselnuesse = Haselnüsse, einzelkarton = Einzelkarton für Kuchen, transportkiste = 6er-Transportkiste, tortenunterlage = Tortenunterlage, etikett = Etiketten, backpapier = Backpapier, fracht = Fracht- und Versandkosten, palettenpfand = Pfand für Paletten.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): deine Prüfung in Stichworten, bevor du das Ergebnis nennst (wird nicht bewertet)
+- falsche_menge (Liste): bestellte Artikel und vereinbarte Nebenkosten, von denen die Rechnung insgesamt mehr berechnet, als bestellt und erhalten ist
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- falscher_preis (Liste): bestellte Artikel und vereinbarte Nebenkosten, die die Rechnung zu einem höheren Preis berechnet als vereinbart
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- nicht_bestellt (Liste): Artikel und Nebenkosten der Rechnung, die nach den Regeln 3 und 4 nicht bestellt sind
+  - jeder Eintrag (einer von: cashew, kokosoel, haferflocken, datteln, zitronensaft, agavendicksaft, blaubeeren, kakao, mohn, haselnuesse, einzelkarton, transportkiste, tortenunterlage, etikett, backpapier, fracht, palettenpfand): eine Kennung
+- offener_abzug_eur (Zahl): Summe der Gutschriften und Pfandrückgaben nach Regel 5, die die Rechnung nicht schon selbst abzieht, netto in Euro; 0, wenn es keine gibt
+- zahlbetrag_eur (Zahl): was wir für diese Rechnung bezahlen, nach den Abzügen der Regel 5, netto in Euro
+=== user
+BESTELLUNG EK-27439 vom 04.05.2027
+Kernweiß an Saftkontor Brinkmann e.K.
+
+| Artikel | Menge | Preis je Gebinde (netto) |
+|---|---|---|
+| Zitronensaft Direktsaft, Kanister 5 l | 10 Kanister | 18,40 € |
+| Agavendicksaft, Kanister 5 kg | 8 Kanister | 27,50 € |
+| Kokosöl nativ, Eimer 10 kg | 5 Eimer | 56,00 € |
+
+Konditionen: Preise laut Ihrem Angebot vom 12.04.2027. Lieferung frei Haus. Zahlung 14 Tage netto.
+
+WARENEINGANGSSCHEIN vom 18.05.2027
+Lieferant: Saftkontor Brinkmann, zu EK-27439, Lieferschein 1193
+Angenommen:
+- 5 Eimer Kokosöl nativ 10 kg
+- 12 Kanister Zitronensaft 5 l
+- 8 Kanister Agavendicksaft 5 kg
+Zustand: in Ordnung.
+gez. H. Wolff, Lager
+
+Von: Gesa Brinkmann <buero@saftkontor-brinkmann.example>
+An: buchhaltung@kernweiss.example
+Datum: 19.05.2027
+Betreff: Rechnung 2027-0412 zu Ihrer Bestellung EK-27439
+
+Guten Tag Frau Krüger,
+
+die Ware ist gestern bei Ihnen angekommen. Unser Rechnungsprogramm streikt seit dem Update, deshalb bekommen Sie die Rechnung 2027-0412 heute auf diesem Weg, das PDF reiche ich nach:
+
+12 Kanister Zitronendirektsaft 5 l zu je 18,40 € = 220,80 €
+8 Kanister Agavensirup hell 5 kg zu je 28,90 € = 231,20 €
+5 Eimer Kokosfett nativ 10 kg zu je 56,00 € = 280,00 €
+
+Das macht zusammen 732,00 € netto, dazu 7 % Umsatzsteuer 51,24 €, Rechnungsbetrag 783,24 €, zahlbar bis 02.06.2027 auf das bekannte Konto.
+
+Noch ein Hinweis in eigener Sache: Seit dem 15.05.2027 gilt unsere neue Preisliste, sie ist letzte Woche an alle Kunden gegangen.
+
+Viele Grüße aus Stade
+Gesa Brinkmann
+Saftkontor Brinkmann e.K.
+
+Prüfe die Rechnung.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "falsche_menge",
+    "falscher_preis",
+    "nicht_bestellt",
+    "offener_abzug_eur",
+    "zahlbetrag_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "falsche_menge": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "falscher_preis": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "nicht_bestellt": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "kokosoel",
+          "haferflocken",
+          "datteln",
+          "zitronensaft",
+          "agavendicksaft",
+          "blaubeeren",
+          "kakao",
+          "mohn",
+          "haselnuesse",
+          "einzelkarton",
+          "transportkiste",
+          "tortenunterlage",
+          "etikett",
+          "backpapier",
+          "fracht",
+          "palettenpfand"
+        ]
+      }
+    },
+    "offener_abzug_eur": {
+      "type": "number"
+    },
+    "zahlbetrag_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"falsche_menge": ["zitronensaft"], "falscher_preis": ["agavendicksaft"], "nicht_bestellt": [], "offener_abzug_eur": 0.0, "zahlbetrag_eur": 684.0}
+=== solution
+falsche_menge: zitronensaft – bestellt 10 Kanister, angenommen 12, berechnet 12; bezahlt wird die bestellte Menge.
+falscher_preis: agavendicksaft – Bestellung 27,50 €, Mail 28,90 €; die neue Preisliste hat nur der Lieferant mitgeteilt (Regel 1).
+nicht_bestellt: nichts.
+offener_abzug_eur: 0.
+zahlbetrag_eur: 10 × 18,40 + 8 × 27,50 + 5 × 56,00 = 184,00 + 220,00 + 280,00 = 684,00.

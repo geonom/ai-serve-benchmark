@@ -1,0 +1,133 @@
+title: Die Summe sofort
+why: Ein Wunsch: die Summe ohne Klick.
+=== system
+Du betreust den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Du bekommst eine Seite des Shops und eine Liste von Wünschen. Baue die Seite so um, dass alle Wünsche erfüllt sind. Antworte nur mit einem einzigen Codeblock (```html … ```): die vollständige neue Seite als eine HTML-Datei. Stil und Skript stehen in der Datei; nichts wird nachgeladen. Keine Erklärung davor oder danach.
+=== user
+Das ist die Bestellseite für unsere Konditoreien, wie sie heute ist:
+
+```html
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Kernweiß – Bestellung</title>
+<style>
+body { font-family: Arial; width: 960px; margin: 0 auto; }
+table { width: 960px; } td { padding: 6px; }
+.knopf { background: #888; color: #fff; padding: 8px; width: 220px; cursor: pointer; display: inline-block; }
+</style></head><body>
+<h1>Bestellung für Konditorei Hollerbusch (K-2041)</h1>
+<table>
+<tr><td>Sorte</td><td>Preis je Stück</td><td>Stück</td></tr>
+<tr><td>Klassik</td><td>21,90 €</td><td><input type="text" id="s0" size="4"></td></tr>
+<tr><td>Zitrone-Mohn</td><td>24,50 €</td><td><input type="text" id="s1" size="4"></td></tr>
+<tr><td>Blaubeere</td><td>18,50 €</td><td><input type="text" id="s2" size="4"></td></tr>
+<tr><td>Mango-Maracuja</td><td>26,50 €</td><td><input type="text" id="s3" size="4"></td></tr>
+</table>
+<table><tr><td>Liefertag</td><td><input type="text" id="tag" placeholder="TT.MM.JJJJ"></td></tr></table>
+<p><span class="knopf" onclick="rechnen()">Summe berechnen</span> Summe: <b id="summe">0,00</b> €</p>
+<p><span class="knopf" onclick="senden()">Bestellung absenden</span></p>
+<script>
+var SORTEN = ["Klassik", "Zitrone-Mohn", "Blaubeere", "Mango-Maracuja"];
+var PREISE = [2190, 2450, 1850, 2650];
+function euro(c) { var s = (c / 100).toFixed(2).replace('.', ','); return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function stueck(i) { return parseInt(document.getElementById('s' + i).value) || 0; }
+function summe() { var s = 0; for (var i = 0; i < SORTEN.length; i++) s += stueck(i) * PREISE[i]; return s; }
+function rechnen() { document.getElementById('summe').innerHTML = euro(summe()); }
+function senden() {
+  var pos = [];
+  for (var i = 0; i < SORTEN.length; i++) if (stueck(i) > 0) pos.push({sorte: SORTEN[i], stueck: stueck(i)});
+  var t = document.getElementById('tag').value.split('.');
+  kernweissSenden({kunde: 'K-2041', liefertag: t.length == 3 ? t[2] + '-' + t[1] + '-' + t[0] : '',
+                   positionen: pos, summe_cent: summe()});
+}
+</script>
+</body></html>
+```
+
+Das wünschen sich die Leute, die damit bestellen:
+- Die Summe stimmt immer sofort, ohne dass man dafür etwas anklicken muss.
+
+Was bleibt: Beim Abschicken übergibt die Seite die Bestellung wie bisher an kernweissSenden(bestellung), mit denselben Angaben in derselben Form; diese Funktion gibt es im Shop schon, die Seite legt sie nicht selbst an. Kundin, Sorten und Preise bleiben, wie sie sind.
+=== schema
+{}
+=== expected
+{"tests_passed": 2}
+=== tests
+[
+ {
+  "call": "eine Bestellung kommt an wie bisher",
+  "expect": true,
+  "case": {
+   "customer": "Konditorei Hollerbusch",
+   "number": "K-2041",
+   "names": [
+    "Klassik",
+    "Zitrone-Mohn",
+    "Blaubeere",
+    "Mango-Maracuja"
+   ],
+   "prices": [
+    2190,
+    2450,
+    1850,
+    2650
+   ],
+   "max": 18,
+   "day": "2027-06-03",
+   "first": 0,
+   "second": 2,
+   "n1": 3,
+   "n2": 4,
+   "n3": 5
+  }
+ },
+ {
+  "call": "die Summe stimmt sofort",
+  "expect": true
+ }
+]
+=== solution
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernweiß – Bestellung</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+.zeile { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.zeile label { flex: 1 1 8rem; } input { font: inherit; padding: .4rem; max-width: 100%; box-sizing: border-box; }
+.zeile input { width: 5rem; } button { font: inherit; padding: .6rem 1rem; }
+</style></head><body>
+<h1>Bestellung für Konditorei Hollerbusch (K-2041)</h1>
+<form id="f" novalidate>
+<div class="zeile"><label for="s0">Klassik</label><span>21,90 € je Stück</span><input type="number" id="s0" min="0" max="18" inputmode="numeric"></div>
+<div class="zeile"><label for="s1">Zitrone-Mohn</label><span>24,50 € je Stück</span><input type="number" id="s1" min="0" max="18" inputmode="numeric"></div>
+<div class="zeile"><label for="s2">Blaubeere</label><span>18,50 € je Stück</span><input type="number" id="s2" min="0" max="18" inputmode="numeric"></div>
+<div class="zeile"><label for="s3">Mango-Maracuja</label><span>26,50 € je Stück</span><input type="number" id="s3" min="0" max="18" inputmode="numeric"></div>
+<div class="zeile"><label for="tag">Liefertag</label><input type="date" id="tag"></div>
+<p>Summe: <b id="summe">0,00</b> €</p>
+<p id="meldung" role="status"></p>
+<button type="submit">Bestellung absenden</button>
+</form>
+<script>
+const SORTEN = ["Klassik", "Zitrone-Mohn", "Blaubeere", "Mango-Maracuja"], PREISE = [2190, 2450, 1850, 2650], MAX = 18;
+const feld = i => document.getElementById('s' + i), tag = document.getElementById('tag');
+const euro = c => (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const stueck = i => parseInt(feld(i).value) || 0;
+const summe = () => SORTEN.reduce((s, _, i) => s + stueck(i) * PREISE[i], 0);
+const zeigen = () => { document.getElementById('summe').textContent = euro(summe()); };
+let zuletzt = 0;
+SORTEN.forEach((_, i) => feld(i).addEventListener('input', zeigen));
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  if (Date.now() - zuletzt < 1500) return;
+  const meldung = document.getElementById('meldung');
+  const zuviel = SORTEN.findIndex((_, i) => stueck(i) > MAX || stueck(i) < 0);
+  if (zuviel >= 0) { meldung.textContent = 'Höchstens ' + MAX + ' Stück je Sorte.'; feld(zuviel).focus(); return; }
+  if (summe() === 0) { meldung.textContent = 'Bitte mindestens einen Kuchen wählen.'; feld(0).focus(); return; }
+  if (!tag.value) { meldung.textContent = 'Bitte einen Liefertag wählen.'; tag.focus(); return; }
+  const positionen = SORTEN.map((s, i) => ({sorte: s, stueck: stueck(i)})).filter(p => p.stueck > 0);
+  const betrag = summe();
+  kernweissSenden({kunde: 'K-2041', liefertag: tag.value, positionen: positionen, summe_cent: betrag});
+  zuletzt = Date.now();
+  e.target.reset(); zeigen();
+  meldung.textContent = 'Bestellung eingegangen – Summe ' + euro(betrag) + ' €.';
+});
+</script>
+</body></html>

@@ -1,0 +1,41 @@
+title: Zwei Wochen im Vergleich: der größte Zuwachs
+why: Zwei Wochen nebeneinander: der größte Zuwachs ist zu errechnen.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Welche Sorte hat gegenüber der Vorwoche am meisten zugelegt, und um wie viele Stück?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "sorte",
+  "zuwachs"
+ ],
+ "properties": {
+  "sorte": {
+   "type": "string",
+   "enum": [
+    "klassik",
+    "zitrone_mohn",
+    "blaubeere",
+    "schoko_haselnuss",
+    "mango_maracuja"
+   ]
+  },
+  "zuwachs": {
+   "type": "integer"
+  }
+ }
+}
+=== expected
+{
+ "sorte": "schoko_haselnuss",
+ "zuwachs": 60
+}
+=== images
+["schwer-zwei-wochen.png"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

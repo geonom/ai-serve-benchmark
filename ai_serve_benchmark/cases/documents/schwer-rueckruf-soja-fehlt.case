@@ -1,0 +1,105 @@
+title: Soja fehlt auf ausgelieferten Etiketten
+why: Einen Vorfall nach der Rückruf-Verfahrensanweisung einstufen: ähnliche Stufen, eine Ausnahme, die nicht greift, und die abgelöste Fassung im Anhang.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- stufe (ganze Zahl oder null): die Stufe des Vorfalls nach der Verfahrensanweisung
+- konditoreien_stunden (ganze Zahl oder null): binnen wie vieler Stunden nach der Einstufung die Konditoreien unterrichtet sein müssen
+- behoerde_stunden (ganze Zahl oder null): binnen wie vieler Stunden nach der Einstufung die Lebensmittelüberwachung unterrichtet sein muss
+- entscheidet_rueckruf (einer von: geschaeftsfuehrung, leitung_qualitaetssicherung, produktionsleitung, vertriebsleitung oder null): wer über einen öffentlichen Rückruf entscheidet
+=== user
+DOKUMENT:
+VERFAHRENSANWEISUNG VA-11: Rücknahme und Rückruf
+Kernweiß Manufaktur · Fassung 4, gültig ab 01.02.2027 · ersetzt Fassung 3 vom 15.06.2025
+Freigegeben: Carla Jensen (Geschäftsführung), Nora Albrecht (Leitung Qualitätssicherung)
+
+1. Zweck
+Diese Anweisung regelt, was geschieht, wenn Ware, die unseren Betrieb verlassen hat oder verlassen soll, nicht sicher oder nicht richtig gekennzeichnet ist.
+
+2. Begriffe
+Rücknahme: Wir holen Ware von den Konditoreien zurück oder lassen sie dort sperren.
+Rückruf: Wir fordern zusätzlich öffentlich auf, bereits verkaufte Ware nicht zu verzehren.
+Nicht deklariertes Allergen: Ein Kuchen enthält ein Allergen, das auf seinem Etikett nicht genannt ist.
+
+3. Krisenstab
+Dem Krisenstab gehören die Geschäftsführung, die Leitung Qualitätssicherung, die Produktionsleitung und die Vertriebsleitung an. Die Leitung Qualitätssicherung beruft ihn ein, stuft den Vorfall nach Abschnitt 4 ein und führt das Vorfallprotokoll. Außerhalb der Arbeitszeit ist sie über das Bereitschaftstelefon erreichbar.
+
+4. Einstufung
+4.1 Stufe 1 – Gefahr für die Gesundheit: Fremdkörper aus Glas, Metall oder hartem Kunststoff, krankmachende Keime, ein nicht deklariertes Allergen. Die betroffenen Chargen werden sofort gesperrt. Alle Konditoreien, die Ware der Chargen erhalten haben, werden binnen 2 Stunden nach der Einstufung angerufen; eine E-Mail allein genügt nicht. Die Lebensmittelüberwachung wird binnen 4 Stunden nach der Einstufung unterrichtet. Über einen öffentlichen Rückruf entscheidet die Geschäftsführung.
+4.2 Stufe 2 – Qualitätsmangel ohne Gefahr für die Gesundheit: Abweichungen in Geschmack, Aussehen oder Gewicht, zu lang angegebene Mindesthaltbarkeit. Die Konditoreien werden binnen 24 Stunden per E-Mail unterrichtet und erhalten Ersatz oder eine Gutschrift. Die Lebensmittelüberwachung wird nicht unterrichtet. Über eine Rücknahme entscheidet die Leitung Qualitätssicherung.
+4.3 Stufe 3 – Kennzeichnungsfehler ohne Bezug zur Gesundheit: falsche Artikelnummer, Schreibfehler im Sortennamen, fehlendes Logo. Die Konditoreien erhalten binnen 5 Werktagen berichtigte Etiketten. Über das Vorgehen entscheidet die Vertriebsleitung.
+4.4 Abweichend von 4.1 gilt: Betrifft ein nicht deklariertes Allergen nur Ware, die unser Lager noch nicht verlassen hat, wird sie gesperrt und neu etikettiert. Unterrichtet wird in diesem Fall niemand außerhalb des Betriebs; die Leitung Qualitätssicherung entscheidet und hält den Vorfall im Protokoll fest.
+
+5. Ablauf
+Wer einen Verdacht hat, meldet ihn sofort der Leitung Qualitätssicherung. Der Versand stellt aus der Chargenverfolgung binnen 30 Minuten die Liste der belieferten Konditoreien zusammen. Zurückgenommene Ware wird im Sperrlager getrennt gelagert und erst nach schriftlicher Entscheidung der Qualitätssicherung vernichtet. Rückstellmuster der betroffenen Chargen werden 12 Monate aufbewahrt.
+
+6. Übung
+Einmal im Jahr prüft die Qualitätssicherung das Verfahren mit einem Probealarm. Ziel: Die Liste der belieferten Konditoreien liegt binnen 30 Minuten vor, alle sind binnen 2 Stunden erreicht.
+
+ANHANG A – Auszug aus Fassung 3 vom 15.06.2025 (abgelöst, nur zur Nachvollziehbarkeit)
+4.1 Stufe 1 – Gefahr für die Gesundheit: Fremdkörper aus Glas oder Metall, krankmachende Keime. Die Konditoreien werden binnen 4 Stunden unterrichtet, die Lebensmittelüberwachung binnen 24 Stunden. Über einen öffentlichen Rückruf entscheidet die Leitung Qualitätssicherung.
+4.2 Stufe 2 – Qualitätsmangel ohne Gefahr für die Gesundheit sowie Kennzeichnungsfehler einschließlich fehlender Allergenangaben: Die Konditoreien werden binnen 48 Stunden per E-Mail unterrichtet. Über eine Rücknahme entscheidet die Leitung Qualitätssicherung.
+
+FRAGE: Am Freitag gingen 36 Schoko-Haselnuss der Charge S-2105 an fünf Konditoreien. Heute stellt sich heraus: Der Boden enthält wie immer Sojamehl, aber auf den Etiketten dieser Charge steht Soja nicht. Welche Stufe ist das? Binnen wie vieler Stunden nach der Einstufung müssen die Konditoreien unterrichtet sein, binnen wie vieler die Lebensmittelüberwachung? Wer entscheidet, ob öffentlich zurückgerufen wird?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stufe",
+    "konditoreien_stunden",
+    "behoerde_stunden",
+    "entscheidet_rueckruf"
+  ],
+  "properties": {
+    "stufe": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "konditoreien_stunden": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "behoerde_stunden": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "entscheidet_rueckruf": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "geschaeftsfuehrung",
+        "leitung_qualitaetssicherung",
+        "produktionsleitung",
+        "vertriebsleitung",
+        null
+      ]
+    }
+  }
+}
+=== expected
+{"stufe": 1, "konditoreien_stunden": 2, "behoerde_stunden": 4, "entscheidet_rueckruf": "geschaeftsfuehrung"}
+=== solution
+stufe: 1 – Abschnitt 2 (nicht deklariertes Allergen) und 4.1; 4.4 greift nicht, weil die Ware ausgeliefert ist; 4.3 betrifft Fehler ohne Bezug zur Gesundheit.
+konditoreien_stunden: 2 – 4.1 der Fassung 4 (Anhang A mit 4 Stunden ist abgelöst).
+behoerde_stunden: 4 – 4.1 der Fassung 4 (Anhang A: 24 Stunden, abgelöst).
+entscheidet_rueckruf: geschaeftsfuehrung – 4.1 der Fassung 4.

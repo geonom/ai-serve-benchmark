@@ -1,0 +1,92 @@
+title: Eine Lieferantenrechnung als PDF
+why: Eine saubere Rechnung: der fett gedruckte Rechnungsbetrag ist brutto, beide Fristen sind ab dem Rechnungsdatum zu zählen, Liefer- und Bestelldatum stehen daneben.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechnung_nr (Zeichenkette oder null): die Rechnungsnummer, wie gedruckt
+- rechnungsdatum (Datum oder null): das Datum der Rechnung
+- netto_eur (Zahl oder null): der Nettobetrag der Rechnung (ohne Umsatzsteuer)
+- skonto_prozent (Zahl oder null): wie viel Prozent Skonto wir abziehen dürfen
+- skonto_bis (Datum oder null): der letzte Tag, an dem wir mit Skonto zahlen dürfen
+- faellig_bis (Datum oder null): der letzte Tag, an dem die Rechnung ohne Abzug bezahlt sein muss
+=== user
+Welche Nummer und welches Datum hat die Rechnung, und über welchen Nettobetrag lautet sie? Wie viel Prozent Skonto dürfen wir abziehen und bis zu welchem Tag? Bis wann muss sie spätestens bezahlt sein?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "rechnung_nr",
+  "rechnungsdatum",
+  "netto_eur",
+  "skonto_prozent",
+  "skonto_bis",
+  "faellig_bis"
+ ],
+ "properties": {
+  "rechnung_nr": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "rechnungsdatum": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "netto_eur": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "skonto_prozent": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "skonto_bis": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "faellig_bis": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "rechnung_nr": "RE-2027-03184",
+ "rechnungsdatum": "2027-05-17",
+ "netto_eur": 1765.7,
+ "skonto_prozent": 2.0,
+ "skonto_bis": "2027-05-27",
+ "faellig_bis": "2027-06-16"
+}
+=== images
+["rechnung-pdf.png"]
+=== solution
+Kasten rechts oben: Rechnung Nr. RE-2027-03184, Rechnungsdatum 17.05.2027 (Lieferdatum 14.05., Bestellung 06.05. sind andere Daten). Betrag netto (Regel 4): Summe netto 1.765,70 € (Rechnungsbetrag 1.894,70 € ist brutto). Zahlungsbedingungen: 2 % Skonto innerhalb von 10 Tagen ab Rechnungsdatum -> 27.05.2027; ohne Abzug innerhalb von 30 Tagen ab Rechnungsdatum -> 16.06.2027.

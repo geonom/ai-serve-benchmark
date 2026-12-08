@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
+from ai_serve_benchmark import severity
 from ai_serve_benchmark.dimensions import ALL
 
 CSS = """
@@ -50,7 +51,8 @@ def load(paths: Iterable[Path]) -> List[Dict[str, Any]]:
         key = (r["model"], bool(r.get("thinking")), machine(r), r.get("prompt_style"))
         if key not in newest or r.get("started", "") >= newest[key].get("started", ""):
             newest[key] = r
-    return sorted(newest.values(), key=lambda r: -total(r))
+    # results of today's kind first, then the older ones; within each by score
+    return sorted(newest.values(), key=lambda r: (not r.get("prompt_style"), -total(r)))
 
 
 def total(r: Dict[str, Any]) -> float:
@@ -119,13 +121,16 @@ def _prompt(p: Any) -> str:
     return "".join(out)
 
 
-def _run(a: Dict[str, Any], prompt: Any) -> str:
-    """One run: what came back and how it was scored."""
+def _run(a: Dict[str, Any], prompt: Any, item_id: str = "") -> str:
+    """One run: what came back, how it was scored, and how bad a fault is (severity.py)."""
     if "error" in a:
         verdict = "no answer from the server (not counted)"
     else:
         verdict = "solved" if a.get("passed") else "failed"
     facts = [f"seed {a.get('seed')}", verdict]
+    judged = severity.of(item_id, a) if item_id else None
+    if judged:
+        facts.append(f"{severity.LEVEL_EN[judged['level']]} fault")
     if a.get("seconds") is not None:
         facts.append(f"{a['seconds']:.1f} s")
     if a.get("tokens"):
@@ -141,6 +146,8 @@ def _run(a: Dict[str, Any], prompt: Any) -> str:
     if a.get("copied_example"):
         facts.append("holds a value of the prompt's example: " + ", ".join(a["copied_example"]))
     body = []
+    if a.get("user"):               # a ladder: every run has its own case
+        body.append(_block("What this run was asked", a["user"]))
     if "error" in a:
         body.append(_block("Server error", a["error"]))
     if a.get("reasoning"):
@@ -175,6 +182,8 @@ def _run(a: Dict[str, Any], prompt: Any) -> str:
             f"{json.dumps(f.get('expected'), ensure_ascii=False)}" for f in wrong)))
     if a.get("schema_error"):
         body.append(_block("Does not follow the schema", a["schema_error"]))
+    if judged:
+        body.append(_block("How bad", "\n".join(severity.lines(judged))))
     ok = a.get("passed") and "error" not in a
     return (f'<details class="run {"ok" if ok else "no"}"><summary>{_e(" · ".join(facts))}</summary>'
             f'<div class=in>{"".join(body)}</div></details>')
@@ -194,7 +203,9 @@ def render(results: List[Dict[str, Any]]) -> str:
                + "".join(f"<th>{_e(t)}</th>" for _, t in dims) + "<th>Time</th><th>Machine</th></tr>")
     for r in results:
         name = _e(r["model"]) + (' <span class="small">thinking</span>' if r.get("thinking") else "") + (
-            ' <span class="small">with an example answer</span>' if r.get("prompt_style") == "examples" else "")
+            ' <span class="small">with an example answer</span>' if r.get("prompt_style") == "examples" else
+            ' <span class="small">earlier task set, fields not explained in the prompt</span>'
+            if not r.get("prompt_style") else "")
         notes = []
         if r.get("incomplete"):
             notes.append("incomplete: some runs got no answer")
@@ -262,7 +273,7 @@ def render(results: List[Dict[str, Any]]) -> str:
                 out.append(f"<details><summary><b>{_e(r['model'])}</b>{' (thinking)' if r.get('thinking') else ''} "
                            f"<span class=small>{it['passed']}/{it['runs']} runs solved</span></summary>"
                            "<div class=in>" + ("" if same else _prompt(p))
-                           + "".join(_run(a, p) for a in it["attempts"]) + "</div></details>")
+                           + "".join(_run(a, p, i) for a in it["attempts"]) + "</div></details>")
             out.append("</div></details>")
         out.append("</details>")
 

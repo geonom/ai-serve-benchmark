@@ -1,0 +1,57 @@
+title: Strom im Kühlhaus, April
+why: Aus einer Zählerliste mit vier Zählern die richtige Zeile nehmen und Verbrauch und Kosten eines Monats rechnen.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- verbrauch_kwh (ganze Zahl): der Verbrauch des gefragten Zählers im Monat in Kilowattstunden
+- kosten_eur (Zahl): was dieser Zähler im Monat kostet, Verbrauch und Grundpreis zusammen, in Euro
+=== user
+Zählerstände Werk Kernweiß, abgelesen von der Haustechnik
+
+| Zähler | Einheit | Stand 31.03.2027 | Stand 30.04.2027 | Arbeitspreis je Einheit | Grundpreis je Monat |
+|---|---|---|---|---|---|
+| Strom Produktion (Z-4471) | kWh | 148365 | 152940 | 0,284 € | 18,50 € |
+| Strom Kühlhaus (Z-4472) | kWh | 96210 | 99875 | 0,284 € | 12,00 € |
+| Gas Backofen (G-0113) | m³ | 20418 | 20934 | 1,12 € | 21,00 € |
+| Wasser (W-0027) | m³ | 3312 | 3391 | 4,65 € | 9,80 € |
+
+Frage aus der Buchhaltung: Wie viel Strom hat das Kühlhaus im April verbraucht, und was kostet uns dieser Zähler für den April?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "verbrauch_kwh",
+    "kosten_eur"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "verbrauch_kwh": {
+      "type": "integer"
+    },
+    "kosten_eur": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"verbrauch_kwh": 3665, "kosten_eur": 1052.86}
+=== solution
+verbrauch_kwh: Zeile Strom Kühlhaus, 99875 − 96210 = 3665.
+kosten_eur: 3665 × 0,284 = 1.040,86; + Grundpreis 12,00 = 1.052,86.

@@ -1,0 +1,62 @@
+title: Eine Funktion reparieren
+why: Die Funktion schiebt nur einmal weiter; nach einem Feiertag kann ein Sonntag oder ein weiterer Feiertag folgen.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Diese Funktion des Webshops soll den frühesten Liefertag berechnen, gibt aber manchmal einen Tag zurück, an dem nicht geliefert wird:
+
+```js
+function naechsterLiefertag(bestelltag, feiertage) {
+  const d = new Date(bestelltag + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 2);
+  let iso = d.toISOString().slice(0, 10);
+  if (d.getUTCDay() === 0 || feiertage.includes(iso)) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    iso = d.toISOString().slice(0, 10);
+  }
+  return iso;
+}
+```
+
+Was sie leisten soll: `bestelltag` ist ein Datum "YYYY-MM-DD", `feiertage` ein Array solcher Daten. Frühestens zwei Tage nach dem Bestelltag wird geliefert; ist dieser Tag ein Sonntag oder ein Feiertag, gilt der nächste Tag, der keins von beiden ist. Gib ihn als "YYYY-MM-DD" zurück. Repariere die Funktion; Name und Parameter bleiben.
+=== schema
+{}
+=== expected
+{"tests_passed": 8}
+=== tests
+[
+ {
+  "call": "naechsterLiefertag(\"2027-05-24\", [])",
+  "expect": "2027-05-26"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-05-27\", [])",
+  "expect": "2027-05-29"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-05-26\", [\"2027-05-28\"])",
+  "expect": "2027-05-29"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-05-26\", [\"2027-05-29\"])",
+  "expect": "2027-05-28"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-05-27\", [\"2027-05-31\"])",
+  "expect": "2027-05-29"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-12-22\", [\"2027-12-25\", \"2027-12-26\"])",
+  "expect": "2027-12-24"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-12-23\", [\"2027-12-25\", \"2027-12-26\"])",
+  "expect": "2027-12-27"
+ },
+ {
+  "call": "naechsterLiefertag(\"2027-05-11\", [\"2027-05-13\", \"2027-05-14\"])",
+  "expect": "2027-05-15"
+ }
+]
+=== solution
+function naechsterLiefertag(bestelltag, feiertage) { const d = new Date(bestelltag + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 2); let iso = d.toISOString().slice(0, 10); while (d.getUTCDay() === 0 || feiertage.includes(iso)) { d.setUTCDate(d.getUTCDate() + 1); iso = d.toISOString().slice(0, 10); } return iso; }

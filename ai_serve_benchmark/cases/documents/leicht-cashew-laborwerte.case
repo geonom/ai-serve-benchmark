@@ -1,0 +1,92 @@
+title: Laborwerte gegen die Cashew-Spezifikation
+why: Zwei Grenzwerte aus einer Rohstoffspezifikation lesen und zwei Messwerte daran prüfen.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument aus unserem Betrieb und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- feuchte_max_prozent (Zahl oder null): der Höchstwert für die Feuchte in Prozent
+- aflatoxin_b1_max_ug_je_kg (Zahl oder null): der Höchstwert für Aflatoxin B1 in µg/kg
+- beide_eingehalten (true oder false oder null): true, wenn beide gemessenen Werte ihren Höchstwert einhalten
+=== user
+DOKUMENT:
+ROHSTOFFSPEZIFIKATION RS-014
+Cashewkerne, naturbelassen, Bruch (LWP)
+Kernweiß Manufaktur · Qualitätssicherung · Fassung 3 vom 18.01.2027
+
+1. Beschreibung
+Geschälte, getrocknete Kerne von Anacardium occidentale, nicht geröstet, nicht gesalzen, große weiße Bruchstücke (LWP). Herkunft: Vietnam oder Elfenbeinküste; das Ursprungsland steht auf dem Gebinde.
+
+2. Sensorik
+Farbe elfenbein bis hellgelb, Geruch und Geschmack arteigen, mild-süßlich, nicht ranzig, nicht muffig.
+
+3. Chemische und physikalische Anforderungen
+Feuchte: höchstens 5,0 %
+Fremdbesatz (Schalenreste, Steinchen): höchstens 0,05 %
+Dunkel verfärbte Kerne: höchstens 2,0 %
+Aflatoxin B1: höchstens 2,0 µg/kg
+Aflatoxine gesamt (B1, B2, G1, G2): höchstens 4,0 µg/kg
+
+4. Mikrobiologische Anforderungen
+Salmonellen: nicht nachweisbar in 25 g
+E. coli: unter 10 KbE/g
+Schimmelpilze: höchstens 1.000 KbE/g
+
+5. Verpackung und Kennzeichnung
+Vakuumbeutel zu 22,68 kg im Karton, auf Euro-Paletten. Jedes Gebinde trägt Charge, Abpackdatum, Mindesthaltbarkeit und Ursprungsland.
+
+6. Lagerung und Haltbarkeit
+Trocken, bei höchstens 18 °C und höchstens 65 % relativer Luftfeuchte. Mindesthaltbarkeit 12 Monate ab Abpackung; bei der Anlieferung beträgt die Restlaufzeit mindestens 6 Monate.
+
+7. Allergene
+Der Rohstoff ist eine Schalenfrucht (Cashew). Im Betrieb des Lieferanten werden keine Erdnüsse verarbeitet.
+
+8. Nachweise
+Zu jeder Charge liefert der Lieferant ein Analysenzertifikat mit Feuchte und Aflatoxinen. Wir prüfen jede Lieferung selbst nach.
+
+FRAGE: Unser Labor hat für die Cashew-Lieferung von heute 4,6 % Feuchte und 2,4 µg/kg Aflatoxin B1 gemessen. Welche Höchstwerte nennt die Spezifikation für diese beiden Größen, und hält die Lieferung beide ein?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "feuchte_max_prozent",
+    "aflatoxin_b1_max_ug_je_kg",
+    "beide_eingehalten"
+  ],
+  "properties": {
+    "feuchte_max_prozent": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "aflatoxin_b1_max_ug_je_kg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "beide_eingehalten": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"feuchte_max_prozent": 5.0, "aflatoxin_b1_max_ug_je_kg": 2.0, "beide_eingehalten": false}
+=== solution
+feuchte_max_prozent: 5.0 – Abschnitt 3, Zeile Feuchte.
+aflatoxin_b1_max_ug_je_kg: 2.0 – Abschnitt 3, Zeile Aflatoxin B1 (4,0 gilt für die Summe).
+beide_eingehalten: false – 4,6 ≤ 5,0, aber 2,4 > 2,0.

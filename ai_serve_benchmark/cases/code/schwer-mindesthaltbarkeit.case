@@ -1,0 +1,57 @@
+title: Das Mindesthaltbarkeitsdatum
+why: Kalenderrechnung über Monatsenden, ein Schaltjahr und die Zeitumstellung; der Produktionstag zählt mit.
+=== system
+Du programmierst für den Webshop von Kernweiß, einer Manufaktur für vegane Käsekuchen. Schreibe JavaScript ohne Bibliotheken. Antworte nur mit einem einzigen Codeblock (```js … ```): der vollständige Quelltext der verlangten Funktion als normale Funktionsdeklaration (`function name(...) {...}`; Hilfsfunktionen sind erlaubt) – kein `export`, kein `window`, kein DOM, keine Erklärung davor oder danach.
+=== user
+Schreibe `mhd(produktionstag, tage)`. `produktionstag` ist ein Datum als "YYYY-MM-DD", `tage` eine ganze Zahl ≥ 1: so viele Tage ist der Kuchen haltbar, der Produktionstag zählt als erster Tag. Gib den letzten Tag der Haltbarkeit als "YYYY-MM-DD" zurück.
+
+Beispiel: `mhd("2027-05-24", 10)` ergibt `"2027-06-02"`.
+=== schema
+{}
+=== expected
+{"tests_passed": 10}
+=== tests
+[
+ {
+  "call": "mhd(\"2027-05-24\", 10)",
+  "expect": "2027-06-02"
+ },
+ {
+  "call": "mhd(\"2027-05-24\", 1)",
+  "expect": "2027-05-24"
+ },
+ {
+  "call": "mhd(\"2027-01-25\", 7)",
+  "expect": "2027-01-31"
+ },
+ {
+  "call": "mhd(\"2027-03-25\", 5)",
+  "expect": "2027-03-29"
+ },
+ {
+  "call": "mhd(\"2027-10-29\", 4)",
+  "expect": "2027-11-01"
+ },
+ {
+  "call": "mhd(\"2028-02-25\", 6)",
+  "expect": "2028-03-01"
+ },
+ {
+  "call": "mhd(\"2027-02-25\", 6)",
+  "expect": "2027-03-02"
+ },
+ {
+  "call": "mhd(\"2027-12-28\", 5)",
+  "expect": "2028-01-01"
+ },
+ {
+  "call": "mhd(\"2027-03-31\", 1)",
+  "expect": "2027-03-31"
+ },
+ {
+  "call": "mhd(\"2027-06-30\", 2)",
+  "expect": "2027-07-01"
+ }
+]
+=== solution
+function mhd(produktionstag, tage) { const [y, m, d] = produktionstag.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, d + tage - 1)); return t.toISOString().slice(0, 10); }

@@ -1,0 +1,82 @@
+title: Passt der Backplan ins Ofenfenster?
+why: Ofengänge je Produkt aufrunden, zwei Arten von Wechselzeit ansetzen und einen Nachtrag einrechnen, der aus einem passenden Plan einen zu langen macht.
+=== system
+Du arbeitest im Betriebsbüro von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Kolleginnen und Kollegen aus Produktion, Einkauf, Lager, Versand und Buchhaltung schicken dir Tabellen aus dem Betrieb und eine Frage dazu. Rechne aus, was sie wissen wollen.
+
+Regeln:
+1. Rechne nur mit den Angaben der Nachricht.
+2. Runde keine Zwischenergebnisse. Alle Preise und Geldbeträge sind netto; Geldbeträge der Antwort stehen in Euro mit zwei Nachkommastellen, kaufmännisch auf ganze Cent gerundet.
+3. Gebinde (Säcke, Eimer, Hobbocks, Kisten, Paletten), Chargen, Ofengänge und Personen gibt es nur ganz: Geht eine Rechnung nicht auf, zählt die nächstgrößere ganze Zahl.
+4. Bestellt wird nur, was fehlt: der Bedarf abzüglich des frei verfügbaren Bestands, in der kleinsten Zahl ganzer Gebinde, die das deckt.
+5. Jedes Feld der Antwort nennt seine Einheit; rechne Angaben in anderen Einheiten um (1 kg = 1000 g, 1 Stunde = 60 Minuten).
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- rechenweg (Text): dein Rechenweg in Stichworten, bevor du die Ergebnisse nennst (wird nicht bewertet)
+- ofengaenge (ganze Zahl): die Zahl der Ofengänge des Plans
+- dauer_minuten (ganze Zahl): die Minuten vom Beginn des ersten bis zum Ende des letzten Ofengangs
+- passt (einer von: ja, nein): ja, wenn der letzte Ofengang spätestens zum Ende der Zeit fertig ist, in der der Ofen bereitsteht
+- minuten_ueber (ganze Zahl): um wie viele Minuten der Plan über diese Zeit hinausgeht; 0, wenn er passt
+=== user
+Backplan Ofen 2, Mittwoch 26.05.2027 (Stand 20.05.)
+
+| Pos. | Produkt | Bleche | Backzeit je Ofengang | Temperatur |
+|---|---|---|---|---|
+| 1 | Böden Klassik | 16 | 18 min | 170 °C |
+| 2 | Böden Zitrone-Mohn | 10 | 18 min | 170 °C |
+| 3 | Böden Schoko-Haselnuss | 9 | 22 min | 160 °C |
+| 4 | Haferstreusel | 5 | 15 min | 180 °C |
+| | Bleche gesamt | 40 | | |
+
+Hinweise zum Ofen:
+- Der Ofen fasst 6 Bleche je Ofengang. In einem Ofengang ist nur ein Produkt.
+- Gebacken wird in der Reihenfolge der Positionen.
+- Zwischen zwei Ofengängen liegen 8 min Wechselzeit; ändert sich dabei die Temperatur, sind es stattdessen 20 min.
+- Ofen 2 ist vorgeheizt und steht am Mittwoch von 06:00 bis 10:00 Uhr für diesen Plan bereit. Der erste Ofengang beginnt um 06:00 Uhr.
+
+Nachtrag vom 24.05.: Pos. 2 Böden Zitrone-Mohn 14 Bleche statt 10 (Zusatzauftrag Tortenatelier Windrose).
+
+Frage aus der Produktion: Wie viele Ofengänge sind das, wie lange läuft der Plan, und werden wir in der Zeit fertig, in der wir den Ofen haben?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rechenweg",
+    "ofengaenge",
+    "dauer_minuten",
+    "passt",
+    "minuten_ueber"
+  ],
+  "properties": {
+    "rechenweg": {
+      "type": "string"
+    },
+    "ofengaenge": {
+      "type": "integer"
+    },
+    "dauer_minuten": {
+      "type": "integer"
+    },
+    "passt": {
+      "type": "string",
+      "enum": [
+        "ja",
+        "nein"
+      ]
+    },
+    "minuten_ueber": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"ofengaenge": 9, "dauer_minuten": 255, "passt": "nein", "minuten_ueber": 15}
+=== solution
+ofengaenge: 16/6 → 3; 14/6 (Nachtrag) → 3; 9/6 → 2; 5/6 → 1; zusammen 9.
+dauer_minuten: Backen 3×18 + 3×18 + 2×22 + 1×15 = 167; 8 Wechsel, davon 2 mit Temperaturwechsel (170→160, 160→180): 6×8 + 2×20 = 88; 167 + 88 = 255.
+passt: 06:00 bis 10:00 = 240 min < 255 → nein.
+minuten_ueber: 255 − 240 = 15.

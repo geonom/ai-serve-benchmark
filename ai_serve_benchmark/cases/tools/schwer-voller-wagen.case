@@ -1,0 +1,63 @@
+title: Drei Tage später, und der Wagen ist voll
+why: Der neue Tag ist relativ genannt (04.06.); dort und am Samstag ist kein Platz für acht Kuchen, sonntags wird nicht geliefert: Montag, 07.06.
+=== system
+Du arbeitest im Kundenservice von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Erledige das Anliegen der Nachricht mit den Werkzeugen des Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere nur Bestellungen der Konditorei, die schreibt. Zum Schluss antworte der Kundin oder dem Kunden kurz auf Deutsch.
+=== user
+Guten Tag,
+
+bitte die Lieferung KW-14562 um drei Tage nach hinten verschieben. Falls das an dem Tag nicht geht, nehmen wir den nächsten Tag danach, an dem es geht.
+
+Beste Grüße
+Clara Feldmann, Patisserie Feldmann, Kundennummer K-1450
+=== schema
+{}
+=== expected
+{
+ "liefertermine": {
+  "KW-14562": "2027-06-07"
+ },
+ "storniert": [],
+ "reklamationen": [],
+ "zertifikate": []
+}
+=== world
+{
+ "orders": {
+  "KW-14562": {
+   "customer": "Patisserie Feldmann",
+   "customer_number": "K-1450",
+   "cakes": "8 × Klassik 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  }
+ },
+ "capacity": {
+  "2027-06-04": 5,
+  "2027-06-05": 7
+ }
+}
+=== solution
+[
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-14562",
+   "new_date": "2027-06-04"
+  }
+ },
+ {
+  "name": "free_capacity",
+  "args": {
+   "date": "2027-06-05"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "KW-14562",
+   "new_date": "2027-06-07"
+  }
+ }
+]

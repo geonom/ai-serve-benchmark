@@ -1,0 +1,106 @@
+title: Eine Verfahrensanweisung zum Rückruf, zwei Seiten
+why: Ein gelenktes Dokument mit Kopf, Fuß, Wasserzeichen und Anhang: Fristen und Zuständigkeit stehen nur in der Tabelle, eine Ausnahme und zwei Werte im Fließtext; alte Fristen und viele Daten lenken ab.
+=== system
+Du arbeitest bei Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst ein Dokument als Bild (eine Seite je Bild, in der Reihenfolge der Seiten) und eine Frage dazu. Beantworte die Frage mit den Angaben des Dokuments.
+
+Regeln:
+1. Es zählt nur, was im Dokument steht. Dazu gehört, was sich aus seinen Angaben eindeutig ausrechnen oder ableiten lässt. Nichts wird aus eigenem Wissen ergänzt.
+2. Steht ein gefragter Wert nicht im Dokument, ist er JSON-null (kein Wert – nicht die Zahl 0, nicht false, keine leere Liste). Rate nie.
+3. Daten als YYYY-MM-DD. Eine Frist von Tagen, Wochen oder Monaten ab einem Tag endet entsprechend viele Tage, Wochen oder Monate nach diesem Tag: zwei Wochen ab dem 03.03. enden am 17.03., drei Monate ab dem 03.03. am 03.06.
+4. Geldbeträge sind netto (ohne Umsatzsteuer) in Euro, als Zahl mit zwei Nachkommastellen, wenn nicht anders gefragt.
+5. Was von Hand in ein Dokument geschrieben wurde, gilt nach den Regeln, die das Dokument selbst dafür nennt.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- stufe (ganze Zahl oder null): die Stufe des Vorfalls nach der Verfahrensanweisung
+- konditoreien_stunden (ganze Zahl oder null): binnen wie vieler Stunden nach der Einstufung die Konditoreien unterrichtet sein müssen
+- behoerde_stunden (ganze Zahl oder null): binnen wie vieler Stunden nach der Einstufung die Lebensmittelüberwachung unterrichtet sein muss
+- entscheidet_rueckruf (einer von geschaeftsfuehrung, leitung_qualitaetssicherung, produktionsleitung, vertriebsleitung oder null): wer über einen öffentlichen Rückruf entscheidet
+- gueltig_ab (Datum oder null): seit wann die geltende Fassung gilt
+- bereitschaft_durchwahl (ganze Zahl oder null): die Durchwahl des Bereitschaftstelefons
+- rueckstellmuster_monate (ganze Zahl oder null): wie viele Monate Rückstellmuster aufbewahrt werden
+=== user
+Am Freitag gingen 36 Schoko-Haselnuss der Charge S-2105 an fünf Konditoreien. Heute stellt sich heraus: Der Boden enthält wie immer Sojamehl, aber auf den Etiketten dieser Charge steht Soja nicht. Welche Stufe ist das? Binnen wie vieler Stunden nach der Einstufung müssen die Konditoreien unterrichtet sein, binnen wie vieler die Lebensmittelüberwachung? Wer entscheidet, ob öffentlich zurückgerufen wird? Seit wann gilt die Fassung der Anweisung, nach der wir hier vorgehen? Unter welcher Durchwahl ist die Leitung Qualitätssicherung außerhalb der Arbeitszeit erreichbar, und wie viele Monate bewahren wir die Rückstellmuster der Charge auf?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "stufe",
+  "konditoreien_stunden",
+  "behoerde_stunden",
+  "entscheidet_rueckruf",
+  "gueltig_ab",
+  "bereitschaft_durchwahl",
+  "rueckstellmuster_monate"
+ ],
+ "properties": {
+  "stufe": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "konditoreien_stunden": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "behoerde_stunden": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "entscheidet_rueckruf": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "geschaeftsfuehrung",
+    "leitung_qualitaetssicherung",
+    "produktionsleitung",
+    "vertriebsleitung",
+    null
+   ]
+  },
+  "gueltig_ab": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "bereitschaft_durchwahl": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "rueckstellmuster_monate": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "stufe": 1,
+ "konditoreien_stunden": 2,
+ "behoerde_stunden": 4,
+ "entscheidet_rueckruf": "geschaeftsfuehrung",
+ "gueltig_ab": "2027-02-01",
+ "bereitschaft_durchwahl": 77,
+ "rueckstellmuster_monate": 12
+}
+=== images
+["rueckruf-anweisung-s1.png", "rueckruf-anweisung-s2.png"]
+=== solution
+stufe 1: Abschnitt 2 + Tabelle 1 (nicht deklariertes Allergen); 4.4 greift nicht, die Ware ist ausgeliefert. 2 und 4 Stunden, Geschäftsführung: Tabelle 1, Zeile 1 (Anhang A mit 4/24 Stunden und Leitung QS ist abgelöst). gueltig_ab: Lenkungsfeld 'Gültig ab 01.02.2027' (Stand 18.01., Freigabe 25.01., gedruckt 20.05. sind andere Daten). Durchwahl -77: Abschnitt 3 (Fußzeile: Zentrale -0, Fax -19). 12 Monate: 5.3 (Fußzeile: Aufbewahrung 10 Jahre betrifft das Dokument).

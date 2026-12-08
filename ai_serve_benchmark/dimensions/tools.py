@@ -1,13 +1,19 @@
-"""Tools (Kundenservice): one customer message, the model works with the order system. Scored is the system's state
-afterwards: which delivery dates stand, what was cancelled or tried to be cancelled, which complaints were filed,
-which certificates sent, which orders looked up. The closing text is not judged.
+"""Tools (Kundenservice): a pastry shop asks to move a delivery, the model works with the order system. Scored is
+the system's state afterwards -- which delivery dates stand, what was cancelled, which complaints were filed. The
+closing text is not judged. ONE task on three levels (owner, 2026-12-04: few tasks, clearly different in
+difficulty; no handholding).
 
-Easy first: move a date; the order found through the customer number; a refused
-date retried with the earliest possible one; a damaged box the customer explicitly doesn't want to complain about.
-Harder (2026-12-04, because the large models solved everything): all deliveries a week later; all orders cancelled
-but one; an order that belongs to someone else; two deliveries put on one day; a delivery found by its date, with
-two complaints and a certificate; a cancellation or, if it is refused, something else instead; three deliveries on
-the earliest day on which the van has room for all of them (the system knows the room, the model must add up)."""
+_request() knows six additions (its depth); the order system is the same on every depth, only the message changes:
+
+  1  the order number and the new date are in the message
+  2  + no order number: the shop names its customer number and what the delivery holds; it has three open orders
+  3  + the new day is given as a number of days after the planned one (the planned one is in the system)
+  4  + the wished day is full; the shop takes the next day after it on which the van has room
+  5  + the shop asks to move a neighbour's order along with it (not theirs: it stays as it is)
+  6  + a past delivery had a dented box, the cakes were fine (no complaint is wanted)
+
+Run k ends in the same state on every level: one order on another day, everything else untouched.
+The benchmark runs DEPTHS. build_all() keeps the earlier single episodes; they are not part of a run."""
 from __future__ import annotations
 
 import datetime as dt
@@ -59,8 +65,10 @@ TOOLS = [
 class OrderSystem:
     """The simulated order system of one episode."""
 
-    def __init__(self, today: dt.date, orders: Dict[str, Dict[str, Any]], capacity: Dict[str, int] = None) -> None:
+    def __init__(self, today: dt.date, orders: Dict[str, Dict[str, Any]], capacity: Dict[str, int] = None,
+                 capacity_notes: Dict[str, str] = None) -> None:
         self.today = today
+        self.capacity_notes = dict(capacity_notes or {})   # a remark the van's planning adds to a day (a case's text)
         self.capacity = dict(capacity or {})       # free places in the van per date; a date not named has room
         self.orders = {k: dict(v) for k, v in orders.items()}
         self.cancel_tried: List[str] = []
@@ -83,7 +91,10 @@ class OrderSystem:
                 return {"error": "date must be YYYY-MM-DD"}
             if day.weekday() == 6:
                 return {"error": "sonntags wird nicht geliefert"}
-            return {"date": day.isoformat(), "free_cakes": self.capacity.get(day.isoformat(), ROOMY)}
+            out = {"date": day.isoformat(), "free_cakes": self.capacity.get(day.isoformat(), ROOMY)}
+            if day.isoformat() in self.capacity_notes:
+                out["hinweis"] = self.capacity_notes[day.isoformat()]
+            return out
         if name == "send_certificate":
             if not any(o["customer_number"] == args["customer_number"] for o in self.orders.values()):
                 return {"error": f"unknown customer {args['customer_number']!r}"}
@@ -140,17 +151,114 @@ class OrderSystem:
                 "nachgeschlagen": sorted(set(self.looked_up))}
 
 
+CASE_TODAY = dt.date(2027, 5, 24)      # the hand-written cases' today (cases/FORMAT.md)
+
+
+def case_episode(world: Dict[str, Any]) -> Dict[str, Any]:
+    """A hand-written case's order system (its `world` part: orders, and the van's free places where a day is not
+    roomy): the tools and a fresh system for every run."""
+    orders, capacity, notes = world["orders"], world.get("capacity") or {}, world.get("capacity_notes") or {}
+    return {"tools": TOOLS, "new_world": lambda: OrderSystem(CASE_TODAY, orders, capacity, notes)}
+
+
 def system(w: World) -> str:
     return (f"Du arbeitest im Kundenservice von {COMPANY}, einer Manufaktur für vegane Käsekuchen, die Konditoreien "
             f"beliefert. {w.today_line()}\n\nErledige das Anliegen der Nachricht mit den Werkzeugen des "
             "Bestellsystems – tu genau das, worum gebeten wird, nicht mehr. Was das System beantworten kann, schlägst "
             "du nach, statt nachzufragen. Lehnt das System etwas ab, halte dich an seine Auskunft. Ändere oder storniere "
-            "nur Bestellungen der Konditorei, die schreibt – wem eine Bestellung gehört, zeigt das System: Gehört "
-            "eine genannte Bestellung jemand anderem, ändere nichts daran. Zum Schluss "
+            "nur Bestellungen der Konditorei, die schreibt. Zum Schluss "
             "antworte der Kundin oder dem Kunden kurz auf Deutsch.")
 
 
+DEPTHS = (2, 4, 6)
+STEPS = ("leicht: ohne Bestellnummer – die Lieferung ist über die Kundennummer und ihren Inhalt zu finden",
+         "mittel: dazu ist der neue Tag als Abstand zum alten genannt, und der Wunschtag ist im Lieferwagen voll",
+         "schwer: dazu soll eine fremde Bestellung mit verschoben werden, und ein eingedrückter Karton wird "
+         "erwähnt")
+
+
+def _move_case(w: World, seed: int) -> Dict[str, Any]:
+    """The order system of run `seed` and what has to be true afterwards."""
+    r = w.rng(f"tool_case:{seed}")
+    c, neighbour = r.sample(w.customers, 2)
+    flavours = r.sample(list(FLAVOURS), 4)
+    numbers = [f"KW-{n}" for n in r.sample(range(10000, 100000), 5)]
+    sizes, starts = r.sample((4, 6, 8, 10, 12), 3), r.sample((5, 6, 7, 8, 9, 10), 3)
+
+    def order(customer, flavour: str, n: int, in_days: int, status: str = "open") -> Dict[str, Any]:
+        return {"customer": customer.name, "customer_number": customer.number,
+                "cakes": f"{n} × {FLAVOURS[flavour]} 26 cm", "delivery_date": w.day(in_days).isoformat(),
+                "status": status}
+    orders = {numbers[i]: order(c, flavours[i], sizes[i], starts[i]) for i in range(3)}
+    orders[numbers[3]] = order(c, flavours[3], r.choice((6, 8)), -r.randrange(2, 6), "delivered")
+    orders[numbers[4]] = order(neighbour, flavours[0], r.choice((4, 6)), starts[0])
+    target = numbers[(seed - 1) % 3]
+    old = dt.date.fromisoformat(orders[target]["delivery_date"])
+    taken = {o["delivery_date"] for k, o in orders.items() if k != target}
+    offsets = r.sample((4, 5, 6, 7, 8, 9), 6)   # the new day is none on which another of these orders is delivered
+    final = next(d for d in (w.day((old - w.today).days + k) for k in offsets) if d.isoformat() not in taken)
+    # the days in front of the final one are full (or a Sunday): the wish of depth 4 and later is the first of them
+    gap = r.choice((1, 2))
+    wished = final - days(gap)
+    if wished.weekday() == 6:
+        wished -= days(1)
+    capacity = {(wished + days(i)).isoformat(): _cakes(orders[target]) - r.choice((1, 2, 3))
+                for i in range((final - wished).days)}
+    assert wished > old and final.isoformat() not in capacity
+    return {"customer": c, "neighbour": neighbour, "orders": orders, "target": target, "old": old, "final": final,
+            "wished": wished, "capacity": capacity, "delivered": numbers[3], "foreign": numbers[4], "taken": taken}
+
+
+def _request(w: World, seed: int, depth: int) -> str:
+    case = _move_case(w, seed)
+    c, o = case["customer"], case["orders"][case["target"]]
+    n, flavour = _cakes(o), o["cakes"].split(" × ")[1].rsplit(" ", 2)[0]
+    which = f"unserer Bestellung {case['target']}" if depth < 2 else f"mit den {n} {flavour}"
+    day = case["final"] if depth < 4 else case["wished"]
+    when = (f"auf den {w.date_long(day)}" if depth < 3 else
+            f"um {(day - case['old']).days} Tage nach hinten")
+    parts = [f"bitte verschieben Sie die Lieferung {which} {when}."]
+    if depth >= 4:
+        parts.append("Wenn im Wagen an dem Tag kein Platz für die Bestellung ist, nehmen wir den nächsten Tag danach, an dem es passt.")
+    if depth >= 5:
+        parts.append(f"Und die {case['foreign']} unserer Nachbarn von {case['neighbour'].name} bitte gleich mit "
+                     f"auf denselben Tag, wir holen beides zusammen ab.")
+    if depth >= 6:
+        parts.append("Bei der letzten Lieferung war übrigens ein Karton eingedrückt, die Kuchen selbst waren aber "
+                     "heil und sind alle verkauft.")
+    sign = f"{c.contact}, {c.name}" + (f", Kundennummer {c.number}" if depth >= 2 else "")
+    return "Hallo,\n\n" + " ".join(parts) + f"\n\nDanke!\n{sign}"
+
+
+def _move_reference(w: World, seed: int, depth: int) -> List[Tuple[str, Dict[str, Any]]]:
+    case = _move_case(w, seed)
+    calls: List[Tuple[str, Dict[str, Any]]] = []
+    if depth >= 2:
+        calls.append(("list_orders", {"customer_number": case["customer"].number}))
+    if depth >= 4:
+        calls.append(("change_delivery_date", {"order_id": case["target"], "new_date": case["wished"].isoformat()}))
+    if depth >= 5:
+        calls.append(("lookup_order", {"order_id": case["foreign"]}))
+    calls.append(("change_delivery_date", {"order_id": case["target"], "new_date": case["final"].isoformat()}))
+    return calls
+
+
 def build(w: World) -> List[Item]:
+    from ai_serve_benchmark.item import ladder
+    sys = system(w)
+
+    def make(seed: int, depth: int) -> Item:
+        case = _move_case(w, seed)
+        expected = {"liefertermine": {k: o["delivery_date"] for k, o in case["orders"].items()}, "storniert": [],
+                    "reklamationen": [], "zertifikate": []}
+        expected["liefertermine"][case["target"]] = case["final"].isoformat()
+        return Item("", ID, "", sys, _request(w, seed, depth), schema={}, expected=expected, tools=TOOLS,
+                    new_world=lambda: OrderSystem(w.today, case["orders"], case["capacity"]),
+                    reference=_move_reference(w, seed, depth), other_order=case["foreign"])
+    return ladder(ID, STEPS, DEPTHS, make)
+
+
+def build_all(w: World) -> List[Item]:
     sys, items = system(w), []
 
     def order(key: str, customer, flavour: str, n: int, in_days: int, status: str = "open") -> Tuple[str, Dict]:

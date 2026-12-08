@@ -1,0 +1,95 @@
+title: Sechs Bestellungen, ein Lieferwagen
+why: Bestellungen so auf fünf Tage verteilen, dass der Lieferwagen an keinem Tag überladen ist.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Von: Henrik (Vertrieb)
+Betreff: Auslieferungen in der Woche vom 31.05. bis 04.06.
+
+Hallo,
+
+für die nächste Woche liegen sechs Bestellungen vor. Die Kunden nehmen an jedem Tag von Montag bis Freitag an, da gibt es keine Wünsche.
+
+| Bestellung | Kunde | Stück |
+|---|---|---|
+| KW-4101 | Konditorei Albers, Stade | 18 |
+| KW-4102 | Café Seestern, Buxtehude | 12 |
+| KW-4103 | Tortenhaus Winkler, Lüneburg | 24 |
+| KW-4104 | Backstube Marten, Harburg | 9 |
+| KW-4105 | Café Lindenhof, Winsen | 15 |
+| KW-4106 | Konditorei Behrens, Buchholz | 20 |
+
+Der Lieferwagen fährt jeden Tag einmal und fasst höchstens 40 Kuchen. Eine Bestellung wird nicht auf zwei Tage geteilt.
+
+Bitte lege für jede Bestellung den Liefertag fest.
+
+Kennungen für den Plan – Posten: die Bestellnummern (KW-4101 bis KW-4106). Plätze: montag, dienstag, mittwoch, donnerstag, freitag.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"KW-4101": 18, "KW-4102": 12, "KW-4103": 24, "KW-4104": 9, "KW-4105": 15, "KW-4106": 20},
+  "slots": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag"],
+  "capacity": [
+    {"max": 40}
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Je Tag höchstens 40 Kuchen: Montag 18 + 20 = 38, Dienstag 24 + 12 = 36, Mittwoch 9 + 15 = 24.",
+  "plan": [
+    {"posten": "KW-4101", "platz": "montag"},
+    {"posten": "KW-4102", "platz": "dienstag"},
+    {"posten": "KW-4103", "platz": "dienstag"},
+    {"posten": "KW-4104", "platz": "mittwoch"},
+    {"posten": "KW-4105", "platz": "mittwoch"},
+    {"posten": "KW-4106", "platz": "montag"}
+  ]
+}

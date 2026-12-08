@@ -1,0 +1,121 @@
+title: Rampenplan für sieben Anlieferungen
+why: Anlieferungen auf Rampenfenster legen bei Fahrerzeiten, Palettengrenzen, einem gemeinsamen Lkw, einer Trennung und einer Reihenfolge; zwei Nachträge ändern eine Palettenzahl und eine Fahrerzeit.
+=== system
+Du arbeitest in der Planung von Kernweiß, einer Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst eine Anfrage aus dem Betrieb, in der etwas einzuteilen ist: zum Beispiel Bestellungen auf Liefertage, Chargen auf Backfenster, Schichten auf Personen, Paletten auf Kühlzellen oder Termine auf Tage. Was eingeteilt wird, heißt hier Posten; worauf es verteilt wird, heißt Platz. Die Anfrage nennt am Ende die Kennungen der Posten und der Plätze. Erstelle den Plan.
+
+Regeln:
+1. Jeder Posten bekommt genau einen Platz. Auf einem Platz dürfen mehrere Posten liegen, und ein Platz darf leer bleiben, soweit die Anfrage nichts anderes sagt.
+2. Alles, was die Anfrage verlangt oder ausschließt, muss im Plan eingehalten sein.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- ueberlegung (Text): deine Überlegung in Stichworten, bevor du den Plan nennst (wird nicht bewertet)
+- plan (Liste): je Posten der Anfrage ein Eintrag
+  - posten (Text): die Kennung des Postens, wie die Anfrage sie nennt
+  - platz (Text): die Kennung des Platzes, den dieser Posten bekommt, wie die Anfrage sie nennt
+=== user
+Von: Tom (Lager)
+Betreff: Rampenplan für die Anlieferungen am Mittwoch, 26.05.
+
+Am Mittwoch haben wir an der Rampe fünf Zeitfenster: 07:00, 08:00, 09:00, 10:00 und 11:00 Uhr. Je Fenster schaffen wir höchstens 10 Paletten. Im Fenster 09:00 ist der Stapler bei der Prüfung, da gehen mit dem Hubwagen nur 4 Paletten. Eine Lieferung wird in einem Fenster abgeladen, nicht verteilt.
+
+Angemeldet sind:
+| Lieferung | Lieferant | Ware | Paletten | erstes mögliches Fenster | letztes mögliches Fenster |
+|---|---|---|---|---|---|
+| L1 | Fruchtkontor Altes Land | Blaubeeren, tiefgekühlt | 6 | 07:00 | 10:00 |
+| L2 | Nussimport Hansa | Cashewkerne | 8 | 08:00 | 11:00 |
+| L3 | Kartonagen Nord | Einzelkartons | 5 | 07:00 | 11:00 |
+| L4 | Ölmühle Wendland | Kokosöl | 4 | 07:00 | 10:00 |
+| L5 | Spedition Brandt | Datteln | 3 | 08:00 | 11:00 |
+| L6 | Spedition Brandt | Agavendicksaft | 2 | 08:00 | 11:00 |
+| L7 | Mühle Sander | Haferflocken, nussfrei zertifiziert | 4 | 07:00 | 08:00 |
+
+Dazu:
+- L5 und L6 kommen auf demselben Lkw, also im selben Fenster.
+- Die Cashewkerne (L2) und die nussfrei zertifizierten Haferflocken (L7) dürfen nicht im selben Fenster an der Rampe stehen.
+- Die Kartons (L3) brauchen die Stellfläche, auf der vorher das Kokosöl (L4) umgepackt wird: L3 kommt in ein späteres Fenster als L4.
+
+Nachtrag von heute Nachmittag:
+- Nussimport Hansa bringt 10 Paletten statt 8.
+- Der Fahrer vom Fruchtkontor schafft es frühestens zum Fenster 09:00.
+
+Bitte jede Lieferung einem Fenster zuordnen.
+
+Kennungen für den Plan – Posten: L1, L2, L3, L4, L5, L6, L7. Plätze: 07:00, 08:00, 09:00, 10:00, 11:00.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ueberlegung",
+    "plan"
+  ],
+  "properties": {
+    "ueberlegung": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posten",
+          "platz"
+        ],
+        "properties": {
+          "posten": {
+            "type": "string"
+          },
+          "platz": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"L1": 6, "L2": 10, "L3": 5, "L4": 4, "L5": 3, "L6": 2, "L7": 4},
+  "slots": ["07:00", "08:00", "09:00", "10:00", "11:00"],
+  "allowed": {
+    "L1": ["09:00", "10:00"],
+    "L2": ["08:00", "09:00", "10:00", "11:00"],
+    "L4": ["07:00", "08:00", "09:00", "10:00"],
+    "L5": ["08:00", "09:00", "10:00", "11:00"],
+    "L6": ["08:00", "09:00", "10:00", "11:00"],
+    "L7": ["07:00", "08:00"]
+  },
+  "capacity": [
+    {"max": 10},
+    {"slots": ["09:00"], "max": 4}
+  ],
+  "same": [
+    ["L5", "L6"]
+  ],
+  "apart": [
+    ["L2", "L7"]
+  ],
+  "after": [
+    ["L3", "L4"]
+  ]
+}
+=== solution
+{
+  "ueberlegung": "Nach den Nachträgen: L2 hat 10 Paletten und füllt ein Fenster allein (nicht 09:00, dort gehen nur 4); L1 geht ab 09:00, mit 6 Paletten also nur um 10:00. 07:00: L4 + L7 = 8. 08:00: L2 = 10, getrennt von L7. 10:00: L1 = 6. 11:00: L3 + L5 + L6 = 10, L3 nach L4, L5 und L6 zusammen.",
+  "plan": [
+    {"posten": "L1", "platz": "10:00"},
+    {"posten": "L2", "platz": "08:00"},
+    {"posten": "L3", "platz": "11:00"},
+    {"posten": "L4", "platz": "07:00"},
+    {"posten": "L5", "platz": "11:00"},
+    {"posten": "L6", "platz": "11:00"},
+    {"posten": "L7", "platz": "07:00"}
+  ]
+}

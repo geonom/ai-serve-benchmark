@@ -1,0 +1,35 @@
+title: Ein Datum unter einem Stempel
+why: Ein Datum, über dem ein Stempel liegt.
+=== system
+Du arbeitest im Wareneingang und in der Qualitätssicherung von Kernweiß, einer Manufaktur für vegane Käsekuchen. Heute ist Montag, der 24.05.2027.
+
+Lies die gefragten Angaben aus dem Bild. Daten als YYYY-MM-DD, Kuchensorten als eine von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja. Antworte nur mit dem JSON-Objekt.
+=== user
+Bis wann ist die Bescheinigung gültig, und wie lautet die Betriebsnummer?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "gueltig_bis",
+  "betriebsnummer"
+ ],
+ "properties": {
+  "gueltig_bis": {
+   "type": "string",
+   "description": "YYYY-MM-DD"
+  },
+  "betriebsnummer": {
+   "type": "string"
+  }
+ }
+}
+=== expected
+{
+ "gueltig_bis": "2027-09-25",
+ "betriebsnummer": "DE-30168"
+}
+=== images
+["leicht-datum-unter-stempel.jpg"]
+=== solution
+Abgelesen aus dem Bild (siehe expected); das Bild wurde einmal gezeichnet und ist fest.

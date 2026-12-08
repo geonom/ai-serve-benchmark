@@ -1,0 +1,117 @@
+title: Anrufbeantworter mit Versprechern
+why: Eine gesprochene Bestellung: Kundennummer, Liefertag und eine Stückzahl werden erst falsch gesagt und dann berichtigt, alle Zahlen sind Wörter.
+=== system
+Du erfasst Bestellungen für Kernweiß, eine Manufaktur für vegane Käsekuchen, die Konditoreien beliefert. Heute ist Montag, der 24.05.2027.
+
+Du bekommst, was im Vertrieb zu einer Bestellung eingegangen ist: eine Mail, eine Notiz, eine Mitschrift, manchmal mehrere Nachrichten zusammen. Fülle das Bestellformular so aus, wie die Bestellung ausgeführt werden soll.
+
+Unser Sortiment: fünf Sorten – Klassik (klassik), Zitrone-Mohn (zitrone_mohn), Blaubeere (blaubeere), Schoko-Haselnuss (schoko_haselnuss), Mango-Maracuja (mango_maracuja) –, jede in genau drei Größen mit 16, 20 und 26 cm Durchmesser. Verpackungen: Einzelkarton (einzelkarton), 6er-Transportkiste (transportkiste_6), Mehrweg-Kühlbox (mehrweg_kuehlbox).
+
+Regeln:
+1. Erfasst wird nur, was die Konditorei mit dem Eingegangenen verbindlich bestellt. Eine Bestellung unter einer Bedingung, die noch offen ist, ist nicht verbindlich.
+2. Positionen: je Sorte, Größe, Liefertag und Verpackung ein Eintrag. Mengen, die in allen vier Angaben übereinstimmen, werden zu einem Eintrag zusammengezählt.
+3. Termine: Ein Datum ohne Jahr meint das nächste solche Datum ab heute. Ein Wochentag ohne Datum meint den nächsten solchen Tag nach heute, auch mit „kommenden“ oder „nächsten“; mit „übernächsten“ den Tag eine Woche danach.
+4. Auch eine höflich formulierte Bestellung („wir bräuchten“, „könnten Sie uns schicken“) ist verbindlich. stueck zählt Kuchen, nicht Kisten oder Kartons. Eine Position ohne eigenen Liefertag hat den Liefertag der übrigen Bestellung.
+
+Antworte nur mit dem JSON-Objekt.
+
+Die Antwort ist ein JSON-Objekt mit genau diesen Feldern:
+- kundennummer (Text oder null): die Kundennummer der Konditorei bei uns in der Form K-1234, null, wenn keine genannt ist
+- positionen (Liste): je Sorte, Größe, Liefertag und Verpackung ein Eintrag
+  - sorte (einer von: klassik, zitrone_mohn, blaubeere, schoko_haselnuss, mango_maracuja): die Kuchensorte
+  - durchmesser_cm (einer von: 16, 20, 26): der Durchmesser in Zentimetern
+  - stueck (ganze Zahl): die Anzahl Kuchen dieser Position
+  - verpackung (einer von: einzelkarton, transportkiste_6, mehrweg_kuehlbox oder null): die gewünschte Verpackung, null, wenn keine genannt ist
+  - liefertermin (Text oder null): der Tag, an dem diese Position geliefert werden soll, als YYYY-MM-DD, null, wenn keiner genannt ist
+- aufschrift (Text oder null): der Text, der auf einen Kuchen geschrieben werden soll, wörtlich wie in der Nachricht und ohne Anführungszeichen, null, wenn keiner gewünscht ist
+=== user
+Mitschrift Anrufbeantworter, Montag, 24.05.2027, 06:41 Uhr
+
+„Ja, guten Morgen, Brandt hier, Konditorei Silberlöffel in Münster. Kundennummer ist K, Strich, acht, acht, vier, eins – nee, Quatsch, acht, acht, eins, vier. Ich wollte bestellen, und zwar für Dienstag, den achten Juni … ach nee, dienstags haben wir ja Ruhetag, da ist keiner da. Also Mittwoch, den neunten. Zwölf Blaubeere in sechzehn Zentimeter, die bitte in der Kühlbox. Und vier Schoko-Haselnuss in sechsundzwanzig – Moment – nein, sechs. Vier hatten wir letztes Mal, das war zu knapp. Also sechs Schoko-Haselnuss, die auch in die Kühlbox. Gut, das war’s, danke, tschüss.“
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kundennummer",
+    "positionen",
+    "aufschrift"
+  ],
+  "properties": {
+    "kundennummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sorte",
+          "durchmesser_cm",
+          "stueck",
+          "verpackung",
+          "liefertermin"
+        ],
+        "properties": {
+          "sorte": {
+            "type": "string",
+            "enum": [
+              "klassik",
+              "zitrone_mohn",
+              "blaubeere",
+              "schoko_haselnuss",
+              "mango_maracuja"
+            ]
+          },
+          "durchmesser_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "stueck": {
+            "type": "integer"
+          },
+          "verpackung": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "einzelkarton",
+              "transportkiste_6",
+              "mehrweg_kuehlbox",
+              null
+            ]
+          },
+          "liefertermin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "aufschrift": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"kundennummer": "K-8814", "positionen": [{"sorte": "blaubeere", "durchmesser_cm": 16, "stueck": 12, "verpackung": "mehrweg_kuehlbox", "liefertermin": "2027-06-09"}, {"sorte": "schoko_haselnuss", "durchmesser_cm": 26, "stueck": 6, "verpackung": "mehrweg_kuehlbox", "liefertermin": "2027-06-09"}], "aufschrift": null}
+=== solution
+kundennummer: K-8814 – "acht, acht, vier, eins – nee, Quatsch, acht, acht, eins, vier" (die spätere Angabe ersetzt die frühere).
+positionen: blaubeere 16, 12, mehrweg_kuehlbox – "Zwölf Blaubeere in sechzehn Zentimeter, die bitte in der Kühlbox"; schoko_haselnuss 26, 6, mehrweg_kuehlbox – "vier Schoko-Haselnuss in sechsundzwanzig – Moment – nein, sechs … Also sechs Schoko-Haselnuss, die auch in die Kühlbox" (der späteren Angabe; die Größe 26 bleibt).
+liefertermin: 2027-06-09 für beide – "Dienstag, den achten Juni … Also Mittwoch, den neunten" (der späteren Angabe, Regel 3).
+aufschrift: null.
