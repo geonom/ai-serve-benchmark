@@ -256,10 +256,49 @@ def collect(folder: Path) -> Dict[str, Any]:
                                                           for m in res for md in ("on", "off"))}
                    for d, cs in context.items()}
         return {d: cs for d, cs in context.items() if cs}
-    return {"models": models, "results": results, "context": used(results, ctx_by_lang["de"]),
+    return {"models": models, "results": results, "context": used(results, ctx_by_lang["de"]), "relay": _relay(folder, by_lang),
             # the same tasks asked in English (lang.py), where a model was run so
             "results_en": by_lang["en"], "context_en": used(by_lang["en"], ctx_by_lang["en"]),
             "think": list(runner.THINK_HELPS), "asof": asof[:10], "extra": _extra(folder)}
+
+
+def _relay(folder: Path, by_lang: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The relay (relay.py) per model, from <folder>/relay/*.json (not its subfolders: runs set aside). Per case the
+    direct answers are pooled from every run there is -- the relay files' own and the quick test's -- and the plain
+    relay and the relay with a second look (variant "check") are counted apart."""
+    out: Dict[str, Dict[str, Any]] = {}
+    tally: Dict[Tuple[str, str], Dict[str, List[bool]]] = {}
+    langs: Dict[Tuple[str, str], str] = {}
+    for p in sorted((Path(folder) / "relay").glob("*.json")):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(r, dict) or not isinstance(r.get("cases"), dict):
+            continue
+        stem = r["model"][:-5] if str(r.get("model", "")).endswith(".gguf") else str(r.get("model", ""))
+        way = "check" if r.get("variant") == "check" else "plain"
+        for cid, c in r["cases"].items():
+            t = tally.setdefault((stem, cid), {"direct": [], "plain": [], "check": []})
+            langs[(stem, cid)] = r.get("lang") or "de"
+            for run in c.get("runs") or []:
+                d, rl = run.get("direct"), run.get("relay") or {}
+                if isinstance(d, dict) and "error" not in d:
+                    t["direct"].append(bool(d.get("passed")))
+                if "error" not in rl:
+                    t[way].append(bool(rl.get("passed")))
+    for (stem, cid), t in sorted(tally.items()):
+        dim, _, case = cid.partition("/")
+        e = (by_lang.get(langs[(stem, cid)], {}).get(stem, {}).get(dim) or {})
+        e = e.get("on") or e.get("off") or {}
+        quick = next((c["runs"] for c in e.get("cases") or [] if c.get("id") == case), [])
+        m = out.setdefault(stem, {"file": stem, "cases": 0, "direct": [0, 0], "plain": [0, 0], "check": [0, 0]})
+        m["cases"] += 1
+        m["direct"][0] += sum(t["direct"]) + quick.count(1)
+        m["direct"][1] += len(t["direct"]) + len(quick)
+        for way in ("plain", "check"):
+            m[way][0] += sum(t[way]); m[way][1] += len(t[way])
+    return list(out.values())
 
 
 def render(data: Dict[str, Any], detail_href: str = "index.html") -> str:

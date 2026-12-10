@@ -224,3 +224,27 @@ def test_a_mini_test_counts_only_where_a_model_has_no_quick_test_and_is_marked(t
     assert a["extraction"]["off"]["mini"] == 2 and b["triage"]["off"]["mini"] == 2          # mini where nothing else
     marks = {m["file"]: m.get("mini") for m in data["models"]}
     assert marks == {"a": True, "b": True}
+
+
+def _relay_file(folder, name, model, variant, cases):
+    """cases: {case id: [(direct passed or None, relay passed), ...]}"""
+    r = {"model": model, "variant": variant, "lang": "de", "runs": 5, "cases": {
+        cid: {"runs": [{"seed": i + 1, "direct": None if d is None else {"passed": d},
+                        "relay": {"passed": rl}} for i, (d, rl) in enumerate(runs)]} for cid, runs in cases.items()}}
+    (folder / name).write_text(json.dumps(r), encoding="utf-8")
+
+
+def test_the_relay_section_pools_every_direct_run_and_keeps_the_variants_apart(tmp_path):
+    # owner 2026-12-10: the relay as part of the front page -- per model the cases it was tried on, the direct
+    # answers pooled from every run there is (the quick test's included), the plain relay and the relay with a
+    # second look; set-aside runs in subfolders don't count
+    write(tmp_path, "q.json", "m.gguf", "2026-12-01T10:00:00", {"triage": dim(triage(2, 3))})     # quick: 2 of 5
+    relay = tmp_path / "relay"
+    relay.mkdir()
+    cid = "triage/" + TRIAGE[0]
+    _relay_file(relay, "a-relay-de.json", "m.gguf", "plain", {cid: [(True, True), (False, True), (False, False)]})
+    _relay_file(relay, "b-relay-check-de.json", "m.gguf", "check", {cid: [(None, True), (None, True)]})
+    (relay / "old").mkdir()
+    _relay_file(relay / "old", "c-relay-de.json", "m.gguf", "plain", {cid: [(True, False)] * 5})
+    data = overview.collect(tmp_path)
+    assert data["relay"] == [{"file": "m", "cases": 1, "direct": [3, 8], "plain": [2, 3], "check": [2, 2]}]

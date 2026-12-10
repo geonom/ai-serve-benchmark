@@ -525,6 +525,26 @@ function drawLangs() {
   });
   host.append(t);
 }
+// --- the relay (relay.py): directly vs. three fresh sessions --------------------------------------------------------
+function drawRelay() {
+  const rows = D.relay || [], part = document.getElementById("relay-part"), host = document.getElementById("relaytab");
+  part.hidden = !rows.length; host.textContent = "";
+  if (!rows.length) return;
+  const name = f => ((D.models || []).find(m => m.file === f) || {}).name || f;
+  const cell = x => x && x[1] ? el("td", { class: "num", title: tx("{a} of {n} runs", { a: x[0], n: x[1] }) }, pct(x[0] / x[1]) + " %")
+                              : el("td", { class: "num" }, "–");
+  const t = el("table", { class: "rank" }), hr = el("tr");
+  [tx("Model"), tx("Cases"), tx("Directly"), tx("Relay"), tx("Relay with a second look")]
+    .forEach((h, i) => hr.append(el("th", i ? { class: "num" } : {}, h)));
+  t.append(hr);
+  rows.forEach(r => {
+    const tr = el("tr");
+    tr.append(el("td", { style: "white-space:nowrap" }, name(r.file)), el("td", { class: "num" }, String(r.cases)),
+              cell(r.direct), cell(r.plain), cell(r.check));
+    t.append(tr);
+  });
+  host.append(t);
+}
 function translateStatic() {
   document.documentElement.lang = LANG;
   document.querySelectorAll("[data-i18n]").forEach(e => {
@@ -551,7 +571,7 @@ function renderAll() {
   const empty = !MODELS.length;
   document.getElementById("empty").hidden = !empty;
   document.getElementById("rating-part").hidden = empty;
-  setupControls(); drawWeights(); drawRank(); drawList(); drawQuant(); drawSpeed(); drawHarness(); drawLangs(); route();
+  setupControls(); drawWeights(); drawRank(); drawList(); drawQuant(); drawSpeed(); drawHarness(); drawLangs(); drawRelay(); route();
 }
 document.querySelectorAll(".tasklang button").forEach(b => b.addEventListener("click", () => {
   useTasks(b.dataset.tasks); store.set("tasks", TASKS); renderAll();

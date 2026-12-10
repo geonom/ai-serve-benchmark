@@ -296,5 +296,13 @@
  "Tasks": "Aufgaben",
  "Mini test: two runs a case instead of five – a first sorting, about 2 points from the quick test on average": "Mini-Test: zwei Läufe je Fall statt fünf – eine Vorsortierung, im Mittel etwa 2 Punkte vom Schnelltest entfernt",
  "mini": "Mini",
- "“mini”: measured with the mini test (6 runs per task) – good for the order, not for a task's reliability.": "„Mini“: mit dem Mini-Test gemessen (6 Läufe je Aufgabe) – gut für die Reihenfolge, nicht für die Zuverlässigkeit einer Aufgabe."
+ "“mini”: measured with the mini test (6 runs per task) – good for the order, not for a task's reliability.": "„Mini“: mit dem Mini-Test gemessen (6 Läufe je Aufgabe) – gut für die Reihenfolge, nicht für die Zuverlässigkeit einer Aufgabe.",
+ "Does a relay of fresh sessions help?": "Hilft eine Staffel frischer Sitzungen?",
+ "The same case handed through three fresh sessions instead of one: the first writes a handover note, the second a plan and a table from that note alone, the third does the work from those files. Tried only on cases a model does not always solve directly; “directly” counts every direct run there is for those cases. The second look is one more fresh session that completes the handover against the documents.": "Derselbe Fall, weitergereicht durch drei frische Sitzungen statt einer: Die erste schreibt eine Übergabenotiz, die zweite allein daraus einen Plan und eine Tabelle, die dritte erledigt die Arbeit aus diesen Dateien. Getestet nur bei Fällen, die ein Modell direkt nicht immer löst; „Direkt“ zählt alle direkten Läufe, die es zu diesen Fällen gibt. Die zweite Durchsicht ist eine weitere frische Sitzung, die die Übergabe anhand der Unterlagen vervollständigt.",
+ "The relay writes 8 to 12 times the tokens. Five runs per case: read small differences with care.": "Die Staffel schreibt 8- bis 12-mal so viele Tokens. Fünf Läufe je Fall: kleine Unterschiede vorsichtig lesen.",
+ "Cases": "Fälle",
+ "Directly": "Direkt",
+ "Relay": "Staffel",
+ "Relay with a second look": "Staffel mit zweiter Durchsicht",
+ "{a} of {n} runs": "{a} von {n} Läufen"
 }
