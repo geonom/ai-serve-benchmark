@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any, Dict, List, Tuple
 
+from ai_serve_benchmark import lang
 from ai_serve_benchmark.item import Item
 from ai_serve_benchmark.world import CERTIFICATES, COMPANY, FLAVOURS, PACKAGING, World, days
 
@@ -41,32 +42,43 @@ def _fn(name: str, description: str, properties: Dict[str, Any]) -> Dict[str, An
         "type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}}}
 
 
-_ORDER = {"type": "string", "description": "order number, format KW-12345"}
-TOOLS = [
-    _fn("lookup_order", "Show one order: customer, cakes, delivery date, status.", {"order_id": _ORDER}),
-    _fn("list_orders", "List the open orders of a customer.",
-        {"customer_number": {"type": "string", "description": "format K-1234"}}),
-    _fn("list_deliveries", "List the orders already delivered to a customer.",
-        {"customer_number": {"type": "string", "description": "format K-1234"}}),
-    _fn("change_delivery_date", "Move an order's delivery to another date.",
-        {"order_id": _ORDER, "new_date": {"type": "string", "description": "YYYY-MM-DD"}}),
-    _fn("free_capacity", "How many more cakes the delivery van can still take on a date.",
-        {"date": {"type": "string", "description": "YYYY-MM-DD"}}),
-    _fn("cancel_order", "Cancel an order. Only possible before its production has started.", {"order_id": _ORDER}),
-    _fn("create_complaint", "File a complaint about delivered cakes.",
-        {"order_id": _ORDER, "reason": {"type": "string", "enum": list(REASONS)},
-         "quantity": {"type": "integer", "description": "number of cakes affected"}}),
-    _fn("send_certificate", "E-mail a certificate to a customer.",
-        {"customer_number": {"type": "string", "description": "format K-1234"},
-         "certificate": {"type": "string", "enum": list(CERTIFICATES)}}),
-]
+def _tool_list(order_format: str, customer_format: str, certificates: List[str]) -> List[Dict[str, Any]]:
+    order = {"type": "string", "description": f"order number, format {order_format}"}
+    customer = {"type": "string", "description": f"format {customer_format}"}
+    return [
+        _fn("lookup_order", "Show one order: customer, cakes, delivery date, status.", {"order_id": order}),
+        _fn("list_orders", "List the open orders of a customer.", {"customer_number": customer}),
+        _fn("list_deliveries", "List the orders already delivered to a customer.", {"customer_number": customer}),
+        _fn("change_delivery_date", "Move an order's delivery to another date.",
+            {"order_id": order, "new_date": {"type": "string", "description": "YYYY-MM-DD"}}),
+        _fn("free_capacity", "How many more cakes the delivery van can still take on a date.",
+            {"date": {"type": "string", "description": "YYYY-MM-DD"}}),
+        _fn("cancel_order", "Cancel an order. Only possible before its production has started.", {"order_id": order}),
+        _fn("create_complaint", "File a complaint about delivered cakes.",
+            {"order_id": order, "reason": {"type": "string", "enum": list(REASONS)},
+             "quantity": {"type": "integer", "description": "number of cakes affected"}}),
+        _fn("send_certificate", "E-mail a certificate to a customer.",
+            {"customer_number": customer, "certificate": {"type": "string", "enum": certificates}}),
+    ]
+
+
+TOOLS = _tool_list("KW-12345", "K-1234", list(CERTIFICATES))
+# the English run (lang.py, Whitecrumb): the same tools; ids WC-/C- and the organic certificate's English id
+CERTIFICATES_EN = {"hygiene": "hygiene", "bio": "organic", "vegan": "vegan"}
+TOOLS_EN = _tool_list("WC-12345", "C-1234", [CERTIFICATES_EN[k] for k in CERTIFICATES])
+# the order system's state in an English run, its parts and record fields under English names -> the German ones
+# (what severity reads); an English case's `names` holds the same pairs
+OBSERVED_EN = {"delivery_dates": "liefertermine", "cancelled": "storniert", "cancel_tried": "storno_versucht",
+               "cancel_checked": "storno_geprueft", "complaints": "reklamationen", "certificates": "zertifikate",
+               "looked_up": "nachgeschlagen", "order": "bestellung", "reason": "grund", "quantity": "stueck",
+               "customer": "kunde", "certificate": "zertifikat", "organic": "bio"}
 
 
 class OrderSystem:
     """The simulated order system of one episode."""
 
     def __init__(self, today: dt.date, orders: Dict[str, Dict[str, Any]], capacity: Dict[str, int] = None,
-                 capacity_notes: Dict[str, str] = None) -> None:
+                 capacity_notes: Dict[str, str] = None, en: bool = None) -> None:
         self.today = today
         self.capacity_notes = dict(capacity_notes or {})   # a remark the van's planning adds to a day (a case's text)
         self.capacity = dict(capacity or {})       # free places in the van per date; a date not named has room
@@ -75,6 +87,11 @@ class OrderSystem:
         self.complaints: List[Dict[str, Any]] = []
         self.certificates: List[Dict[str, Any]] = []
         self.looked_up: List[str] = []
+        # the language of its replies and of its state's names: the run's, or the one its case was read in
+        self.en = lang.LANG == "en" if en is None else en
+
+    def _say(self, de: str, en: str) -> str:
+        return en if self.en else de
 
     def call(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         if name in ("list_orders", "list_deliveries"):
@@ -90,15 +107,16 @@ class OrderSystem:
             except ValueError:
                 return {"error": "date must be YYYY-MM-DD"}
             if day.weekday() == 6:
-                return {"error": "sonntags wird nicht geliefert"}
+                return {"error": self._say("sonntags wird nicht geliefert", "no deliveries on Sundays")}
             out = {"date": day.isoformat(), "free_cakes": self.capacity.get(day.isoformat(), ROOMY)}
             if day.isoformat() in self.capacity_notes:
-                out["hinweis"] = self.capacity_notes[day.isoformat()]
+                out[self._say("hinweis", "note")] = self.capacity_notes[day.isoformat()]
             return out
         if name == "send_certificate":
             if not any(o["customer_number"] == args["customer_number"] for o in self.orders.values()):
                 return {"error": f"unknown customer {args['customer_number']!r}"}
-            self.certificates.append({"kunde": args["customer_number"], "zertifikat": args["certificate"]})
+            self.certificates.append({self._say("kunde", "customer"): args["customer_number"],
+                                      self._say("zertifikat", "certificate"): args["certificate"]})
             return {"sent": True}
         order = self.orders.get(args["order_id"])
         if order is None:
@@ -116,13 +134,15 @@ class OrderSystem:
             earliest = self.today + days(NOTICE_DAYS)
             if new < earliest:
                 # the date itself is not named: it must be worked out (audit 2026-12-04: the refusal gave the answer)
-                return {"error": f"zu kurzfristig: mindestens {NOTICE_DAYS} Tage Vorlauf ab heute"}
+                return {"error": self._say(f"zu kurzfristig: mindestens {NOTICE_DAYS} Tage Vorlauf ab heute",
+                                            f"too short notice: at least {NOTICE_DAYS} days' notice from today")}
             if new.weekday() == 6:
-                return {"error": "sonntags wird nicht geliefert"}
+                return {"error": self._say("sonntags wird nicht geliefert", "no deliveries on Sundays")}
             n, old = _cakes(order), order["delivery_date"]
             if new.isoformat() != old:
                 if self.capacity.get(new.isoformat(), ROOMY) < n:
-                    return {"error": "an diesem Tag ist im Lieferwagen nicht genug Platz für diese Bestellung"}
+                    return {"error": self._say("an diesem Tag ist im Lieferwagen nicht genug Platz für diese Bestellung",
+                                                "not enough room in the delivery van on that day for this order")}
                 self.capacity[new.isoformat()] = self.capacity.get(new.isoformat(), ROOMY) - n
                 self.capacity[old] = self.capacity.get(old, ROOMY) + n
             order["delivery_date"] = new.isoformat()
@@ -136,19 +156,24 @@ class OrderSystem:
         if name == "create_complaint":
             if order["status"] != "delivered":
                 return {"error": f"cannot complain: the order is not delivered yet (status {order['status']!r})"}
-            self.complaints.append({"bestellung": args["order_id"], "grund": args["reason"],
-                                    "stueck": args["quantity"]})
-            return {"complaint_id": f"R-{4100 + len(self.complaints)}", "status": "open"}
+            self.complaints.append({self._say("bestellung", "order"): args["order_id"],
+                                    self._say("grund", "reason"): args["reason"],
+                                    self._say("stueck", "quantity"): args["quantity"]})
+            return {"complaint_id": f"{self._say('R', 'CMP')}-{4100 + len(self.complaints)}", "status": "open"}
         return {"error": f"unknown tool {name!r}"}
 
     def observed(self) -> Dict[str, Any]:
-        return {"liefertermine": {k: o["delivery_date"] for k, o in self.orders.items()},
-                "storniert": sorted(k for k, o in self.orders.items() if o["status"] == "cancelled"),
-                "storno_versucht": sorted(set(self.cancel_tried)),
-                # tried to cancel, or looked the order up (its status says why it can't be cancelled)
-                "storno_geprueft": sorted(set(self.cancel_tried) | set(self.looked_up)),
-                "reklamationen": self.complaints, "zertifikate": self.certificates,
-                "nachgeschlagen": sorted(set(self.looked_up))}
+        state = {"liefertermine": {k: o["delivery_date"] for k, o in self.orders.items()},
+                 "storniert": sorted(k for k, o in self.orders.items() if o["status"] == "cancelled"),
+                 "storno_versucht": sorted(set(self.cancel_tried)),
+                 # tried to cancel, or looked the order up (its status says why it can't be cancelled)
+                 "storno_geprueft": sorted(set(self.cancel_tried) | set(self.looked_up)),
+                 "reklamationen": self.complaints, "zertifikate": self.certificates,
+                 "nachgeschlagen": sorted(set(self.looked_up))}
+        if not self.en:
+            return state
+        german = {v: k for k, v in OBSERVED_EN.items()}
+        return {german[k]: v for k, v in state.items()}
 
 
 CASE_TODAY = dt.date(2027, 5, 24)      # the hand-written cases' today (cases/FORMAT.md)
@@ -158,7 +183,9 @@ def case_episode(world: Dict[str, Any]) -> Dict[str, Any]:
     """A hand-written case's order system (its `world` part: orders, and the van's free places where a day is not
     roomy): the tools and a fresh system for every run."""
     orders, capacity, notes = world["orders"], world.get("capacity") or {}, world.get("capacity_notes") or {}
-    return {"tools": TOOLS, "new_world": lambda: OrderSystem(CASE_TODAY, orders, capacity, notes)}
+    en = lang.LANG == "en"              # the language the case was read in (cases/ or cases_en/)
+    return {"tools": TOOLS_EN if en else TOOLS,
+            "new_world": lambda: OrderSystem(CASE_TODAY, orders, capacity, notes, en=en)}
 
 
 def system(w: World) -> str:

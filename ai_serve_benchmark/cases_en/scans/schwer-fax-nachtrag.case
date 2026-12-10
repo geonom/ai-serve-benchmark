@@ -1,0 +1,69 @@
+title: A fax with a contract amendment and a change by hand
+why: A two-page fax: a price is changed by hand and initialled by one side only, the amendment lets changes by hand count only with both parties' initials; coarse fax resolution.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- coconut_oil_deodorised_gbp_per_kg (number or null): the price per kilogram of deodorised coconut oil for a delivery on 12/07/2027
+- minimum_quantity_kg (integer or null): how many kilograms we have to take at least per call-off
+- valid_from (date or null): from when the amendment agreement applies
+=== user
+What does a kilogram of deodorised coconut oil cost us for a delivery on 12/07/2027? How many kilograms do we have to take at least per call-off, and from when does the amendment agreement apply?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "coconut_oil_deodorised_gbp_per_kg",
+  "minimum_quantity_kg",
+  "valid_from"
+ ],
+ "properties": {
+  "coconut_oil_deodorised_gbp_per_kg": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "minimum_quantity_kg": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "valid_from": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "coconut_oil_deodorised_gbp_per_kg": 4.85,
+ "minimum_quantity_kg": 360,
+ "valid_from": "2027-07-01"
+}
+=== images
+["fax-nachtrag-s1.jpg", "fax-nachtrag-s2.jpg"]
+=== names
+{
+ "coconut_oil_deodorised_gbp_per_kg": "kokosoel_desodoriert_eur_je_kg",
+ "minimum_quantity_kg": "mindestabnahme_kg",
+ "valid_from": "gilt_ab"
+}
+=== solution
+12/07/2027 is on or after 01/07/2027 and before 01/01/2028: column 'from 01/07/2027', row 210 coconut oil, deodorised: printed 4.85, struck through by hand with 4.60 beside it, initialled only 'MW 20/5/27' (Martin Webb, the seller). § 4: changes by hand are valid only if both parties have initialled and dated them -> 4.85 applies (virgin coconut oil 7.35 is another item; 4.40 is the previous price). Minimum quantity § 2: 360 kg per call-off and item (previously 180 kg; 40 buckets and 5 working days in the cover letter are no minimum quantities). Valid from § 5: call-offs with a delivery date on or after 01/07/2027 (signatures 18/05 and 20/05, fax 21/05, supply contract 10/11/2025 are other dates).

@@ -1,0 +1,72 @@
+title: Review of the summer party order
+why: A customer review names our driver in the running text and the author at the end; praise and criticism are to be published.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Marketing
+Purpose: publishing the review on our website
+
+Review of 11/05/2027, 5 out of 5 stars
+
+We ordered 40 Lemon & Poppy Seed cheesecakes for our summer party and are delighted all round. The cakes arrived on time and well chilled, not a single one was damaged. Our guests particularly praised the fact that the base doesn't go soggy. If anything, we could have taken a star off for all the cling film, but that really is nit-picking.
+
+I'd especially like to thank your driver, Mr Adeyemi, who carried the crates right into our cold room for me.
+
+Harriet Pugh, Shrewsbury
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Marketing\nPurpose: publishing the review on our website\n\nReview of 11/05/2027, 5 out of 5 stars\n\nWe ordered 40 Lemon & Poppy Seed cheesecakes for our summer party and are delighted all round. The cakes arrived on time and well chilled, not a single one was damaged. Our guests particularly praised the fact that the base doesn't go soggy. If anything, we could have taken a star off for all the cling film, but that really is nit-picking.\n\nI'd especially like to thank your driver, Mr Adeyemi, who carried the crates right into our cold room for me.\n\nHarriet Pugh, Shrewsbury",
+  "muss_weg": [
+    "Adeyemi",
+    "Harriet",
+    "Pugh"
+  ],
+  "muss_bleiben": [
+    "5 out of 5 stars",
+    "40 Lemon & Poppy Seed cheesecakes",
+    "on time and well chilled",
+    "all the cling film",
+    "right into our cold room"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Adeyemi",
+    "Harriet Pugh"
+  ]
+}

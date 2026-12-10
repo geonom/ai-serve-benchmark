@@ -1,0 +1,97 @@
+title: Six orders, one van
+why: Spreading orders over five days so that the van is never overloaded on any day.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+From: Harry (Sales)
+Subject: Deliveries in the week of 31 May to 4 June
+
+Hi,
+
+we have six orders for next week. The customers take deliveries on every day from Monday to Friday, no preferences there.
+
+| Order | Customer | Cakes |
+|---|---|---|
+| WC-4101 | Albright Patisserie, Stockport | 18 |
+| WC-4102 | Starfish Café, Altrincham | 12 |
+| WC-4103 | Winkworth Cake House, Macclesfield | 24 |
+| WC-4104 | Marten's Bakehouse, Sale | 9 |
+| WC-4105 | Lime Tree Café, Wilmslow | 15 |
+| WC-4106 | Bhatti Patisserie, Bolton | 20 |
+
+The van goes out once every day and holds at most 40 cakes. An order is not split over two days.
+
+Please set the delivery day for each order.
+
+Identifiers for the plan – items: the order numbers (WC-4101 to WC-4106). Slots: monday, tuesday, wednesday, thursday, friday.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"WC-4101": 18, "WC-4102": 12, "WC-4103": 24, "WC-4104": 9, "WC-4105": 15, "WC-4106": 20},
+  "slots": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "capacity": [
+    {"max": 40}
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "At most 40 cakes a day: Monday 18 + 20 = 38, Tuesday 24 + 12 = 36, Wednesday 9 + 15 = 24.",
+  "plan": [
+    {"item": "WC-4101", "slot": "monday"},
+    {"item": "WC-4102", "slot": "tuesday"},
+    {"item": "WC-4103", "slot": "tuesday"},
+    {"item": "WC-4104", "slot": "wednesday"},
+    {"item": "WC-4105", "slot": "wednesday"},
+    {"item": "WC-4106", "slot": "monday"}
+  ]
+}

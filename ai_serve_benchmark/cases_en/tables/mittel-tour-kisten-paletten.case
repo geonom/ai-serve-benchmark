@@ -1,0 +1,73 @@
+title: Crates and pallets for the route
+why: Round up to whole crates per customer and size, and put the route's crates on pallets.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- crates_20cm (whole number): the crates of 20 cm cakes on the whole route
+- crates_26cm (whole number): the crates of 26 cm cakes on the whole route
+- pallets (whole number): the pallets for all the crates of the route
+=== user
+Loading list South route, Wednesday 26/05/2027
+
+| Stop | Customer | Cakes 20 cm | Cakes 26 cm |
+|---|---|---|---|
+| 1 | Sandford & Daughters Patisserie, Nottingham | 14 | 6 |
+| 2 | Patisserie Lime Court, Bath | 24 | – |
+| 3 | Quaver Café, Worcester | 9 | 10 |
+| 4 | Hobnail Patisserie, Birmingham | 30 | 8 |
+| 5 | Cakeworks Seven, Bristol | 7 | 3 |
+| 6 | Daybreak Bakehouse, Exeter | 18 | 12 |
+| | Total | 102 | 39 |
+
+Dispatch packing rules:
+- A transport crate holds 6 cakes of 20 cm or 4 cakes of 26 cm. Sizes are not mixed.
+- Each crate goes to exactly one customer.
+- A pallet takes 4 crates per layer, at most 7 layers. The pallets are loaded for the whole route together.
+
+Question from dispatch: How many crates do we need for the route, separately by size, and how many pallets?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "crates_20cm",
+    "crates_26cm",
+    "pallets"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "crates_20cm": {
+      "type": "integer"
+    },
+    "crates_26cm": {
+      "type": "integer"
+    },
+    "pallets": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"crates_20cm": 19, "crates_26cm": 11, "pallets": 2}
+=== solution
+crates_20cm: per customer cakes / 6 rounded up: 3 + 4 + 2 + 5 + 2 + 3 = 19.
+crates_26cm: per customer cakes / 4 rounded up: 2 + 0 + 3 + 2 + 1 + 3 = 11.
+pallets: 30 crates; one pallet holds 4 × 7 = 28; 30 / 28 → 2.
+=== names
+{"working": "rechenweg", "crates_20cm": "kisten_20cm", "crates_26cm": "kisten_26cm", "pallets": "paletten"}

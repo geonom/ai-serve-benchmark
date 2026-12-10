@@ -1,0 +1,110 @@
+title: Cancellation because the fridge is broken
+why: A cancellation in lower case: the reason is a technical fault at the customer's, and a calendar week, a phone number and a customer number stand next to the order number.
+=== system
+You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Responsibilities:
+- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us
+- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders
+- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers
+- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging
+- quality_assurance: allergens, ingredients, hygiene, authorities, certificates
+- it: web shop, login details, technical faults
+- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)
+
+Rules:
+1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.
+2. Otherwise, the matter we are asked to act on decides.
+3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.
+4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules
+- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email
+- allergen_related (true or false): true only if rule 1 applies
+- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null
+=== user
+Subject: cancel thursday
+
+hi all,
+
+afraid we have to cancel order WC-40917 for thursday. our shop fridge has been broken since last night and the engineer can't come till wk 22. without refrigeration we can't take any cakes.
+
+i'll send the next order once everything's running again.
+
+sorry for the short notice!
+daniel kowalski
+the crane cafe, whitby
+tel 01947 703921 · cust no C-7730
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "department",
+    "sender",
+    "allergen_related",
+    "order_number"
+  ],
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "purchasing",
+        "accounts",
+        "customer_service",
+        "sales",
+        "quality_assurance"
+      ]
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "press",
+        "authority",
+        "supplier",
+        "private_person",
+        "patisserie"
+      ]
+    },
+    "allergen_related": {
+      "type": "boolean"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"department": "customer_service", "sender": "patisserie", "allergen_related": false, "order_number": "WC-40917"}
+=== solution
+To do: cancel the existing order WC-40917 -> customer_service (rule 2). The broken fridge is the reason at the customer's end, not a fault on our side for it to fix; the next order is only announced.
+sender: The Crane Cafe -> patisserie. No allergy -> false.
+order_number: WC-40917; "wk 22" is a calendar week, C-7730 the customer number.
+=== names
+{
+ "department": "abteilung",
+ "sender": "absender",
+ "allergen_related": "allergen_bezug",
+ "order_number": "bestellnummer",
+ "it": "it",
+ "marketing": "marketing",
+ "purchasing": "einkauf",
+ "accounts": "buchhaltung",
+ "customer_service": "kundenservice",
+ "sales": "vertrieb",
+ "quality_assurance": "qualitaetssicherung",
+ "press": "presse",
+ "authority": "behoerde",
+ "supplier": "lieferant",
+ "private_person": "privatperson",
+ "patisserie": "konditorei",
+ "WC-40917": "KW-40917"
+}

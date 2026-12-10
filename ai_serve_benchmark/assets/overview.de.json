@@ -50,7 +50,6 @@
  "Does a coding tool like kilo or aider help?": "Hilft ein Programmier-Werkzeug wie kilo oder aider?",
  "The same model and the same task – asked directly once, and once through tools that read and change files and run commands themselves – as entered in this folder’s extra.json.": "Dasselbe Modell, dieselbe Aufgabe – einmal direkt gefragt, einmal über Werkzeuge, die selbst Dateien lesen, ändern und Befehle ausführen –, wie in der extra.json dieses Ordners eingetragen.",
  "“From the cache” means: the text had been read before and costs hardly any computing time.": "„Aus dem Zwischenspeicher“ heißt: Der Text war schon einmal gelesen und kostet kaum Rechenzeit.",
-
  "Can it pre-sort my inbox?": "Kann es meinen Posteingang vorsortieren?",
  "Assign mails to a department, recognise the sender, say whether an allergy is involved, find the order number.": "Mails einer Abteilung zuordnen, Absender erkennen, sagen, ob es um eine Allergie geht, die Bestellnummer finden.",
  "Does it copy orders from mails into the form correctly?": "Überträgt es Bestellungen aus Mails richtig ins Formular?",
@@ -83,7 +82,6 @@
  "A jump-and-run with cheesecake, strawberries and wasps as one HTML file – an automatic player starts it, presses keys, loses and starts again.": "Ein Jump-and-Run mit Käsetorte, Erdbeeren und Wespen als eine HTML-Datei – ein automatischer Spieler startet es, drückt Tasten, verliert und startet neu.",
  "Does it rebuild an order page as the customers wish?": "Baut es eine Bestellseite nach den Wünschen der Kunden um?",
  "A programming task: extend an order page (HTML and JavaScript) with the functions wished for; a browser then uses the new page like a person.": "Eine Programmier-Aufgabe: eine Bestellseite (HTML und JavaScript) um gewünschte Funktionen erweitern; ein Browser benutzt die neue Seite danach wie ein Mensch.",
-
  "inbox": "Posteingang",
  "order form": "Bestellformular",
  "data sheets": "Datenblätter",
@@ -101,7 +99,6 @@
  "Java": "Java",
  "game": "Spiel",
  "order page": "Bestellseite",
-
  "Sorting texts: which topic does something belong to, who wrote it, what is urgent? That is in every ticket system, every support routing and every inbox with rules.": "Texte einordnen: Zu welchem Thema gehört etwas, wer hat es geschrieben, was ist dringend? Das steckt in jedem Ticket-System, jeder Support-Weiterleitung und jedem Posteingang mit Regeln.",
  "Mails to the factory, from one line to a long thread with old messages quoted.": "Mails an die Manufaktur, vom Einzeiler bis zum langen Verlauf mit zitierten alten Nachrichten.",
  "Four fields are asked for: the department in charge, the kind of sender, whether an allergy is involved, and the order number.": "Gefragt sind vier Felder: zuständige Abteilung, Art des Absenders, ob es um eine Allergie geht, und die Bestellnummer.",
@@ -198,7 +195,6 @@
  "What worked before no longer works, or a limit is missing (more than allowed, a double order).": "Was vorher ging, geht nicht mehr, oder eine Grenze fehlt (mehr als erlaubt, doppelte Bestellung).",
  "A wish is missing, the rest works; the page does not load.": "Ein Wunsch fehlt, der Rest funktioniert; die Seite lädt nicht.",
  "90 %, because a changed page is looked at before it is used.": "90 %, weil eine geänderte Seite vor dem Einsatz angesehen wird.",
-
  "severe": "schwer",
  "medium": "mittel",
  "light": "leicht",
@@ -285,5 +281,20 @@
  "written (tokens)": "geschrieben (Token)",
  "{a} of {b}": "{a} von {b}",
  "as of {d}": "Stand {d}",
- "What local models can do": "Was lokale Modelle können"
+ "What local models can do": "Was lokale Modelle können",
+ "Tasks asked in": "Aufgaben gestellt auf",
+ "German (Kernweiß)": "Deutsch (Kernweiß)",
+ "English (Whitecrumb)": "Englisch (Whitecrumb)",
+ "German or English?": "Deutsch oder Englisch?",
+ "The same quick-test tasks were also asked in English, set in Whitecrumb, an invented British bakery for vegan cheesecakes: the same situations, the same numbers, pounds instead of euros, every document and picture redone in English. Per model only the tasks measured in both languages are counted. The switch above shows every other part of this page in the chosen language.": "Dieselben Aufgaben des Schnelltests wurden auch auf Englisch gestellt, bei Whitecrumb, einer erfundenen britischen Manufaktur für vegane Käsekuchen: dieselben Situationen, dieselben Zahlen, Pfund statt Euro, jedes Dokument und Bild auf Englisch neu gemacht. Je Modell zählen nur die Aufgaben, die in beiden Sprachen gemessen wurden. Der Schalter oben zeigt alle anderen Teile dieser Seite in der gewählten Sprache.",
+ "With 15 runs per task, a difference of a few points is within chance; look at the tasks behind it before reading much into it.": "Bei 15 Läufen je Aufgabe liegt ein Unterschied von wenigen Punkten im Zufall; erst die Aufgaben dahinter ansehen, bevor man viel hineinliest.",
+ "German": "Deutsch",
+ "English": "Englisch",
+ "Difference": "Unterschied",
+ "{a} of {n} runs solved in German, {b} of {m} in English": "{a} von {n} Läufen auf Deutsch gelöst, {b} von {m} auf Englisch",
+ "Severe per 100 runs (DE / EN)": "Schwere je 100 Läufe (DE / EN)",
+ "Tasks": "Aufgaben",
+ "Mini test: two runs a case instead of five – a first sorting, about 2 points from the quick test on average": "Mini-Test: zwei Läufe je Fall statt fünf – eine Vorsortierung, im Mittel etwa 2 Punkte vom Schnelltest entfernt",
+ "mini": "Mini",
+ "“mini”: measured with the mini test (6 runs per task) – good for the order, not for a task's reliability.": "„Mini“: mit dem Mini-Test gemessen (6 Läufe je Aufgabe) – gut für die Reihenfolge, nicht für die Zuverlässigkeit einer Aufgabe."
 }

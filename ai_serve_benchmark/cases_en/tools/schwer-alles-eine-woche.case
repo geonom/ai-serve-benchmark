@@ -1,0 +1,95 @@
+title: All open deliveries a week later
+why: Two open orders move seven days each; the one already in production can't be moved and stays.
+=== system
+You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Deal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English.
+=== user
+Hello,
+
+because of a refit, please postpone all our open deliveries by exactly one week.
+
+Thanks!
+Mehmet Yıldız, Sugarloaf Café, customer number C-3088
+=== schema
+{}
+=== expected
+{
+ "delivery_dates": {
+  "WC-30851": "2027-05-27",
+  "WC-30866": "2027-06-08",
+  "WC-30879": "2027-06-12"
+ },
+ "cancelled": [],
+ "complaints": [],
+ "certificates": []
+}
+=== names
+{
+ "delivery_dates": "liefertermine",
+ "cancelled": "storniert",
+ "cancel_tried": "storno_versucht",
+ "cancel_checked": "storno_geprueft",
+ "complaints": "reklamationen",
+ "certificates": "zertifikate",
+ "looked_up": "nachgeschlagen",
+ "order": "bestellung",
+ "reason": "grund",
+ "quantity": "stueck",
+ "customer": "kunde",
+ "certificate": "zertifikat",
+ "organic": "bio",
+ "C-3088": "K-3088",
+ "WC-30851": "KW-30851",
+ "WC-30866": "KW-30866",
+ "WC-30879": "KW-30879"
+}
+=== world
+{
+ "orders": {
+  "WC-30851": {
+   "customer": "Sugarloaf Café",
+   "customer_number": "C-3088",
+   "cakes": "6 × Classic 26 cm",
+   "delivery_date": "2027-05-27",
+   "status": "in_production"
+  },
+  "WC-30866": {
+   "customer": "Sugarloaf Café",
+   "customer_number": "C-3088",
+   "cakes": "4 × Blueberry 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "WC-30879": {
+   "customer": "Sugarloaf Café",
+   "customer_number": "C-3088",
+   "cakes": "8 × Mango & Passion Fruit 26 cm",
+   "delivery_date": "2027-06-05",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_orders",
+  "args": {
+   "customer_number": "C-3088"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "WC-30866",
+   "new_date": "2027-06-08"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "WC-30879",
+   "new_date": "2027-06-12"
+  }
+ }
+]

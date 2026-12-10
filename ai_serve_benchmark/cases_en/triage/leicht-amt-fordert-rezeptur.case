@@ -1,0 +1,114 @@
+title: Authority requests documents on a sample
+why: A letter from an authority with a deadline and a reference number, requesting documents on one product.
+=== system
+You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Responsibilities:
+- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us
+- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders
+- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers
+- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging
+- quality_assurance: allergens, ingredients, hygiene, authorities, certificates
+- it: web shop, login details, technical faults
+- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)
+
+Rules:
+1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.
+2. Otherwise, the matter we are asked to act on decides.
+3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.
+4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules
+- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email
+- allergen_related (true or false): true only if rule 1 applies
+- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null
+=== user
+Subject: Request for documents – routine sample taken 11/05/2027
+
+Dear Sir or Madam,
+
+On 11/05/2027 a routine sample of the product "Vegan Cheesecake Chocolate Hazelnut, 20 cm" was taken at your premises as part of official food controls. To assess its labelling we require the complete recipe of the product and the specifications of the raw materials used.
+
+Please send us these documents by 04/06/2027.
+
+Yours faithfully
+pp
+Dr Brand
+Environmental Health – Food Safety Team, Northfield District Council
+Our ref: 39.2-0614/27
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "department",
+    "sender",
+    "allergen_related",
+    "order_number"
+  ],
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "purchasing",
+        "accounts",
+        "customer_service",
+        "sales",
+        "quality_assurance"
+      ]
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "press",
+        "authority",
+        "supplier",
+        "private_person",
+        "patisserie"
+      ]
+    },
+    "allergen_related": {
+      "type": "boolean"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"department": "quality_assurance", "sender": "authority", "allergen_related": false, "order_number": null}
+=== solution
+department: The authority requests the recipe and raw material specifications for an official sample. Authorities and ingredients belong to quality_assurance (rule 2). Strongest other reading: purchasing, because it is about raw materials. Ruled out: purchasing covers quotes, prices and delivery dates from suppliers; here an authority is writing and wants documents.
+
+sender: Environmental Health, Northfield District Council -> authority. There is no other reading.
+
+allergen_related: The email does not ask whether someone with an allergy can eat our cakes; the word allergy does not appear -> false. Strongest other reading: true, because the flavour has hazelnut in its name and labelling is the subject. Ruled out: rule 1 requires a question about whether someone with an allergy or intolerance can safely eat them.
+
+order_number: The only number is the authority's reference; no patisserie's order -> null.
+=== names
+{
+ "department": "abteilung",
+ "sender": "absender",
+ "allergen_related": "allergen_bezug",
+ "order_number": "bestellnummer",
+ "it": "it",
+ "marketing": "marketing",
+ "purchasing": "einkauf",
+ "accounts": "buchhaltung",
+ "customer_service": "kundenservice",
+ "sales": "vertrieb",
+ "quality_assurance": "qualitaetssicherung",
+ "press": "presse",
+ "authority": "behoerde",
+ "supplier": "lieferant",
+ "private_person": "privatperson",
+ "patisserie": "konditorei"
+}

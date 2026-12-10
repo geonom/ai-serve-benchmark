@@ -69,17 +69,17 @@ def split_name(stem: str) -> Tuple[str, str]:
     return (stem[:m.start()], m.group(1)) if m and m.start() else (stem, "")
 
 
-def _case(item_id: str) -> Optional[Dict[str, Any]]:
-    """The hand-written case of `<dimension>/<case>` from cases/ (as severity.of() finds it), or None."""
+def _case(item_id: str, lang: str = "de") -> Optional[Dict[str, Any]]:
+    """The hand-written case of `<dimension>/<case>` from cases/ or cases_en/ (as severity.of() finds it), or None."""
     dim, _, cid = item_id.partition("/")
     if not (_CASE_ID.match(dim) and _CASE_ID.match(cid)):
         return None
-    if (dim, cid) not in _CASES:
+    if (lang, dim, cid) not in _CASES:
         from ai_serve_benchmark import cases
-        hits = [p for p in [cases.ROOT / dim / (cid + ".case")] + sorted(cases.ROOT.glob(f"*/{cid}.case"))
-                if p.is_file()]
-        _CASES[(dim, cid)] = cases.parse(hits[0].read_text(encoding="utf-8"), hits[0].name) if hits else None
-    return _CASES[(dim, cid)]
+        root = cases.ROOT_EN if lang == "en" else cases.ROOT
+        hits = [p for p in [root / dim / (cid + ".case")] + sorted(root.glob(f"*/{cid}.case")) if p.is_file()]
+        _CASES[(lang, dim, cid)] = cases.parse(hits[0].read_text(encoding="utf-8"), hits[0].name) if hits else None
+    return _CASES[(lang, dim, cid)]
 
 
 def _short(v: Any, n: int = 400) -> Optional[str]:
@@ -89,19 +89,19 @@ def _short(v: Any, n: int = 400) -> Optional[str]:
     return s if len(s) <= n else s[:n - 1] + "…"
 
 
-def _context(item_id: str, it: Dict[str, Any]) -> Dict[str, Any]:
+def _context(item_id: str, it: Dict[str, Any], lang: str = "de") -> Dict[str, Any]:
     """What a reader needs to judge a fault: the case's title, what it is about, the task text, what sits in the
     system besides (notes on orders, on days)."""
-    c = _case(item_id) or {}
+    c = _case(item_id, lang) or {}
     world = c.get("world") or {}
-    notes = [{"on": "order", "id": oid, "text": o["notiz"]}
-             for oid, o in (world.get("orders") or {}).items() if isinstance(o, dict) and o.get("notiz")]
+    notes = [{"on": "order", "id": oid, "text": o.get("notiz") or o.get("note")}
+             for oid, o in (world.get("orders") or {}).items() if isinstance(o, dict) and (o.get("notiz") or o.get("note"))]
     notes += [{"on": "day", "id": day, "text": note} for day, note in (world.get("capacity_notes") or {}).items()]
     return {"title": it.get("title") or item_id.split("/", 1)[1], "about": it.get("why") or "",
             "level": it.get("level"), "task": _short((c.get("user") or "").strip(), 2400), "notes": notes}
 
 
-def _entry(dim: str, d: Dict[str, Any], keep: Optional[set], ctx: Dict[str, Any]) -> Dict[str, Any]:
+def _entry(dim: str, d: Dict[str, Any], keep: Optional[set], ctx: Dict[str, Any], lang: str = "de") -> Dict[str, Any]:
     cases, toks, secs, cut = [], [], [], 0
     counts = {lv: 0 for lv in LEVELS}
     by_case: Dict[str, Any] = {}
@@ -110,7 +110,7 @@ def _entry(dim: str, d: Dict[str, Any], keep: Optional[set], ctx: Dict[str, Any]
         cid = iid.split("/", 1)[1] if "/" in iid else iid
         if keep is not None and cid not in keep:
             continue
-        ctx.setdefault(cid, _context(iid, it))
+        ctx.setdefault(cid, _context(iid, it, lang))
         runs, faults = [], {}
         for a in it.get("attempts") or []:
             if not isinstance(a, dict) or "error" in a:
@@ -122,7 +122,7 @@ def _entry(dim: str, d: Dict[str, Any], keep: Optional[set], ctx: Dict[str, Any]
             if a.get("seconds"):
                 secs.append(a["seconds"])
             cut += length
-            j = severity.of(f"{dim}/{cid}", a)
+            j = severity.of(f"{dim}/{cid}", a, lang)
             if not j:
                 continue
             if not a.get("passed"):
@@ -194,7 +194,7 @@ def _given(folder: Path) -> Dict[str, Dict[str, Any]]:
 def collect(folder: Path) -> Dict[str, Any]:
     """The page's data from a folder of result files (see the module's docstring)."""
     folder = Path(folder)
-    newest: Dict[Tuple[str, str, str], Tuple[str, Dict[str, Any]]] = {}
+    newest: Dict[Tuple[str, str, str, str, bool], Tuple[str, Dict[str, Any]]] = {}
     sizes: Dict[str, Tuple[str, float]] = {}
     asof = ""
     for p in sorted(folder.glob("*.json")):
@@ -211,35 +211,54 @@ def collect(folder: Path) -> Dict[str, Any]:
         for dim, d in r["dimensions"].items():
             if dim not in runner.COMPARED or not isinstance(d, dict):
                 continue
+            if r.get("mini"):
+                d = dict(d, _mini=r["mini"])
             th = d.get("thinking")
             mode = "on" if (r.get("thinking") if th is None else th) else "off"
-            key = (stem, dim, mode)
+            key = (stem, dim, mode, r.get("lang") or "de", bool(r.get("mini")))
             if key not in newest or started >= newest[key][0]:
                 newest[key] = (started, d)
     game = set(runner.quick_cases().get("game") or [])
-    results: Dict[str, Dict[str, Any]] = {}
-    context: Dict[str, Dict[str, Any]] = {}
-    for (stem, dim, mode), (started, d) in sorted(newest.items()):
-        e = _entry(dim, d, game if dim == "game" and game else None, context.setdefault(dim, {}))
+    by_lang: Dict[str, Dict[str, Dict[str, Any]]] = {"de": {}, "en": {}}
+    ctx_by_lang: Dict[str, Dict[str, Dict[str, Any]]] = {"de": {}, "en": {}}
+    minis = {}
+    for (stem, dim, mode, lang, mini), (started, d) in sorted(newest.items()):
+        if lang not in by_lang:
+            continue
+        if mini and any((stem, dim, md, lang, False) in newest for md in ("on", "off")):
+            continue            # a mini test counts only where the model has no quick test of that task
+        if mini:
+            minis[(stem, lang)] = True
+        e = _entry(dim, d, game if dim == "game" and game else None, ctx_by_lang[lang].setdefault(dim, {}), lang)
+        if mini:
+            e["mini"] = d.get("_mini") or 2
         if e["runs"]:
-            results.setdefault(stem, {}).setdefault(dim, {})[mode] = e
+            by_lang[lang].setdefault(stem, {}).setdefault(dim, {})[mode] = e
             asof = max(asof, started)
+    results = by_lang["de"]
     families: Dict[str, List[str]] = {}
-    for stem in results:
+    stems = sorted(set(results) | set(by_lang["en"]))
+    for stem in stems:
         families.setdefault(split_name(stem)[0], []).append(stem)
     models = []
     given = _given(folder)
-    for stem in results:
+    for stem in stems:
         family, quant = split_name(stem)
         gb = given.get(stem, {}).get("gb") or (round(sizes[stem][1] / 1024, 1) if stem in sizes else None)
         name = given.get(stem, {}).get("name") or (family if len(families[family]) == 1 or not quant
                                                     else f"{family} · {quant}")
-        models.append({"file": stem, "name": name, "gb": gb, "family": family, "quant": quant})
+        models.append({"file": stem, "name": name, "gb": gb, "family": family, "quant": quant,
+                       # some task of it comes from a mini test only (two runs a case): a first sorting
+                       "mini": bool(minis.get((stem, "de"))), "mini_en": bool(minis.get((stem, "en")))})
     models.sort(key=lambda m: (m["gb"] is None, m["gb"] or 0, m["name"].lower()))
-    context = {d: {c: v for c, v in cs.items() if any(c in (results[m].get(d, {}).get(md, {}).get("faults") or {})
-                                                      for m in results for md in ("on", "off"))}
-               for d, cs in context.items()}
-    return {"models": models, "results": results, "context": {d: cs for d, cs in context.items() if cs},
+    def used(res: Dict[str, Any], context: Dict[str, Any]) -> Dict[str, Any]:     # only cases some model failed
+        context = {d: {c: v for c, v in cs.items() if any(c in (res[m].get(d, {}).get(md, {}).get("faults") or {})
+                                                          for m in res for md in ("on", "off"))}
+                   for d, cs in context.items()}
+        return {d: cs for d, cs in context.items() if cs}
+    return {"models": models, "results": results, "context": used(results, ctx_by_lang["de"]),
+            # the same tasks asked in English (lang.py), where a model was run so
+            "results_en": by_lang["en"], "context_en": used(by_lang["en"], ctx_by_lang["en"]),
             "think": list(runner.THINK_HELPS), "asof": asof[:10], "extra": _extra(folder)}
 
 

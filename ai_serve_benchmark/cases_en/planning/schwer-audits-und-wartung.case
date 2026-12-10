@@ -1,0 +1,100 @@
+title: Three audits, a maintenance visit and a walk-through
+why: Placing all-day appointments with the inspectors' fixed days, appointments that exclude each other and an order; an addendum changes one inspector's days and adds an order.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+From: Isla (Quality Assurance)
+Subject: Audits and maintenance of the refrigeration plant in the week of 31 May to 4 June
+
+Next week five all-day appointments have to be fitted in:
+
+- Organic audit by the certification body. The inspector can do Monday, Tuesday or Thursday.
+- IFS audit. The auditor can do Wednesday to Friday.
+- Customer audit by the patisserie chain Hanson's. Hanson's can do any day except Friday.
+- Maintenance of the refrigeration plant by the refrigeration firm. The engineer can do Monday, Tuesday or Wednesday.
+- Internal preliminary walk-through. Tom does it on his own, any day suits him.
+
+I accompany each of the three audits myself, so two audits are never on the same day. On the day of the maintenance the cold rooms are open and production is stopped: on that day there is no audit and no walk-through either. For the IFS audit we need the maintenance log and the walk-through report, so it is on a later day than the maintenance and on a later day than the walk-through. The walk-through may fall on the day of the organic audit or of the customer audit.
+
+Addendum, 11:40: The certification body rang. The inspector can't do Tuesday after all, but can do Friday instead. And Hanson's only want to do their audit once our IFS audit is done, so on a later day than the IFS audit.
+
+Please set the five appointments.
+
+Identifiers for the plan – items: organic, ifs, hanson, maintenance, walkthrough. Slots: monday, tuesday, wednesday, thursday, friday.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["organic", "ifs", "hanson", "maintenance", "walkthrough"],
+  "slots": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "allowed": {"organic": ["monday", "thursday", "friday"], "ifs": ["wednesday", "thursday", "friday"], "hanson": ["monday", "tuesday", "wednesday", "thursday"], "maintenance": ["monday", "tuesday", "wednesday"]},
+  "apart": [
+    ["organic", "ifs", "hanson"],
+    ["maintenance", ["organic", "ifs", "hanson", "walkthrough"]]
+  ],
+  "after": [
+    ["ifs", "maintenance"],
+    ["ifs", "walkthrough"],
+    ["hanson", "ifs"]
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "Hanson's is after the IFS audit and not on Friday, the IFS audit on Wednesday at the earliest: IFS on Wednesday, Hanson's on Thursday. Maintenance and walk-through come before that on different days: maintenance Monday, walk-through Tuesday. After the addendum the organic audit can be Monday, Thursday or Friday; Monday is the maintenance day, Thursday is Hanson's, so Friday.",
+  "plan": [
+    {"item": "organic", "slot": "friday"},
+    {"item": "ifs", "slot": "wednesday"},
+    {"item": "hanson", "slot": "thursday"},
+    {"item": "maintenance", "slot": "monday"},
+    {"item": "walkthrough", "slot": "tuesday"}
+  ]
+}

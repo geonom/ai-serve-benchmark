@@ -1,0 +1,84 @@
+title: Does the baking plan fit the oven window?
+why: Round up oven loads per product, apply two kinds of changeover time and include an amendment that turns a plan that fits into one that is too long.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- oven_loads (whole number): the number of oven loads in the plan
+- duration_minutes (whole number): the minutes from the start of the first to the end of the last oven load
+- fits (one of: yes, no): yes if the last oven load is finished no later than the end of the time the oven is available
+- minutes_over (whole number): by how many minutes the plan runs beyond that time; 0 if it fits
+=== user
+Baking plan oven 2, Wednesday 26/05/2027 (as of 20/05)
+
+| Item | Product | Trays | Baking time per oven load | Temperature |
+|---|---|---|---|---|
+| 1 | Bases Classic | 16 | 18 min | 170 °C |
+| 2 | Bases Lemon & Poppy Seed | 10 | 18 min | 170 °C |
+| 3 | Bases Chocolate Hazelnut | 9 | 22 min | 160 °C |
+| 4 | Oat crumble | 5 | 15 min | 180 °C |
+| | Trays total | 40 | | |
+
+Notes on the oven:
+- The oven takes 6 trays per oven load. One oven load holds only one product.
+- Baking follows the order of the items.
+- Between two oven loads there are 8 min changeover; if the temperature changes, it is 20 min instead.
+- Oven 2 is preheated and available for this plan on Wednesday from 06:00 to 10:00. The first oven load starts at 06:00.
+
+Amendment of 24/05: item 2 Bases Lemon & Poppy Seed 14 trays instead of 10 (extra order Compass Rose Cake Studio).
+
+Question from production: How many oven loads is that, how long does the plan run, and will we be finished within the time we have the oven?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "oven_loads",
+    "duration_minutes",
+    "fits",
+    "minutes_over"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "oven_loads": {
+      "type": "integer"
+    },
+    "duration_minutes": {
+      "type": "integer"
+    },
+    "fits": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "no"
+      ]
+    },
+    "minutes_over": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"oven_loads": 9, "duration_minutes": 255, "fits": "no", "minutes_over": 15}
+=== solution
+oven_loads: 16/6 → 3; 14/6 (amendment) → 3; 9/6 → 2; 5/6 → 1; together 9.
+duration_minutes: baking 3×18 + 3×18 + 2×22 + 1×15 = 167; 8 changeovers, 2 of them with a temperature change (170→160, 160→180): 6×8 + 2×20 = 88; 167 + 88 = 255.
+fits: 06:00 to 10:00 = 240 min < 255 → no.
+minutes_over: 255 − 240 = 15.
+=== names
+{"working": "rechenweg", "oven_loads": "ofengaenge", "duration_minutes": "dauer_minuten", "fits": "passt", "minutes_over": "minuten_ueber", "yes": "ja", "no": "nein"}

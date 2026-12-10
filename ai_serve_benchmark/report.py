@@ -121,14 +121,14 @@ def _prompt(p: Any) -> str:
     return "".join(out)
 
 
-def _run(a: Dict[str, Any], prompt: Any, item_id: str = "") -> str:
+def _run(a: Dict[str, Any], prompt: Any, item_id: str = "", lang: str = "de") -> str:
     """One run: what came back, how it was scored, and how bad a fault is (severity.py)."""
     if "error" in a:
         verdict = "no answer from the server (not counted)"
     else:
         verdict = "solved" if a.get("passed") else "failed"
     facts = [f"seed {a.get('seed')}", verdict]
-    judged = severity.of(item_id, a) if item_id else None
+    judged = severity.of(item_id, a, lang) if item_id else None
     if judged:
         facts.append(f"{severity.LEVEL_EN[judged['level']]} fault")
     if a.get("seconds") is not None:
@@ -270,10 +270,11 @@ def render(results: List[Dict[str, Any]]) -> str:
                 out.append(_prompt(prompts[0]))
             for r, p in zip(holders, prompts):
                 it = r["dimensions"][did]["items"][i]
-                out.append(f"<details><summary><b>{_e(r['model'])}</b>{' (thinking)' if r.get('thinking') else ''} "
+                out.append(f"<details><summary><b>{_e(r['model'])}</b>{' (thinking)' if r.get('thinking') else ''}"
+                           f"{' (English)' if r.get('lang') == 'en' else ''} "
                            f"<span class=small>{it['passed']}/{it['runs']} runs solved</span></summary>"
                            "<div class=in>" + ("" if same else _prompt(p))
-                           + "".join(_run(a, p, i) for a in it["attempts"]) + "</div></details>")
+                           + "".join(_run(a, p, i, r.get("lang", "de")) for a in it["attempts"]) + "</div></details>")
             out.append("</div></details>")
         out.append("</details>")
 

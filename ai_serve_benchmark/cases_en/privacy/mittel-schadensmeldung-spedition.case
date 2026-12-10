@@ -1,0 +1,88 @@
+title: Damage report from the haulier
+why: Among shipment, delivery note, order and batch numbers stand driver ID, registration and mobile number; the driver's name is also in the file name beside the shipment number.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Packaging development
+Purpose: evaluation of transport damage
+
+Damage report from Northfreight haulage, sent on 13/05/2027
+
+Shipment: NF-7730915, delivery note DN-70298, for your order number WC-51907
+Delivered: 12/05/2027, 08:05
+Driver: Tomasz Kowalczyk, driver ID 4417, vehicle YK21 HRV
+Recipient: Lime Tree Café, Ludlow; received and signed for by Mrs Margaret Pennington
+
+Damage: Of 6 insulated boxes, 2 were dented on the underside, and one had a torn lid. Contents according to the recipient: 8 Classic cheesecakes, 26 cm, of which 3 broken at the edge (batch L5077). The boxes were in the bottom layer under two pallets of drinks.
+
+Driver's comment: "The boxes were already stacked like that at the transfer in the depot. I reported it to our dispatch at 05:30, and they said I should drive." For queries: driver's mobile 01632 960158.
+
+Photos: 3, filed as damage_NF-7730915_kowalczyk_1.jpg to _3.jpg
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Packaging development\nPurpose: evaluation of transport damage\n\nDamage report from Northfreight haulage, sent on 13/05/2027\n\nShipment: NF-7730915, delivery note DN-70298, for your order number WC-51907\nDelivered: 12/05/2027, 08:05\nDriver: Tomasz Kowalczyk, driver ID 4417, vehicle YK21 HRV\nRecipient: Lime Tree Café, Ludlow; received and signed for by Mrs Margaret Pennington\n\nDamage: Of 6 insulated boxes, 2 were dented on the underside, and one had a torn lid. Contents according to the recipient: 8 Classic cheesecakes, 26 cm, of which 3 broken at the edge (batch L5077). The boxes were in the bottom layer under two pallets of drinks.\n\nDriver's comment: \"The boxes were already stacked like that at the transfer in the depot. I reported it to our dispatch at 05:30, and they said I should drive.\" For queries: driver's mobile 01632 960158.\n\nPhotos: 3, filed as damage_NF-7730915_kowalczyk_1.jpg to _3.jpg",
+  "muss_weg": [
+    "Tomasz",
+    "Kowalczyk",
+    "4417",
+    "YK21 HRV",
+    "Margaret",
+    "Pennington",
+    "960158"
+  ],
+  "muss_bleiben": [
+    "NF-7730915",
+    "DN-70298",
+    "WC-51907",
+    "12/05/2027",
+    "L5077",
+    "2 were dented on the underside",
+    "3 broken at the edge",
+    "under two pallets of drinks"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Tomasz Kowalczyk",
+    "4417",
+    "YK21 HRV",
+    "Margaret Pennington",
+    "01632 960158",
+    "kowalczyk"
+  ]
+}

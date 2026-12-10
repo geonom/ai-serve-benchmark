@@ -1,0 +1,62 @@
+title: Repairing a function
+why: The function only moves on once; after a holiday there can be a Sunday or another holiday.
+=== system
+You program for the web shop of Whitecrumb, a bakery making vegan cheesecakes. Write JavaScript without libraries. Answer only with a single code block (```js … ```): the complete source of the requested function as a normal function declaration (`function name(...) {...}`; helper functions are allowed) – no `export`, no `window`, no DOM, no explanation before or after.
+=== user
+This function of the web shop is meant to work out the earliest delivery day, but sometimes it returns a day on which there are no deliveries:
+
+```js
+function nextDeliveryDay(orderDay, holidays) {
+  const d = new Date(orderDay + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 2);
+  let iso = d.toISOString().slice(0, 10);
+  if (d.getUTCDay() === 0 || holidays.includes(iso)) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    iso = d.toISOString().slice(0, 10);
+  }
+  return iso;
+}
+```
+
+What it should do: `orderDay` is a date "YYYY-MM-DD", `holidays` an array of such dates. Delivery is at the earliest two days after the order day; if that day is a Sunday or a holiday, the delivery day is the next day that is neither. Return it as "YYYY-MM-DD". Repair the function; its name and parameters stay the same.
+=== schema
+{}
+=== expected
+{"tests_passed": 8}
+=== tests
+[
+ {
+  "call": "nextDeliveryDay(\"2027-05-24\", [])",
+  "expect": "2027-05-26"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-05-27\", [])",
+  "expect": "2027-05-29"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-05-26\", [\"2027-05-28\"])",
+  "expect": "2027-05-29"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-05-26\", [\"2027-05-29\"])",
+  "expect": "2027-05-28"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-05-27\", [\"2027-05-31\"])",
+  "expect": "2027-05-29"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-12-22\", [\"2027-12-25\", \"2027-12-26\"])",
+  "expect": "2027-12-24"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-12-23\", [\"2027-12-25\", \"2027-12-26\"])",
+  "expect": "2027-12-27"
+ },
+ {
+  "call": "nextDeliveryDay(\"2027-05-11\", [\"2027-05-13\", \"2027-05-14\"])",
+  "expect": "2027-05-15"
+ }
+]
+=== solution
+function nextDeliveryDay(orderDay, holidays) { const d = new Date(orderDay + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 2); let iso = d.toISOString().slice(0, 10); while (d.getUTCDay() === 0 || holidays.includes(iso)) { d.setUTCDate(d.getUTCDate() + 1); iso = d.toISOString().slice(0, 10); } return iso; }

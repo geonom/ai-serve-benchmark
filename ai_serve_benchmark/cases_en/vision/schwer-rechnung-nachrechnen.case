@@ -1,0 +1,51 @@
+title: Checking an invoice before paying it
+why: An invoice in which one line is miscalculated; the question does not say whether or where: recalculate, do not just read off.
+=== system
+You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.
+
+Read the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.
+
+Answer only with the JSON object.
+=== user
+Please check the invoice before we pay it: is any item calculated wrongly? If so, give the item number and its correct total in pounds; if everything is right, give null for both.
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "position",
+  "correct_gbp"
+ ],
+ "properties": {
+  "position": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "correct_gbp": {
+   "type": [
+    "number",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "position": 5,
+ "correct_gbp": 299.5
+}
+=== images
+["schwer-rechnung-nachrechnen.jpg"]
+=== names
+{
+ "correct_gbp": "richtig_eur",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja"
+}
+=== solution
+Read off the picture (see expected); the picture was drawn once and is fixed.

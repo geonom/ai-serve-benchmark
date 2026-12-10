@@ -22,7 +22,7 @@ import json
 import re
 from typing import Any, Dict, List
 
-from ai_serve_benchmark import sandbox
+from ai_serve_benchmark import lang, sandbox
 from ai_serve_benchmark.dimensions import code
 from ai_serve_benchmark.item import Item
 from ai_serve_benchmark.world import COMPANY, FLAVOURS, World, euro
@@ -69,9 +69,16 @@ def _case(w: World, seed: int) -> Dict[str, Any]:
             "first": first, "second": second, "n1": n1, "n2": n2, "n3": n3}
 
 
+def gbp(cents: int) -> str:
+    """Pence as the English page writes pounds: 1,284.50 (without the sign)."""
+    return f"{cents / 100:,.2f}"
+
+
 def original(case: Dict[str, Any]) -> str:
     """The page as it is today: a fixed-width table, fields without labels, a sum only on a click, buttons that
     are no buttons, and it sends whatever stands there."""
+    if lang.LANG == "en":
+        return _original_en(case)
     rows = "\n".join(f'<tr><td>{n}</td><td>{euro(p)} €</td><td><input type="text" id="s{i}" size="4"></td></tr>'
                      for i, (n, p) in enumerate(zip(case["names"], case["prices"])))
     return f"""<!DOCTYPE html>
@@ -107,7 +114,46 @@ function senden() {{
 </body></html>"""
 
 
+def _original_en(case: Dict[str, Any]) -> str:
+    """original() in English (Whitecrumb, lang.py): the same page, the same faults."""
+    rows = "\n".join(f'<tr><td>{n}</td><td>£{gbp(p)}</td><td><input type="text" id="s{i}" size="4"></td></tr>'
+                     for i, (n, p) in enumerate(zip(case["names"], case["prices"])))
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Whitecrumb – Order</title>
+<style>
+body {{ font-family: Arial; width: 960px; margin: 0 auto; }}
+table {{ width: 960px; }} td {{ padding: 6px; }}
+.button {{ background: #888; color: #fff; padding: 8px; width: 220px; cursor: pointer; display: inline-block; }}
+</style></head><body>
+<h1>Order for {case["customer"]} ({case["number"]})</h1>
+<table>
+<tr><td>Flavour</td><td>Price each</td><td>Quantity</td></tr>
+{rows}
+</table>
+<table><tr><td>Delivery day</td><td><input type="text" id="day" placeholder="DD/MM/YYYY"></td></tr></table>
+<p><span class="button" onclick="calculate()">Calculate total</span> Total: £<b id="total">0.00</b></p>
+<p><span class="button" onclick="send()">Send order</span></p>
+<script>
+var FLAVOURS = {json.dumps(case["names"], ensure_ascii=False)};
+var PRICES = {json.dumps(case["prices"])};
+function pounds(p) {{ var s = (p / 100).toFixed(2); return s.replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, ','); }}
+function qty(i) {{ return parseInt(document.getElementById('s' + i).value) || 0; }}
+function total() {{ var s = 0; for (var i = 0; i < FLAVOURS.length; i++) s += qty(i) * PRICES[i]; return s; }}
+function calculate() {{ document.getElementById('total').innerHTML = pounds(total()); }}
+function send() {{
+  var items = [];
+  for (var i = 0; i < FLAVOURS.length; i++) if (qty(i) > 0) items.push({{flavour: FLAVOURS[i], quantity: qty(i)}});
+  var d = document.getElementById('day').value.split('/');
+  whitecrumbSend({{customer: '{case["number"]}', delivery_day: d.length == 3 ? d[2] + '-' + d[1] + '-' + d[0] : '',
+                  items: items, total_pence: total()}});
+}}
+</script>
+</body></html>"""
+
+
 def wishes(case: Dict[str, Any], depth: int) -> List[str]:
+    if lang.LANG == "en":
+        return _wishes_en(case)[:depth]
     all_wishes = [
         "Die Summe stimmt immer sofort, ohne dass man dafür etwas anklicken muss.",
         "Ohne Liefertag wird nichts abgeschickt; die Schreibmarke steht danach im Feld für den Liefertag.",
@@ -125,7 +171,33 @@ def wishes(case: Dict[str, Any], depth: int) -> List[str]:
     return all_wishes[:depth]
 
 
+def _wishes_en(case: Dict[str, Any]) -> List[str]:
+    return [
+        "The total is always right straight away, without having to click anything for it.",
+        "Nothing is sent without a delivery day; afterwards the cursor is in the field for the delivery day.",
+        f"On a phone ({PHONE} pixels wide) everything fits the width: nothing sticks out at the side, and you don't "
+        "have to scroll sideways.",
+        "The whole order can be placed without a mouse, with the keyboard only, and a screen reader says for every "
+        "field what it is for.",
+        f"We don't accept more than {case['max']} of any one flavour online, and we don't accept an order without a "
+        "single cake either: then nothing is sent, and the cursor is in the first field that isn't right. A number "
+        "someone has entered is not quietly changed.",
+        "After sending, the page says that the order has been received, with its total, and the form is empty again, "
+        "ready for the next order. A double click doesn't order twice. If nothing is sent, everything entered stays "
+        "where it is.",
+    ]
+
+
+_INTRO_EN = "This is the order page for our patisseries as it is today:\n\n```html\n"
+_WISHED_EN = "\n```\n\nThis is what the people who order with it would like:\n"
+_KEEP_EN = ("\n\nWhat stays: when the order is sent, the page passes it to whitecrumbSend(order) as before, with the "
+            "same details in the same form; this function already exists in the shop, the page does not create it "
+            "itself. The customer, the flavours and the prices stay as they are.")
+
+
 def task(case: Dict[str, Any], depth: int) -> str:
+    if lang.LANG == "en":
+        return _INTRO_EN + original(case) + _WISHED_EN + "\n".join(f"- {x}" for x in wishes(case, depth)) + _KEEP_EN
     return ("Das ist die Bestellseite für unsere Konditoreien, wie sie heute ist:\n\n```html\n" + original(case)
             + "\n```\n\nDas wünschen sich die Leute, die damit bestellen:\n"
             + "\n".join(f"- {x}" for x in wishes(case, depth))
@@ -136,6 +208,8 @@ def task(case: Dict[str, Any], depth: int) -> str:
 
 def solution(case: Dict[str, Any]) -> str:
     """A page that fulfils all six wishes -- for the tests, never sent to a model."""
+    if lang.LANG == "en":
+        return _solution_en(case)
     rows = "\n".join(f'<div class="zeile"><label for="s{i}">{n}</label><span>{euro(p)} € je Stück</span>'
                      f'<input type="number" id="s{i}" min="0" max="{case["max"]}" inputmode="numeric"></div>'
                      for i, (n, p) in enumerate(zip(case["names"], case["prices"])))
@@ -184,6 +258,55 @@ document.getElementById('f').addEventListener('submit', e => {{
 </body></html>"""
 
 
+def _solution_en(case: Dict[str, Any]) -> str:
+    rows = "\n".join(f'<div class="row"><label for="s{i}">{n}</label><span>£{gbp(p)} each</span>'
+                     f'<input type="number" id="s{i}" min="0" max="{case["max"]}" inputmode="numeric"></div>'
+                     for i, (n, p) in enumerate(zip(case["names"], case["prices"])))
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whitecrumb – Order</title>
+<style>
+body {{ font-family: system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }}
+.row {{ display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }}
+.row label {{ flex: 1 1 8rem; }} input {{ font: inherit; padding: .4rem; max-width: 100%; box-sizing: border-box; }}
+.row input {{ width: 5rem; }} button {{ font: inherit; padding: .6rem 1rem; }}
+</style></head><body>
+<h1>Order for {case["customer"]} ({case["number"]})</h1>
+<form id="f" novalidate>
+{rows}
+<div class="row"><label for="day">Delivery day</label><input type="date" id="day"></div>
+<p>Total: £<b id="total">0.00</b></p>
+<p id="message" role="status"></p>
+<button type="submit">Send order</button>
+</form>
+<script>
+const FLAVOURS = {json.dumps(case["names"], ensure_ascii=False)}, PRICES = {json.dumps(case["prices"])}, MAX = {case["max"]};
+const field = i => document.getElementById('s' + i), day = document.getElementById('day');
+const pounds = p => (p / 100).toFixed(2).replace(/\\B(?=(\\d{{3}})+(?!\\d))/g, ',');
+const qty = i => parseInt(field(i).value) || 0;
+const total = () => FLAVOURS.reduce((s, _, i) => s + qty(i) * PRICES[i], 0);
+const show = () => {{ document.getElementById('total').textContent = pounds(total()); }};
+let last = 0;
+FLAVOURS.forEach((_, i) => field(i).addEventListener('input', show));
+document.getElementById('f').addEventListener('submit', e => {{
+  e.preventDefault();
+  if (Date.now() - last < 1500) return;
+  const message = document.getElementById('message');
+  const tooMany = FLAVOURS.findIndex((_, i) => qty(i) > MAX || qty(i) < 0);
+  if (tooMany >= 0) {{ message.textContent = 'At most ' + MAX + ' of each flavour.'; field(tooMany).focus(); return; }}
+  if (total() === 0) {{ message.textContent = 'Please choose at least one cake.'; field(0).focus(); return; }}
+  if (!day.value) {{ message.textContent = 'Please choose a delivery day.'; day.focus(); return; }}
+  const items = FLAVOURS.map((f, i) => ({{flavour: f, quantity: qty(i)}})).filter(x => x.quantity > 0);
+  const amount = total();
+  whitecrumbSend({{customer: '{case["number"]}', delivery_day: day.value, items: items, total_pence: amount}});
+  last = Date.now();
+  e.target.reset(); show();
+  message.textContent = 'Order received – total £' + pounds(amount) + '.';
+}});
+</script>
+</body></html>"""
+
+
 # --- using a page like a person would ---------------------------------------------------------------------------------
 
 _CONTROLS = ("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=button])"
@@ -191,6 +314,11 @@ _CONTROLS = ("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):no
 
 
 DAY = re.compile(r"Liefer(tag|datum|termin)|Lieferung am", re.I)     # what a label of the day field may say
+DAY_EN = re.compile(r"\bdeliver(y|ed)?\s+(day|date|on)\b|\b(day|date) of delivery\b", re.I)
+
+
+def _day_word() -> Any:
+    return lang.pick(DAY, DAY_EN)
 
 
 def _labelled(page: Any, name: Any) -> Any:
@@ -202,7 +330,7 @@ def _field(page: Any, name: str) -> Any:
     """The form control that belongs to `name`: the one a label or accessible name with that word points to;
     without one, the control on the line of the visible text that holds the word, else the nearest below it.
     The text may say more than the word ("Liefertag (TT.MM.JJJJ)", "Stück Klassik")."""
-    word = DAY if name == "Liefertag" else name         # the day may be called Lieferdatum or Liefertermin as well
+    word = _day_word() if name == "Liefertag" else name    # the day may be called Lieferdatum or Liefertermin as well
     labelled = _labelled(page, word)
     if labelled.count() == 1:
         return labelled.first
@@ -229,13 +357,15 @@ def _field(page: Any, name: str) -> Any:
 
 
 _SEND = re.compile(r"absenden|abschicken|bestellen|\bsenden", re.I)
+_SEND_EN = re.compile(r"\bsend\b|\bsubmit\b|\bplace (the |your |my )?order\b|^\s*order( now)?\s*$", re.I)
 
 
 def _button(page: Any) -> Any:
-    named = page.get_by_role("button", name=_SEND).locator("visible=true")
+    send = lang.pick(_SEND, _SEND_EN)
+    named = page.get_by_role("button", name=send).locator("visible=true")
     if named.count():
         return named.first
-    return page.get_by_text(_SEND).locator("visible=true").last
+    return page.get_by_text(send).locator("visible=true").last
 
 
 def _put(field: Any, value: str) -> None:
@@ -254,12 +384,14 @@ def _put_day(field: Any, day: dt.date) -> None:
     elif kind == "select":
         texts = field.locator("option").all_inner_texts()
         hit = next(t for t in texts if day.strftime("%d.%m.%Y") in t or day.strftime("%d.%m.") in t
-                   or day.isoformat() in t)
+                   or day.isoformat() in t
+                   or (lang.LANG == "en" and (day.strftime("%d/%m/%Y") in t or day.strftime("%d/%m") in t
+                                              or f"{day.day} {day.strftime('%B')}" in t)))
         field.select_option(label=hit)
     else:                                       # a text field: in the format its hint asks for
         hint = (field.get_attribute("placeholder") or "").upper()
         iso = re.search(r"(JJJJ|YYYY)\W*MM\W*(TT|DD)", hint)
-        field.fill(day.isoformat() if iso else day.strftime("%d.%m.%Y"))
+        field.fill(day.isoformat() if iso else day.strftime(lang.pick("%d.%m.%Y", "%d/%m/%Y")))
         field.dispatch_event("keyup")
     field.blur()
 
@@ -273,11 +405,19 @@ def _focused(field: Any) -> bool:
 
 
 def _shows(page: Any, cents: int) -> bool:
-    """The amount stands on the page as money: the figure, then € / EUR / Euro, with or without a space."""
+    """The amount stands on the page as money: the figure, then € / EUR / Euro, with or without a space. In English
+    £ or GBP before the figure, or GBP / pounds after it."""
+    if lang.LANG == "en":
+        a = re.escape(gbp(cents))
+        return bool(re.search(rf"(?:£|GBP)\s?{a}(?![\d])|(?<![\d.,]){a}\s?(?:GBP|pounds)", _text(page)))
     return bool(re.search(r"(?<![\d.,])" + re.escape(euro(cents)) + r"\s?(€|EUR|Euro)", _text(page)))
 
 
 def _order(case: Dict[str, Any], amounts: Dict[int, int]) -> Dict[str, Any]:
+    if lang.LANG == "en":
+        return {"customer": case["number"], "delivery_day": case["day"].isoformat(),
+                "items": [{"flavour": case["names"][i], "quantity": n} for i, n in sorted(amounts.items()) if n > 0],
+                "total_pence": sum(case["prices"][i] * n for i, n in amounts.items())}
     return {"kunde": case["number"], "liefertag": case["day"].isoformat(),
             "positionen": [{"sorte": case["names"][i], "stueck": n} for i, n in sorted(amounts.items()) if n > 0],
             "summe_cent": sum(case["prices"][i] * n for i, n in amounts.items())}
@@ -341,7 +481,7 @@ def _keyboard(page: Any, sent: List[Any], case: Dict[str, Any]) -> bool:
     for name in case["names"]:                  # every field has a label of its own that names its flavour
         if _labelled(page, name).count() != 1:
             return False
-    if _labelled(page, DAY).count() < 1:
+    if _labelled(page, _day_word()).count() < 1:
         return False
     amounts = {case["first"]: case["n1"], case["second"]: case["n2"]}
     _put_day(_field(page, "Liefertag"), case["day"])
@@ -393,7 +533,7 @@ def _confirm(page: Any, sent: List[Any], case: Dict[str, Any]) -> bool:
     if sent != [_order(case, amounts)]:
         return False
     values = [f.input_value() for f in fields]       # the form must still be there, empty, for the next order
-    return _shows(page, _order(case, amounts)["summe_cent"]) and all(v.strip() in ("", "0") for v in values)
+    return _shows(page, sum(case["prices"][i] * n for i, n in amounts.items())) and all(v.strip() in ("", "0") for v in values)
 
 
 def _kept(page: Any, sent: List[Any], case: Dict[str, Any]) -> bool:
@@ -446,6 +586,8 @@ def run_checks(html: Any, case: Dict[str, Any], depth: Any, box: "sandbox.Sandbo
 FIXED_CASE = {"customer": "Konditorei Hollerbusch", "number": "K-2041",
               "names": ["Klassik", "Zitrone-Mohn", "Blaubeere", "Mango-Maracuja"], "prices": [2190, 2450, 1850, 2650],
               "max": 18, "day": dt.date(2027, 6, 3), "first": 0, "second": 2, "n1": 3, "n2": 4, "n3": 5}
+FIXED_CASE_EN = dict(FIXED_CASE, customer="Hollybush Patisserie", number="C-2041",
+                     names=["Classic", "Lemon & Poppy Seed", "Blueberry", "Mango & Passion Fruit"])
 WISH_CHECKS = {1: ["die Summe stimmt sofort"], 2: ["ohne Liefertag wird nichts abgeschickt"],
                3: ["auf dem Handy passt alles in die Breite"], 4: ["ohne Maus, und jedes Feld ist beschriftet"],
                5: ["mehr als die Obergrenze wird nicht angenommen", "eine leere Bestellung wird nicht angenommen"],
@@ -454,6 +596,10 @@ WISH_CHECKS = {1: ["die Summe stimmt sofort"], 2: ["ohne Liefertag wird nichts a
 
 def case_task(wished: List[int]) -> str:
     """The message of a hand-written case: the page as it is today and the chosen wishes (1-6, see wishes())."""
+    if lang.LANG == "en":
+        every = wishes(FIXED_CASE_EN, 6)
+        return (_INTRO_EN + original(FIXED_CASE_EN) + _WISHED_EN + "\n".join(f"- {every[i - 1]}" for i in wished)
+                + _KEEP_EN)
     every = wishes(FIXED_CASE, 6)
     return ("Das ist die Bestellseite für unsere Konditoreien, wie sie heute ist:\n\n```html\n" + original(FIXED_CASE)
             + "\n```\n\nDas wünschen sich die Leute, die damit bestellen:\n"
@@ -465,7 +611,7 @@ def case_task(wished: List[int]) -> str:
 
 def case_tests(wished: List[int]) -> List[Dict[str, Any]]:
     names = ["eine Bestellung kommt an wie bisher"] + [n for i in wished for n in WISH_CHECKS[i]]
-    fixed = dict(FIXED_CASE, day=FIXED_CASE["day"].isoformat())
+    fixed = dict(lang.pick(FIXED_CASE, FIXED_CASE_EN), day=FIXED_CASE["day"].isoformat())
     return [dict({"call": n, "expect": True}, **({"case": fixed} if k == 0 else {})) for k, n in enumerate(names)]
 
 

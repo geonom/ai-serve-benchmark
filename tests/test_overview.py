@@ -209,3 +209,18 @@ def test_names_and_sizes_can_be_given_in_the_extra_file(tmp_path):
     assert models["fam-7B-Q8_0"]["family"] == models["fam-7B-UD-Q4_K_XL"]["family"]   # still compared as one family
     assert "models" not in overview.collect(tmp_path)["extra"]                  # used, not passed on to the page
     assert [m["file"] for m in overview.collect(tmp_path)["models"]] == ["fam-7B-UD-Q4_K_XL", "fam-7B-Q8_0"]  # by size
+
+
+def test_a_mini_test_counts_only_where_a_model_has_no_quick_test_and_is_marked(tmp_path):
+    write(tmp_path, "q.json", "a.gguf", "2026-12-01T10:00:00", {"triage": dim(triage(5, 0))})
+    mini = {"model": "a.gguf", "thinking": False, "per_level": 1, "mini": 2, "started": "2026-12-03T10:00:00",
+            "dimensions": {"triage": dim(triage(0, 2)), "extraction": dim({"extraction/leicht-x": [attempt()] * 2})},
+            "prompt_style": "describe", "instance": None, "server": None, "client": {}}
+    (tmp_path / "m.json").write_text(json.dumps(mini), encoding="utf-8")
+    (tmp_path / "n.json").write_text(json.dumps(dict(mini, model="b.gguf")), encoding="utf-8")
+    data = overview.collect(tmp_path)
+    a, b = data["results"]["a"], data["results"]["b"]
+    assert a["triage"]["off"]["solved"] == 5 and not a["triage"]["off"].get("mini")     # the quick test wins
+    assert a["extraction"]["off"]["mini"] == 2 and b["triage"]["off"]["mini"] == 2          # mini where nothing else
+    marks = {m["file"]: m.get("mini") for m in data["models"]}
+    assert marks == {"a": True, "b": True}

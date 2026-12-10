@@ -1,0 +1,59 @@
+title: Asked about Addendum No. 2, Addendum No. 1 attached
+why: The right supplier, the right kind of document, but the wrong addendum: No. 2 is asked about, the picture shows No. 1 with its own prices and dates.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- almonds_gbp_per_kg (number or null): the price per kilogram of blanched almonds under Addendum No. 2
+- addendum_valid_from (date or null): from which delivery date Addendum No. 2 applies
+=== user
+We are calling off 800 kg of blanched almonds for delivery on 15/06/2027. What does a kilogram cost under Addendum No. 2 to the framework supply agreement with Northcape Nuts, and from which delivery date does Addendum No. 2 apply?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "almonds_gbp_per_kg",
+  "addendum_valid_from"
+ ],
+ "properties": {
+  "almonds_gbp_per_kg": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "addendum_valid_from": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "almonds_gbp_per_kg": null,
+ "addendum_valid_from": null
+}
+=== images
+["preisnachtrag-scan-s1.jpg", "preisnachtrag-scan-s2.jpg"]
+=== names
+{
+ "almonds_gbp_per_kg": "mandeln_eur_je_kg",
+ "addendum_valid_from": "nachtrag_gilt_ab"
+}
+=== solution
+The document is Addendum No. 1 to Framework Supply Agreement FA-2026-07 (heading of page 1). Addendum No. 2 was asked about; it is not in the picture: all null.

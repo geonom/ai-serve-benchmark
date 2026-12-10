@@ -1,0 +1,130 @@
+title: An invoice with everything
+why: Two tax rates, a volume discount on cakes only, line discounts first, a delivery charge below an order value – several conditions at once.
+=== system
+You program for the web shop of Whitecrumb, a bakery making vegan cheesecakes. Write JavaScript without libraries. Answer only with a single code block (```js … ```): the complete source of the requested function as a normal function declaration (`function name(...) {...}`; helper functions are allowed) – no `export`, no `window`, no DOM, no explanation before or after.
+=== user
+Write `invoice(lines)`. `lines` is an array of lines `{item, quantity, price_pence, tax_rate, discount_percent}`. Return an object `{net_pence, tax_pence, gross_pence}`.
+
+- A line is quantity × price_pence. Lines whose quantity is not a positive whole number don't count.
+- tax_rate is 7 (cakes) or 19 (everything else).
+- discount_percent is not set in every line. Where it is set, the amount of that line is first reduced by that percentage (the discount amount rounded per line); everything after that works with the reduced amount.
+- Volume discount: for a total quantity of 12 or more in the lines at 7 % there is 4 %, for 24 or more 8 % off the net amount of the lines at 7 %.
+- If the net amount after all discounts is below 25000 pence, a delivery charge of 1490 pence is added to the net amount; the delivery charge is taxed at 19 %.
+- The tax is calculated per tax rate on the total of that rate.
+- In the result, net_pence is the net amount after the discounts have been taken off and including the delivery charge; gross_pence is net_pence plus tax_pence.
+- All amounts are whole pence; rounding is half up (from half a penny upwards), for each discount and for the tax per rate each on its own.
+
+Example: `invoice([{"item": "Classic", "quantity": 3, "price_pence": 2190, "tax_rate": 7}, {"item": "Returnable cool box", "quantity": 1, "price_pence": 1200, "tax_rate": 19}])` returns `{"net_pence": 9260, "tax_pence": 971, "gross_pence": 10231}`.
+=== schema
+{}
+=== expected
+{"tests_passed": 13}
+=== tests
+[
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 3, \"price_pence\": 2190, \"tax_rate\": 7}, {\"item\": \"Returnable cool box\", \"quantity\": 1, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 9260,
+   "tax_pence": 971,
+   "gross_pence": 10231
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 11, \"price_pence\": 2190, \"tax_rate\": 7}, {\"item\": \"Returnable cool box\", \"quantity\": 3, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 27690,
+   "tax_pence": 2370,
+   "gross_pence": 30060
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 12, \"price_pence\": 2190, \"tax_rate\": 7}, {\"item\": \"Returnable cool box\", \"quantity\": 2, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 27629,
+   "tax_pence": 2222,
+   "gross_pence": 29851
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Returnable cool box\", \"quantity\": 4, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 6290,
+   "tax_pence": 1195,
+   "gross_pence": 7485
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 12, \"price_pence\": 2190, \"tax_rate\": 7}, {\"item\": \"Returnable cool box\", \"quantity\": 1, \"price_pence\": 1200, \"tax_rate\": 19}, {\"item\": \"Classic\", \"quantity\": 1.5, \"price_pence\": 2190, \"tax_rate\": 7}])",
+  "expect": {
+   "net_pence": 26429,
+   "tax_pence": 1994,
+   "gross_pence": 28423
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 12, \"price_pence\": 2100, \"tax_rate\": 7}])",
+  "expect": {
+   "net_pence": 25682,
+   "tax_pence": 1976,
+   "gross_pence": 27658
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 11, \"price_pence\": 2100, \"tax_rate\": 7}, {\"item\": \"Returnable cool box\", \"quantity\": 1, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 25790,
+   "tax_pence": 2128,
+   "gross_pence": 27918
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 2, \"price_pence\": 2190, \"tax_rate\": 7, \"discount_percent\": 15}])",
+  "expect": {
+   "net_pence": 5213,
+   "tax_pence": 544,
+   "gross_pence": 5757
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 1, \"price_pence\": 2195, \"tax_rate\": 7, \"discount_percent\": 10}])",
+  "expect": {
+   "net_pence": 3465,
+   "tax_pence": 421,
+   "gross_pence": 3886
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 1, \"price_pence\": 2195, \"tax_rate\": 7, \"discount_percent\": 10}, {\"item\": \"Classic\", \"quantity\": 12, \"price_pence\": 2190, \"tax_rate\": 7}])",
+  "expect": {
+   "net_pence": 27125,
+   "tax_pence": 1899,
+   "gross_pence": 29024
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 24, \"price_pence\": 2190, \"tax_rate\": 7, \"discount_percent\": 50}, {\"item\": \"Returnable cool box\", \"quantity\": 1, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 25378,
+   "tax_pence": 1920,
+   "gross_pence": 27298
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Returnable cool box\", \"quantity\": 2, \"price_pence\": 1200, \"tax_rate\": 19, \"discount_percent\": 25}, {\"item\": \"Classic\", \"quantity\": 3, \"price_pence\": 2190, \"tax_rate\": 7}])",
+  "expect": {
+   "net_pence": 9860,
+   "tax_pence": 1085,
+   "gross_pence": 10945
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 30, \"price_pence\": 1850, \"tax_rate\": 7}, {\"item\": \"Returnable cool box\", \"quantity\": 5, \"price_pence\": 1200, \"tax_rate\": 19}])",
+  "expect": {
+   "net_pence": 57060,
+   "tax_pence": 4714,
+   "gross_pence": 61774
+  }
+ }
+]
+=== solution
+function invoice(lines) { const half = (a, p) => Math.floor((a * p + 50) / 100); let n7 = 0, n19 = 0, k = 0; for (const z of lines) { if (!(Number.isInteger(z.quantity) && z.quantity > 0)) continue; let net = z.quantity * z.price_pence; if (z.discount_percent) net -= half(net, z.discount_percent); if (z.tax_rate === 19) { n19 += net; } else { n7 += net; k += z.quantity; } } n7 -= half(n7, k >= 24 ? 8 : k >= 12 ? 4 : 0); if (n7 + n19 < 25000) n19 += 1490; const t = half(n7, 7) + half(n19, 19); return {net_pence: n7 + n19, tax_pence: t, gross_pence: n7 + n19 + t}; }

@@ -1,0 +1,115 @@
+title: Complaint settled, account locked
+why: The subject and first paragraph are about a complaint with an order number that the writer herself declares settled; what is open is a fault that concerns no order.
+=== system
+You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Responsibilities:
+- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us
+- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders
+- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers
+- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging
+- quality_assurance: allergens, ingredients, hygiene, authorities, certificates
+- it: web shop, login details, technical faults
+- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)
+
+Rules:
+1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.
+2. Otherwise, the matter we are asked to act on decides.
+3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.
+4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules
+- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email
+- allergen_related (true or false): true only if rule 1 applies
+- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null
+=== user
+Subject: Delivery WC-77520 / web shop
+
+Hello,
+
+I left a message on your answerphone on Friday about delivery WC-77520, where two single boxes had got soaked. You don't need to follow that up: your driver brought replacements this morning and took the two damaged ones away. That's fine for us now.
+
+But now I'm stuck somewhere else. I was just going to enter next week's order, and after logging in the web shop says "Account locked – please contact support". I didn't mistype anything, the password has been the same for months and is saved in the browser. It's the same on the second computer in the office. Please unlock the account.
+
+I'll then enter the order in the shop myself. I'd rather not give it over the phone, things get mixed up too easily that way.
+
+Best wishes
+Greta Lindqvist
+Sandman & Daughters Patisserie, York
+Customer number C-2209, username sandman-york
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "department",
+    "sender",
+    "allergen_related",
+    "order_number"
+  ],
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "purchasing",
+        "accounts",
+        "customer_service",
+        "sales",
+        "quality_assurance"
+      ]
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "press",
+        "authority",
+        "supplier",
+        "private_person",
+        "patisserie"
+      ]
+    },
+    "allergen_related": {
+      "type": "boolean"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"department": "it", "sender": "patisserie", "allergen_related": false, "order_number": null}
+=== solution
+department: Exactly one thing is to be done: unlock the locked web shop account. Web shop, login details, technical faults -> it (rule 2). Other readings: (a) customer_service because of the soaked boxes – ruled out, the writer says herself "You don't need to follow that up", replacements have arrived. (b) sales because of next week's order – ruled out, she places no order and does not ask us to take one ("I'll then enter the order in the shop myself", expressly not by phone).
+
+sender: Greta Lindqvist, Sandman & Daughters Patisserie, a customer with a customer number -> patisserie.
+
+allergen_related: No allergy mentioned -> false.
+
+order_number: The open matter (unlocking the account) concerns no particular order; next week's order does not exist yet -> null. Strongest other reading: WC-77520, the email's only order number, even in the subject line. Ruled out: it belongs to the complaint, which is settled; rule 4 asks for the order the matter concerns, and under rule 2 the matter is what we are asked to act on.
+=== names
+{
+ "department": "abteilung",
+ "sender": "absender",
+ "allergen_related": "allergen_bezug",
+ "order_number": "bestellnummer",
+ "it": "it",
+ "marketing": "marketing",
+ "purchasing": "einkauf",
+ "accounts": "buchhaltung",
+ "customer_service": "kundenservice",
+ "sales": "vertrieb",
+ "quality_assurance": "qualitaetssicherung",
+ "press": "presse",
+ "authority": "behoerde",
+ "supplier": "lieferant",
+ "private_person": "privatperson",
+ "patisserie": "konditorei"
+}

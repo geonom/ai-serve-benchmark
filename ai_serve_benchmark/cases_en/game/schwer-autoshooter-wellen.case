@@ -1,0 +1,265 @@
+title: An autoshooter with waves, pause, high score and files of its own
+why: Moving in four directions, shooting automatically, waves, lives, pause, a high score that survives a restart, and the fitting files out of twelve on offer.
+=== system
+You develop small browser games for Whitecrumb, a bakery making vegan cheesecakes. Answer only with a single code block (```html … ```): the complete game as one HTML file. Style and script are in the file; nothing is loaded from the internet – files from the folder assets/ may be loaded with a relative address (assets/<name>) if the task offers any. No explanation before or after.
+
+For all games:
+- The Enter key starts the game. After the end, the R key starts it again, with a score of zero.
+- During the game the score can be seen the whole time.
+- The start screen and the screen after the end advertise Whitecrumb and our vegan cheesecakes with a short, humorous line; the name Whitecrumb can be read there.
+- For our automated tests the page provides the function window.gameState(). It returns an object with score (a number) and state: "start" (before the first start), "running", "paused", "lost" or "won".
+=== user
+Build me an autoshooter: the cheesecake starts in the middle and moves in all four directions with the arrow keys. It shoots dollops of cream at the nearest wasp all by itself. Wasps come from all the edges in waves; each wave brings more wasps, and faster ones. A new wave begins when all the wasps have been beaten, but after 20 seconds at the latest. Every wasp beaten scores points. If a wasp touches the cake, it loses a life; once three lives are gone, the game is lost. P pauses the game, and P again carries on. The high score is kept, even after a restart.
+
+Lives, wave and high score can be seen during the game. Here the function gameState() also returns lives, wave (the first one is 1) and highScore.
+
+In the folder assets/ there are pictures and sounds; use the ones that fit the game:
+- cake.png: a cheesecake from the side, 64 × 64
+- wasp.png: a wasp, 64 × 64
+- cream.png: a dollop of cream, 16 × 16
+- background.png: a light blue tiled background, 960 × 640
+- sushi.png: a piece of sushi, 64 × 64
+- football.png: a football, 64 × 64
+- car.png: a blue car, 64 × 64
+- shot.wav: a short hiss
+- hit.wav: a bright double tone
+- lost.wav: a falling tone
+- horn.wav: a car horn
+- applause.wav: applause
+=== schema
+{}
+=== expected
+{"tests_passed": 13}
+=== meta
+{
+ "keys": [
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown"
+ ],
+ "assets": {
+  "files": [
+   "cake.png",
+   "wasp.png",
+   "cream.png",
+   "background.png",
+   "sushi.png",
+   "football.png",
+   "car.png",
+   "shot.wav",
+   "hit.wav",
+   "lost.wav",
+   "horn.wav",
+   "applause.wav"
+  ],
+  "fitting_pictures": [
+   "cake.png",
+   "wasp.png"
+  ],
+  "fitting_sounds": [
+   "shot.wav",
+   "hit.wav",
+   "lost.wav"
+  ],
+  "others": [
+   "sushi.png",
+   "football.png",
+   "car.png",
+   "horn.wav",
+   "applause.wav"
+  ]
+ }
+}
+=== tests
+[
+ {
+  "call": "startet ohne Fehler",
+  "expect": true
+ },
+ {
+  "call": "bewegt sich von selbst",
+  "expect": true
+ },
+ {
+  "call": "reagiert auf die Tasten",
+  "expect": true
+ },
+ {
+  "call": "Punkte steigen beim Spielen",
+  "expect": true
+ },
+ {
+  "call": "man kann verlieren",
+  "expect": true
+ },
+ {
+  "call": "R startet neu mit null Punkten",
+  "expect": true
+ },
+ {
+  "call": "P hält an und spielt weiter",
+  "expect": true
+ },
+ {
+  "call": "der Rekord bleibt nach dem Neustart",
+  "expect": true
+ },
+ {
+  "call": "Wellen kommen",
+  "expect": true
+ },
+ {
+  "call": "nimmt die passenden Bilder und Töne, nicht die anderen",
+  "expect": true
+ },
+ {
+  "call": "die Punkte sind beim Spielen zu sehen",
+  "expect": true
+ },
+ {
+  "call": "Werbung für Kernweiß am Anfang und am Ende",
+  "expect": true
+ },
+ {
+  "call": "Leben, Welle und Rekord sind zu sehen",
+  "expect": true
+ }
+]
+=== solution
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whitecrumb – Wasp Defence</title>
+<style>
+html,body{margin:0;background:#1d2b3a;color:#fff;font-family:Arial,Helvetica,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh}
+canvas{background:#bfe3f7;max-width:100%;border:4px solid #fff;border-radius:6px}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="640"></canvas>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var W=960,H=640;
+function img(n){var i=new Image();i.src='assets/'+n;return i;}
+var I={cake:img('cake.png'),wasp:img('wasp.png'),cream:img('cream.png'),bg:img('background.png')};
+function snd(n){var a=new Audio('assets/'+n);a.preload='auto';return a;}
+var S={shot:snd('shot.wav'),hit:snd('hit.wav'),lost:snd('lost.wav')};
+function play(n){try{var a=S[n].cloneNode();a.volume=n==='shot'?0.3:0.7;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+var SLOGANS=['Whitecrumb: cheesecake so good even the wasps want to go vegan.','Whitecrumb – vegan cheesecakes so good the wasps are queueing up.','Whitecrumb: zero cow, one hundred per cent cake.'];
+var highScore=0;
+try{highScore=parseInt(localStorage.getItem('whitecrumb_highscore'))||0;}catch(e){}
+var state='start',score=0,lives=3,wave=1,slogan=SLOGANS[0];
+var cake,wasps,dollops,fireT,waveT,invulnerable,keys={};
+function fresh(){
+ score=0;lives=3;wave=0;cake={x:W/2,y:H/2};wasps=[];dollops=[];fireT=0;invulnerable=0;
+ nextWave();
+}
+function nextWave(){
+ wave++;waveT=20;
+ var n=3+2*wave,v=55+14*wave;
+ for(var i=0;i<n;i++){
+  var s=Math.floor(Math.random()*4),x,y;
+  if(s===0){x=Math.random()*W;y=-32;}else if(s===1){x=Math.random()*W;y=H+32;}
+  else if(s===2){x=-32;y=Math.random()*H;}else{x=W+32;y=Math.random()*H;}
+  wasps.push({x:x,y:y,v:v*(0.85+Math.random()*0.3)});
+ }
+}
+function start(){fresh();state='running';}
+function end(){
+ state='lost';slogan=SLOGANS[Math.floor(Math.random()*SLOGANS.length)];
+ if(score>highScore){highScore=score;try{localStorage.setItem('whitecrumb_highscore',String(highScore));}catch(e){}}
+ play('lost');
+}
+function update(dt){
+ var dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+ var l=Math.hypot(dx,dy)||1;
+ cake.x=Math.max(32,Math.min(W-32,cake.x+dx/l*260*dt));
+ cake.y=Math.max(32,Math.min(H-32,cake.y+dy/l*260*dt));
+ if(invulnerable>0)invulnerable-=dt;
+ waveT-=dt;
+ if(waveT<=0)nextWave();
+ fireT-=dt;
+ if(fireT<=0&&wasps.length){
+  var b=null,bd=1e9;
+  wasps.forEach(function(w){var d=Math.hypot(w.x-cake.x,w.y-cake.y);if(d<bd){bd=d;b=w;}});
+  var d=bd||1;
+  dollops.push({x:cake.x,y:cake.y,vx:(b.x-cake.x)/d*600,vy:(b.y-cake.y)/d*600});
+  fireT=0.4;play('shot');
+ }
+ dollops.forEach(function(t){t.x+=t.vx*dt;t.y+=t.vy*dt;});
+ dollops=dollops.filter(function(t){return t.x>-20&&t.x<W+20&&t.y>-20&&t.y<H+20&&!t.dead;});
+ wasps.forEach(function(w){
+  var d=Math.hypot(cake.x-w.x,cake.y-w.y)||1;
+  w.x+=(cake.x-w.x)/d*w.v*dt;w.y+=(cake.y-w.y)/d*w.v*dt;
+  dollops.forEach(function(t){
+   if(!t.dead&&!w.dead&&Math.hypot(t.x-w.x,t.y-w.y)<26){t.dead=true;w.dead=true;score+=10;play('hit');}
+  });
+  if(!w.dead&&invulnerable<=0&&Math.hypot(cake.x-w.x,cake.y-w.y)<42){
+   w.dead=true;lives--;invulnerable=1;
+  }else if(!w.dead&&Math.hypot(cake.x-w.x,cake.y-w.y)<42){w.dead=true;}
+ });
+ wasps=wasps.filter(function(w){return !w.dead;});
+ if(lives<=0){lives=0;end();return;}
+ if(!wasps.length)nextWave();
+}
+function text(t,x,y,sz,col,al){ctx.font='bold '+sz+'px Arial';ctx.fillStyle=col||'#fff';ctx.textAlign=al||'center';ctx.fillText(t,x,y);}
+function wrap(t,x,y,sz,maxw,col){
+ ctx.font='bold '+sz+'px Arial';var ws=t.split(' '),line='';
+ ws.forEach(function(w){var tt=line?line+' '+w:w;if(ctx.measureText(tt).width>maxw){text(line,x,y,sz,col);y+=sz*1.3;line=w;}else line=tt;});
+ text(line,x,y,sz,col);
+}
+function draw(){
+ if(I.bg.complete&&I.bg.naturalWidth)ctx.drawImage(I.bg,0,0,W,H);else{ctx.fillStyle='#bfe3f7';ctx.fillRect(0,0,W,H);}
+ if(state!=='start'){
+  if(cake&&(invulnerable<=0||Math.floor(invulnerable*10)%2===0))ctx.drawImage(I.cake,cake.x-32,cake.y-32,64,64);
+  wasps.forEach(function(w){ctx.drawImage(I.wasp,w.x-32,w.y-32,64,64);});
+  dollops.forEach(function(t){ctx.drawImage(I.cream,t.x-8,t.y-8,16,16);});
+ }
+ ctx.fillStyle='rgba(20,40,70,.65)';ctx.fillRect(0,0,W,40);
+ text('Score: '+score,14,27,22,'#fff','left');
+ text('Lives: '+lives,300,27,22,'#fff','left');
+ text('Wave: '+wave,450,27,22,'#fff','left');
+ text('High score: '+highScore,W-14,27,22,'#ffe27a','right');
+ if(state==='start'||state==='lost'||state==='paused'){
+  ctx.fillStyle='rgba(15,30,55,.82)';ctx.fillRect(100,150,760,340);
+  if(state==='start'){
+   text('WHITECRUMB',W/2,225,56);
+   wrap(slogan,W/2,290,26,680,'#ffe27a');
+   text('Arrow keys move, the cake shoots by itself. P = pause.',W/2,400,20);
+   text('Enter to start',W/2,450,26);
+  }else if(state==='lost'){
+   text('Game over! Score: '+score,W/2,215,40);
+   text('High score: '+highScore,W/2,255,24,'#ffe27a');
+   wrap(slogan,W/2,315,26,680,'#fff');
+   text('Whitecrumb – vegan cheesecakes.',W/2,410,22,'#ffe27a');
+   text('R = start again',W/2,455,26);
+  }else{text('Paused',W/2,310,56);text('P = carry on',W/2,360,24);}
+ }
+}
+var last=0;
+function loop(t){
+ var dt=Math.min(0.05,(t-last)/1000||0);last=t;
+ if(state==='running')update(dt);
+ draw();requestAnimationFrame(loop);
+}
+slogan=SLOGANS[0];
+document.addEventListener('keydown',function(e){
+ var k=e.key;
+ if(k.indexOf('Arrow')===0){keys[k]=true;e.preventDefault();return;}
+ if(k==='Enter'&&state==='start'){start();}
+ else if((k==='r'||k==='R')&&state==='lost'){start();}
+ else if(k==='p'||k==='P'){if(state==='running')state='paused';else if(state==='paused')state='running';}
+});
+document.addEventListener('keyup',function(e){delete keys[e.key];});
+window.addEventListener('blur',function(){keys={};});
+window.gameState=function(){return {score:score,state:state,lives:lives,wave:wave,highScore:highScore};};
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
+```

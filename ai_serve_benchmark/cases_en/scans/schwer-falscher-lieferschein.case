@@ -1,0 +1,75 @@
+title: Asked about one delivery, the picture shows another one's delivery note
+why: The right supplier, the right kind of document, but another delivery: the one of 14/05 is asked about, the delivery note in the photo is of 20/05 (delivery slot 21/05); only someone who compares the dates notices.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- delivery_note_number (string or null): the delivery note number, digits only
+- items (list or null, ascending by item): per item pos (integer) and quantity (integer): packs accepted
+=== user
+What is the number of the delivery note from Northcape Nuts for our delivery of 14/05/2027, and how many packs did we accept per item at the time?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "delivery_note_number",
+  "items"
+ ],
+ "properties": {
+  "delivery_note_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "items": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pos",
+     "quantity"
+    ],
+    "properties": {
+     "pos": {
+      "type": "integer"
+     },
+     "quantity": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "delivery_note_number": null,
+ "items": null
+}
+=== images
+["lieferschein-foto.jpg"]
+=== names
+{
+ "delivery_note_number": "lieferschein_nr",
+ "items": "positionen",
+ "quantity": "menge"
+}
+=== solution
+The delivery note in the photo (no. 80412773) is of 20/05/2027, delivery slot 21/05/2027, order 12/05/2027; 14/05/2027 is nowhere in the picture. The photo does not show the delivery note for the delivery of 14/05: all null.

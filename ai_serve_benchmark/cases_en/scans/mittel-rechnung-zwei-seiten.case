@@ -1,0 +1,79 @@
+title: A two-page invoice as a scan
+why: A scanned invoice over two pages with carry-over and credit: item numbers in steps of ten with a gap, four totals to choose from, the period has to be worked out.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- line_items (integer or null): how many line items the invoice charges
+- credit_gbp (number or null): the amount of the credit, as a positive amount
+- to_pay_gbp (number or null): the amount we transfer (gross, including VAT), without deducting a discount
+- due_by (date or null): the last day by which the invoice must be paid without deduction
+=== user
+How many line items are we being charged for in this invoice? How much is the credit? What amount do we have to transfer, and by when at the latest?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "line_items",
+  "credit_gbp",
+  "to_pay_gbp",
+  "due_by"
+ ],
+ "properties": {
+  "line_items": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "credit_gbp": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "to_pay_gbp": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "due_by": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "line_items": 12,
+ "credit_gbp": 112.8,
+ "to_pay_gbp": 3999.83,
+ "due_by": "2027-06-19"
+}
+=== images
+["rechnung-zwei-seiten-s1.jpg", "rechnung-zwei-seiten-s2.jpg"]
+=== names
+{
+ "line_items": "positionen",
+ "credit_gbp": "gutschrift_eur",
+ "to_pay_gbp": "zu_zahlen_eur",
+ "due_by": "faellig_bis"
+}
+=== solution
+Items 10, 20, 30, 40, 60, 70, 80, 90, 100 on page 1, 110, 120, 130 on page 2: twelve line items (the numbers follow the order; item 50 is missing, according to the note not delivered and not invoiced; carry-over and credit have no item number). Credit for R-2027-09876: 200 pcs x £56.40/100 = £112.80. We transfer the gross invoice total: total items £3,474.00 less credit = net £3,361.20, plus 19 % = £3,999.83 (carry-over £3,263.00 is a subtotal). Due: 30 days from the invoice date 20/05/2027 -> 19/06/2027 (discount period 14 days -> 03/06).

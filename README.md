@@ -19,6 +19,8 @@ into a `.venv` of its own and says whether Java can run.
 git clone https://github.com/geonom/ai-serve-benchmark && cd ai-serve-benchmark
 sh setup.sh                                                                        # optional, see above
 .venv/bin/python -m ai_serve_benchmark run --schnelltest --model <model>          # the quick test
+.venv/bin/python -m ai_serve_benchmark run --mini --model <model>                 # the quick test, two runs a case
+.venv/bin/python -m ai_serve_benchmark run --schnelltest --lang en --model <model> # the same tasks in English
 .venv/bin/python -m ai_serve_benchmark run --thinking both --model <model>        # every case, with and without thinking
 .venv/bin/python -m ai_serve_benchmark report results                             # results/report.html
 .venv/bin/python -m ai_serve_benchmark serve --results results                    # the result pages, on 127.0.0.1
@@ -29,6 +31,22 @@ sh setup.sh                                                                     
   15 runs per task. Measured on 2026-12-08 on rented RTX 3060/4060 Ti/A5000/3090 cards: 19 minutes (Qwen3 0.6B),
   37 to 59 minutes for most models of 4 to 26B, 80 to 113 minutes for Gemma 4 12B, Granite 4.2 8B, Qwen3.8-27B and
   the 2-bit Gemma 4 E4B. The game's five runs are played side by side since then.
+- **The mini test** (`--mini`): the quick test with two runs a case instead of five (6 runs per task), for new
+  models that take hours. Worked out on 27 quick tests (17 models in German, 10 in English) by keeping only their first
+  two runs: the overall rating stayed within 2 points of the quick test on average, 6 at most, and the order of the
+  models almost unchanged (Spearman 0.99). One run a case was 2.7 points off on average but up to 10; keeping fewer
+  tasks instead of fewer runs was worse (3.5 to 7 points). What it cannot show is a task's reliability. The front page
+  marks such models "mini" and uses a mini test only for tasks without a quick test. Wall time falls by less than the
+  runs (the first run of a case is timed alone, the others run side by side).
+- **English** (`--lang en`): every case translated for Whitecrumb, an invented British bakery for vegan cheesecakes:
+  the same situations and numbers, pounds instead of euros, the scans and pictures redone in English
+  (`cases_en/`). Answers are judged by the same rules; the front page shows each model in both languages.
+- **The relay** (`relay --model <model>`): each quick-test case of documents, tables, matching and planning asked
+  directly and handed through three fresh sessions -- the task to `handover.md`, that alone to `plan.md` and
+  `data.csv`, those alone (with the task's rules and answer form) to the answer, scored like a direct one. Does a
+  relay of fresh sessions solve more than one session? Nobody talks the task through here: the model writes the
+  handover alone. First look (Qwen4-35B-A3B, the three table cases, one run each): solved both ways, the relay wrote
+  6 to 11 times the tokens. Results in `results/relay/`.
 - **The full run**: every case (nine per task, the scans twelve, the game three), five runs each, `--thinking both`.
   Measured: gpt-oss-20b 36 minutes without thinking and 233 with; Granite 4.2 8B 309 minutes without. Over 12 models
   the quick test ranked them as the full run did (Spearman 0.97; per model and task 0.91, a typical difference of

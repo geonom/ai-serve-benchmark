@@ -89,6 +89,9 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--schnelltest", action="store_true",
                    help="the quick test: the 17 compared tasks (runner.COMPARED, unless --only), one hand-written case "
                         "a level (five runs each, as always) and targeted thinking")
+    r.add_argument("--mini", action="store_true",
+                   help=f"the mini test: the quick test with {runner.MINI_RUNS} runs a case instead of 5 -- a first sorting "
+                        "of slow new models (overall rating within about 2 points of the quick test; no reliability per task)")
     r.add_argument("--only", action="append", default=[], help="run only this dimension (repeatable)")
     r.add_argument("--prompt-style", choices=("describe", "examples", "both"), default="describe",
                    help="describe: every answer field explained in the prompt; examples: plus one example answer "
@@ -121,6 +124,8 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--first-seed", type=int, default=1,
                    help="the sampling seed of the first run (default 1): a second pass asks the same cases with other "
                         "sampling seeds, to see how stable a ranking is")
+    r.add_argument("--lang", choices=("de", "en"), default="de",
+                   help="de: the German cases (Kernweiß); en: the same cases in English (Whitecrumb, cases_en/)")
     r.add_argument("--out", default="results")
     s = sub.add_parser("show", help="the report of a saved result")
     s.add_argument("result")
@@ -183,6 +188,15 @@ def parser() -> argparse.ArgumentParser:
     pg.add_argument("--out", default="results/pages.json")
     pc = sub.add_parser("pagecompare", help="a page that shows the made pages in blind pairs, with room to say why")
     pc.add_argument("file", nargs="?", default="results/pages.json")
+    rl = sub.add_parser("relay", help="each quick-test case directly and handed through three fresh sessions "
+                        "(handover.md -> plan.md + data.csv -> the work): does the relay solve more?")
+    rl.add_argument("--model", action="append", required=True)
+    rl.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
+    rl.add_argument("--only", action="append", default=[], help="a task (default: documents, tables, matching, planning)")
+    rl.add_argument("--runs", type=int, default=5)
+    rl.add_argument("--lang", choices=("de", "en"), default="de")
+    rl.add_argument("--gpu", default=None)
+    rl.add_argument("--out", default="results/relay")
     hs = sub.add_parser("harness", help="the hardest Java level asked directly and through coding harnesses "
                                         "(aider, opencode, kilo) working in a box")
     hs.add_argument("--model", action="append", required=True)
@@ -239,6 +253,18 @@ def main(argv=None) -> int:
         print(f"{len(made['pairs'])} pairs -> {folder / 'compare-pages.html'}\n"
               f"the key (who made which) -> {folder / 'compare-pages.key.json'}")
         return 0
+    if a.cmd == "relay":
+        from ai_serve_benchmark import relay
+        key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        for model in a.model:
+            from ai_serve_benchmark import lang as L
+            L.use(a.lang)
+            chosen = relay.quick(tuple(a.only) or relay.TASKS)
+            r = relay.run(a.base_url, model, chosen, a.runs, Path(a.out), api_key=key, language=a.lang, gpu=a.gpu,
+                          progress=lambda line: print("  " + line, flush=True))
+            print(relay.report(r) + f"\n  -> {r['file']}\n", flush=True)
+        return 0
+
     if a.cmd == "harness":
         from ai_serve_benchmark import harness
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
@@ -318,9 +344,11 @@ def main(argv=None) -> int:
         return 0
 
     if a.cmd == "run":
+        import signal       # kill (SIGTERM) ends a run like Ctrl+C: what is done is saved first (runner.run)
+        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
         for model in a.model:
-            if a.schnelltest:
+            if a.schnelltest or a.mini:
                 a.thinking, a.per_level, a.only = "targeted", a.per_level or 1, runner.quick_test_tasks(a.only)
             for thinking in {"off": [False], "on": [True], "both": [False, True], "targeted": [False]}[a.thinking]:
                 for style in (["describe", "examples"] if a.prompt_style == "both" else [a.prompt_style]):
@@ -332,7 +360,8 @@ def main(argv=None) -> int:
                                         parallel_tool_calls=a.parallel_tool_calls,
                                         lenient_tool_calls=a.lenient_tool_calls,
                                         effort=a.effort_on if thinking else a.effort_off,
-                                        per_level=a.per_level,
+                                        per_level=a.per_level, lang=a.lang,
+                                        mini=runner.MINI_RUNS if a.mini else None,
                                         think_dims=runner.THINK_HELPS if a.thinking == "targeted" else None,
                                         effort_on=a.effort_on)
                     print(_report(result) + f"\n  -> {result['file']}\n", flush=True)

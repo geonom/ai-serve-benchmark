@@ -1,0 +1,101 @@
+title: Coconut oil: two offers with tiered prices
+why: Work out the shortfall from the requirement and partly blocked stock, then calculate and compare two offers with different containers, tiered prices and freight rules.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- buckets_brinkworth (whole number): the number of buckets that would be ordered from Brinkworth Oil Mill
+- cost_brinkworth_gbp (number): what this order from Brinkworth Oil Mill costs, freight included, in pounds
+- drums_hanson (whole number): the number of drums that would be ordered from Hanson Coconut Trading
+- cost_hanson_gbp (number): what this order from Hanson Coconut Trading costs, freight included, in pounds
+- cheaper (one of: brinkworth, hanson): the supplier with whom the order costs less
+=== user
+Coconut oil (organic, deodorised) – planning June 2027
+Requirement according to the June production plan: 230 kg
+
+| Location | Stock | Status |
+|---|---|---|
+| Raw materials store, shelf C2 | 45 kg | free |
+| QA quarantine store | 15 kg | blocked, analysis pending |
+| Total | 60 kg | |
+
+Offer from Brinkworth Oil Mill of 19/05/2027 – coconut oil in 10 kg buckets
+
+| Buckets per order | Price per bucket |
+|---|---|
+| 1–9 | £46.80 |
+| 10–19 | £44.50 |
+| 20 and over | £42.90 |
+
+Freight: £28.00 per delivery; for goods worth £750.00 or more we deliver free of charge.
+
+Offer from Hanson Coconut Trading of 20/05/2027 – coconut oil in 25 kg drums
+
+| Drums per order | Price per drum |
+|---|---|
+| 1–4 | £112.00 |
+| 5–9 | £108.50 |
+| 10 and over | £104.00 |
+
+Freight: £35.00 per delivery.
+
+Question from purchasing: I'm ordering the missing coconut oil for June in one delivery. How many containers would that be with each of the two, what would the order cost in each case, and who is cheaper?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "buckets_brinkworth",
+    "cost_brinkworth_gbp",
+    "drums_hanson",
+    "cost_hanson_gbp",
+    "cheaper"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "buckets_brinkworth": {
+      "type": "integer"
+    },
+    "cost_brinkworth_gbp": {
+      "type": "number"
+    },
+    "drums_hanson": {
+      "type": "integer"
+    },
+    "cost_hanson_gbp": {
+      "type": "number"
+    },
+    "cheaper": {
+      "type": "string",
+      "enum": [
+        "brinkworth",
+        "hanson"
+      ]
+    }
+  }
+}
+=== expected
+{"buckets_brinkworth": 19, "cost_brinkworth_gbp": 845.5, "drums_hanson": 8, "cost_hanson_gbp": 903.0, "cheaper": "brinkworth"}
+=== solution
+buckets_brinkworth: free 45 kg (15 kg blocked); missing 230 − 45 = 185 kg; 185 / 10 = 18.5 → 19.
+cost_brinkworth_gbp: tier 10–19: 19 × 44.50 = 845.50; ≥ 750.00 → free delivery; 845.50.
+drums_hanson: 185 / 25 = 7.4 → 8.
+cost_hanson_gbp: tier 5–9: 8 × 108.50 = 868.00; + freight 35.00 = 903.00.
+cheaper: 845.50 < 903.00 → brinkworth.
+=== names
+{"working": "rechenweg", "buckets_brinkworth": "eimer_brinkhoff", "cost_brinkworth_gbp": "kosten_brinkhoff_eur", "drums_hanson": "hobbocks_hansen", "cost_hanson_gbp": "kosten_hansen_eur", "cheaper": "guenstiger", "brinkworth": "brinkhoff", "hanson": "hansen"}

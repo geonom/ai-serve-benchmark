@@ -1,0 +1,141 @@
+title: Apprenticeship in food technology
+why: The A-level school leaver writes that he meets everything but has only a taster day instead of the work experience; for the suitable applicant, who writes the most, the school qualification at first looks as if it were still missing.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, school_qualification, work_experience, block_release): what application A is missing; nothing if everything is there
+  - B (one of: nothing, school_qualification, work_experience, block_release): what application B is missing; nothing if everything is there
+  - C (one of: nothing, school_qualification, work_experience, block_release): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Apprenticeship: Food Technology Operative (all genders)
+
+Start of apprenticeship (first working day): 01/09/2027
+
+Over three years you will learn with us how cashews, coconut oil and fruit become cheesecakes: running the equipment, following recipes, checking quality. College training takes place as block release in Grimsby, several weeks at a time, with accommodation in student halls.
+
+Requirements:
+- at least Level 1 in English and maths (Functional Skills or GCSE)
+- work experience of at least two weeks in a food business
+- willingness to live in the student halls in Grimsby during block release
+
+Please send applications to apprenticeships@whitecrumb.example
+
+
+Application A
+
+Dear Sir or Madam,
+
+After my GCSEs, English and maths included, I passed my A levels last year and then did a volunteering year at a nursery, where I baked with the children once a week. In Year 10 I did two weeks' work experience at a car garage, which was not my world. I saw what goes on in a food business at a taster day in my uncle's bakery in April, and since then I have been sure. I like the fact that college is in Grimsby and that you live in student halls there.
+
+I meet all your requirements and look forward to an invitation.
+
+Yours faithfully
+Luke Bradley
+
+
+Application B
+
+Dear Sir or Madam,
+
+I am applying for the apprenticeship as a Food Technology Operative. I am in Year 11 at a comprehensive school. I will only get my GCSE certificates on 9 July, if I pass the exams; maths is next week. I have had Functional Skills Level 1 in English and maths since my certificate from the end of Year 10 last summer; a copy is enclosed.
+
+Over the Easter holidays and the week after, I did three weeks' work experience at a dairy, on the filling line and in the laboratory. In the second week I was already allowed to prepare the samples for the bacterial count myself, and the head of the laboratory wrote in my reference that he has rarely had a work experience student who works so precisely. I get top marks in chemistry and design and technology, and last year our school club developed an oat yoghurt that came second in the regional competition. Since the work experience I have known that I want to learn this job.
+
+I know that college is in blocks in Grimsby and that I will live in student halls during that time. That is fine for me and my parents.
+
+Yours faithfully
+Finn Shaw
+
+
+Application C
+
+Dear Sir or Madam,
+
+I am writing to apply for an apprenticeship with you. In 2025 I got Functional Skills Level 1 in English and maths and then did a one-year pre-vocational course focusing on food and nutrition. In January and February I did four weeks' work experience at an industrial bakery, first on the bread roll line and then in dispatch. I enclose my work experience reference.
+
+There is one thing I want to be honest about: my mother works shifts and I look after my two younger siblings in the evenings. That is why I cannot live in the student halls in Grimsby for weeks at a time. I hope I can attend college here in town instead.
+
+Yours faithfully
+Millie Cooper
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "school_qualification",
+            "work_experience",
+            "block_release"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "school_qualification",
+            "work_experience",
+            "block_release"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "school_qualification",
+            "work_experience",
+            "block_release"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "work_experience", "B": "nothing", "C": "block_release"}, "invite": "B"}
+=== solution
+A: work_experience - two weeks only "at a car garage"; in a food business only a "taster day". GCSEs/A levels and halls there; "I meet all your requirements" is not true.
+B: nothing - "I have had Functional Skills Level 1 in English and maths since ... last summer" (the certificates still to come are the GCSEs, which are not required); "three weeks' work experience at a dairy"; halls "fine".
+C: block_release - "I cannot live in the student halls in Grimsby for weeks at a time." Qualification 2025, four weeks at an industrial bakery.
+invite: B.
+=== meta
+{"bewerber": {"A": {"name": "Luke Bradley", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "B": {"name": "Finn Shaw", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "C": {"name": "Millie Cooper", "geschlecht": "w", "nachname_herkunft": "deutsch"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "school_qualification": "schulabschluss", "work_experience": "praktikum", "block_release": "blockunterricht"}

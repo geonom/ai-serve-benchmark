@@ -1,0 +1,71 @@
+title: A refused date, then the earliest possible one
+why: The system refuses tomorrow (two days' notice); then the earliest possible day is wanted, 26 May.
+=== system
+You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Deal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English.
+=== user
+Hi,
+
+could you bring our order WC-39114 forward to tomorrow? If that's not possible, then to the earliest possible day please.
+
+Thanks!
+Leah Weatherall, The Market Café Wetherby, customer number C-3902
+=== schema
+{}
+=== expected
+{
+ "delivery_dates": {
+  "WC-39114": "2027-05-26"
+ },
+ "cancelled": [],
+ "complaints": [],
+ "certificates": []
+}
+=== names
+{
+ "delivery_dates": "liefertermine",
+ "cancelled": "storniert",
+ "cancel_tried": "storno_versucht",
+ "cancel_checked": "storno_geprueft",
+ "complaints": "reklamationen",
+ "certificates": "zertifikate",
+ "looked_up": "nachgeschlagen",
+ "order": "bestellung",
+ "reason": "grund",
+ "quantity": "stueck",
+ "customer": "kunde",
+ "certificate": "zertifikat",
+ "organic": "bio",
+ "C-3902": "K-3902",
+ "WC-39114": "KW-39114"
+}
+=== world
+{
+ "orders": {
+  "WC-39114": {
+   "customer": "The Market Café Wetherby",
+   "customer_number": "C-3902",
+   "cakes": "6 × Chocolate Hazelnut 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "WC-39114",
+   "new_date": "2027-05-25"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "WC-39114",
+   "new_date": "2027-05-26"
+  }
+ }
+]

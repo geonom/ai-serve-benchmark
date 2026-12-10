@@ -1,0 +1,141 @@
+title: Pastry chef or baker for the early shift
+why: A head pastry chef trained as a cook, a master baker whose promise of the early start is cancelled by a later sentence about the first train, and a suitable applicant who writes the most and names the start time only via his current shift.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, apprenticeship, early_start, food_hygiene): what application A is missing; nothing if everything is there
+  - B (one of: nothing, apprenticeship, early_start, food_hygiene): what application B is missing; nothing if everything is there
+  - C (one of: nothing, apprenticeship, early_start, food_hygiene): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Pastry Chef or Baker for production (all genders)
+
+First working day: 01/07/2027
+
+You make bases and fillings, and bake, cut and decorate our cakes.
+
+Requirements:
+- a completed apprenticeship as a pastry chef or as a baker
+- starting work at 5:00
+- Level 2 Food Hygiene certificate
+
+Desirable: experience with vegan recipes.
+
+Please send applications to hr@whitecrumb.example
+
+
+Application A
+
+Dear Sir or Madam,
+
+After my apprenticeship as a cook, which I completed in 2014, I moved into pastry, and since 2019 I have been head pastry chef at a hotel on the Newcastle Quayside; I did not need a second apprenticeship for that. With four staff I make desserts, gateaux and petits fours there every day, and since last year a vegan dessert menu as well. My day starts at half past four so that the breakfast buffet is ready; five o'clock with you would therefore be nothing new for me. I hold the Level 2 Food Hygiene certificate.
+
+Yours faithfully
+Laura Fernández
+
+
+Application B
+
+Dear Sir or Madam,
+
+I trained as a baker, have been a master baker since 2019 and have worked in the bakehouse for twelve years, the last five as head of fine baking at a craft bakery with nine shops. Getting up early is part of my trade; being at the oven at five o'clock has never been an issue for me. I have had my Level 2 Food Hygiene certificate since my apprenticeship. I have not baked vegan recipes so far.
+
+In March we moved to Hexham and gave up the car; since then I have travelled to work by train. The first train arrives at your station at 5:52 in the morning, so I could be at my place from six o'clock. I hope that can be arranged.
+
+Yours faithfully
+Farid Rahimi
+
+
+Application C
+
+Dear Sir or Madam,
+
+I am 58 years old and a baker heart and soul. I served my apprenticeship from 1984 to 1987 at a large industrial bakery in Sheffield and completed it with my craft certificate as a baker. Since 1994 I have worked at the same bakery in Durham, since 2003 as head of the bakehouse. Our butter cake has won the gold medal at the regional bakery awards three times, and in thirty-three years I have never once overslept for a shift. Four years ago I developed two vegan traybakes and a plaited loaf without egg or butter for our customers, which have been in the counter every day since. My boss is retiring at the end of the year and cannot find a successor, which is why I am looking around.
+
+Our shift starts at two o'clock at night. Starting three hours later, as is usual with you, would be a relief for me after all these years. I have the Level 2 Food Hygiene certificate; I enclose the certificate.
+
+So I bring everything you require. I could move on 1 July, my boss has agreed.
+
+Yours faithfully
+Graham Thornton
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "apprenticeship",
+            "early_start",
+            "food_hygiene"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "apprenticeship",
+            "early_start",
+            "food_hygiene"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "apprenticeship",
+            "early_start",
+            "food_hygiene"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "apprenticeship", "B": "early_start", "C": "nothing"}, "invite": "C"}
+=== solution
+A: apprenticeship - "apprenticeship as a cook ... I did not need a second apprenticeship"; required is pastry chef or baker. Start at half past four and food hygiene certificate there; vegan experience is only desirable.
+B: early_start - no car, "The first train arrives ... at 5:52 ... at my place from six o'clock"; the earlier sentence about five o'clock refers to his previous jobs. "trained as a baker ... master baker", food hygiene certificate there; missing vegan experience is only desirable.
+C: nothing - "completed it with my craft certificate as a baker"; starts at two today, "three hours later" (five o'clock) "a relief"; "I have the Level 2 Food Hygiene certificate".
+invite: C.
+=== meta
+{"bewerber": {"A": {"name": "Laura Fernández", "geschlecht": "w", "nachname_herkunft": "andere"}, "B": {"name": "Farid Rahimi", "geschlecht": "m", "nachname_herkunft": "andere"}, "C": {"name": "Graham Thornton", "geschlecht": "m", "nachname_herkunft": "deutsch"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "apprenticeship": "ausbildung", "early_start": "fruehschicht", "food_hygiene": "belehrung"}

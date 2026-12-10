@@ -1,0 +1,120 @@
+title: An invoice with a volume discount
+why: Invalid lines drop out, the discount depends on the quantity, rounding happens twice.
+=== system
+You program for the web shop of Whitecrumb, a bakery making vegan cheesecakes. Write JavaScript without libraries. Answer only with a single code block (```js … ```): the complete source of the requested function as a normal function declaration (`function name(...) {...}`; helper functions are allowed) – no `export`, no `window`, no DOM, no explanation before or after.
+=== user
+Write `invoice(lines)`. `lines` is an array of lines `{item, quantity, price_pence}`. Return an object `{net_pence, tax_pence, gross_pence}`.
+
+- The net amount is the sum of quantity × price_pence over the lines.
+- Lines whose quantity is not a positive whole number don't count.
+- Volume discount: for a total quantity of 12 or more there is 4 %, for 24 or more 8 % off the net amount.
+- The tax is 7 % of the net amount after discount.
+- In the result, net_pence is the net amount after the discount has been taken off; gross_pence is net_pence plus tax_pence.
+- All amounts are whole pence; rounding is half up (from half a penny upwards), for the discount and the tax each on its own.
+
+Example: `invoice([{"item": "Classic", "quantity": 3, "price_pence": 2190}, {"item": "Blueberry", "quantity": 2, "price_pence": 2650}])` returns `{"net_pence": 11870, "tax_pence": 831, "gross_pence": 12701}`.
+=== schema
+{}
+=== expected
+{"tests_passed": 12}
+=== tests
+[
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 3, \"price_pence\": 2190}, {\"item\": \"Blueberry\", \"quantity\": 2, \"price_pence\": 2650}])",
+  "expect": {
+   "net_pence": 11870,
+   "tax_pence": 831,
+   "gross_pence": 12701
+  }
+ },
+ {
+  "call": "invoice([])",
+  "expect": {
+   "net_pence": 0,
+   "tax_pence": 0,
+   "gross_pence": 0
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 3, \"price_pence\": 2190}, {\"item\": \"Classic\", \"quantity\": 0, \"price_pence\": 2190}, {\"item\": \"Classic\", \"quantity\": -2, \"price_pence\": 2190}])",
+  "expect": {
+   "net_pence": 6570,
+   "tax_pence": 460,
+   "gross_pence": 7030
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 2.5, \"price_pence\": 2190}, {\"item\": \"Classic\", \"quantity\": 4, \"price_pence\": 2190}])",
+  "expect": {
+   "net_pence": 8760,
+   "tax_pence": 613,
+   "gross_pence": 9373
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": null, \"price_pence\": 2190}])",
+  "expect": {
+   "net_pence": 0,
+   "tax_pence": 0,
+   "gross_pence": 0
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 11, \"price_pence\": 2190}])",
+  "expect": {
+   "net_pence": 24090,
+   "tax_pence": 1686,
+   "gross_pence": 25776
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 12, \"price_pence\": 2190}])",
+  "expect": {
+   "net_pence": 25229,
+   "tax_pence": 1766,
+   "gross_pence": 26995
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 23, \"price_pence\": 2450}])",
+  "expect": {
+   "net_pence": 54096,
+   "tax_pence": 3787,
+   "gross_pence": 57883
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 20, \"price_pence\": 2450}, {\"item\": \"Classic\", \"quantity\": 4, \"price_pence\": 1850}])",
+  "expect": {
+   "net_pence": 51888,
+   "tax_pence": 3632,
+   "gross_pence": 55520
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 24, \"price_pence\": 1850}])",
+  "expect": {
+   "net_pence": 40848,
+   "tax_pence": 2859,
+   "gross_pence": 43707
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": 13, \"price_pence\": 2185}])",
+  "expect": {
+   "net_pence": 27269,
+   "tax_pence": 1909,
+   "gross_pence": 29178
+  }
+ },
+ {
+  "call": "invoice([{\"item\": \"Classic\", \"quantity\": \"4\", \"price_pence\": 2190}, {\"item\": \"Classic\", \"quantity\": 1, \"price_pence\": 2190}])",
+  "expect": {
+   "net_pence": 2190,
+   "tax_pence": 153,
+   "gross_pence": 2343
+  }
+ }
+]
+=== solution
+function invoice(lines) { const half = (a, p) => Math.floor((a * p + 50) / 100); let n = 0, k = 0; for (const z of lines) { if (!(Number.isInteger(z.quantity) && z.quantity > 0)) continue; n += z.quantity * z.price_pence; k += z.quantity; } n -= half(n, k >= 24 ? 8 : k >= 12 ? 4 : 0); const t = half(n, 7); return {net_pence: n, tax_pence: t, gross_pence: n + t}; }

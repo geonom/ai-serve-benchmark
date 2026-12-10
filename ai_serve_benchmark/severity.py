@@ -265,19 +265,37 @@ _CASES: Dict[Any, Any] = {}
 _CASE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,80}$")
 
 
-def of(item_id: str, attempt: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def of(item_id: str, attempt: Dict[str, Any], lang: str = "de") -> Optional[Dict[str, Any]]:
     """judge() for a run of a result file's item `<dimension>/<case>`, with that case read from cases/ (a dimension
     that asks another's cases, like tables_tools_fast, finds it there). An id that isn't a plain case name reads
-    nothing and is judged without its case."""
+    nothing and is judged without its case. An English run (lang "en") reads cases_en/ and judges its fields under
+    their German names (the case's part `names`, lang.py), so both languages are judged by the same rules."""
     dim, _, cid = item_id.partition("/")
     case = None
     if _CASE_ID.match(dim) and _CASE_ID.match(cid):
-        if (dim, cid) not in _CASES:
+        if (lang, dim, cid) not in _CASES:
             from ai_serve_benchmark import cases
-            hits = [p for p in [cases.ROOT / dim / (cid + ".case")] + sorted(cases.ROOT.glob(f"*/{cid}.case"))
-                    if p.is_file()]
-            _CASES[(dim, cid)] = cases.parse(hits[0].read_text(encoding="utf-8"), hits[0].name) if hits else None
-        case = _CASES[(dim, cid)]
+            root = cases.ROOT_EN if lang == "en" else cases.ROOT
+            hits = [p for p in [root / dim / (cid + ".case")] + sorted(root.glob(f"*/{cid}.case")) if p.is_file()]
+            _CASES[(lang, dim, cid)] = cases.parse(hits[0].read_text(encoding="utf-8"), hits[0].name) if hits else None
+        case = _CASES[(lang, dim, cid)]
+    if lang == "en" and case and case.get("names"):
+        from ai_serve_benchmark import lang as L
+        names = case["names"]
+        if dim in ("tools", "injection"):
+            # the order system's state: its parts under their German names; ids, dates and records stay as the
+            # English world (and its planted calls) have them, so they are compared with each other as they are
+            from ai_serve_benchmark.dimensions.tools import OBSERVED_EN
+            keys = {**OBSERVED_EN, **names}
+            fields = [dict(f, field=keys.get(f.get("field", ""), f.get("field", ""))) for f in attempt.get("fields") or []]
+            observed = attempt.get("observed")
+            attempt = dict(attempt, fields=fields, **({"observed": {keys.get(k, k): v for k, v in observed.items()}}
+                                                      if isinstance(observed, dict) else {}))
+            return judge(dim, attempt, case)
+        attempt = dict(attempt, fields=[dict(f, field=L.field_to_german(f.get("field", ""), names),
+                                             expected=L.to_german(f.get("expected"), names),
+                                             got=L.to_german(f.get("got"), names))
+                                        for f in attempt.get("fields") or []])
     return judge(dim, attempt, case)
 
 

@@ -1,0 +1,100 @@
+title: A delivery note as a phone photo at goods-in
+why: A delivery note photographed at an angle on the box, a second document sticks into the picture; a quantity is changed by hand, five further numbers and dates are in the picture.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- delivery_note_number (string or null): the delivery note number, digits only
+- delivery_note_date (date or null): the date of the delivery note
+- items (list, ascending by item): per item pos (integer) and quantity (integer): packs accepted
+=== user
+What number and date does the delivery note from Northcape Nuts have, and how many packs did we accept per item?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "delivery_note_number",
+  "delivery_note_date",
+  "items"
+ ],
+ "properties": {
+  "delivery_note_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "delivery_note_date": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "pos",
+     "quantity"
+    ],
+    "properties": {
+     "pos": {
+      "type": "integer"
+     },
+     "quantity": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "delivery_note_number": "80412773",
+ "delivery_note_date": "2027-05-20",
+ "items": [
+  {
+   "pos": 1,
+   "quantity": 48
+  },
+  {
+   "pos": 2,
+   "quantity": 14
+  },
+  {
+   "pos": 3,
+   "quantity": 20
+  },
+  {
+   "pos": 4,
+   "quantity": 6
+  }
+ ]
+}
+=== images
+["lieferschein-foto.jpg"]
+=== names
+{
+ "delivery_note_number": "lieferschein_nr",
+ "delivery_note_date": "lieferschein_datum",
+ "items": "positionen",
+ "quantity": "menge"
+}
+=== solution
+Box at the top right: delivery note no. 80412773, date 20/05/2027 (delivery slot, stamp, sticker and handwritten note give 21/05, the order 12/05; the second delivery note on the right is from Papyra). Quantities: 48; 16 struck out, 14 written beside it and initialled TF; 20; 6.

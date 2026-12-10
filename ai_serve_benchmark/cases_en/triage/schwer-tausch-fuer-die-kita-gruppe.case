@@ -1,0 +1,118 @@
+title: Swapping flavours for a nursery group
+why: An email changing an order contains a question about whether children with a peanut allergy can eat a cake; which of two confirmed orders is meant follows only from "the day after tomorrow" and the quoted delivery day.
+=== system
+You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Responsibilities:
+- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us
+- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders
+- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers
+- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging
+- quality_assurance: allergens, ingredients, hygiene, authorities, certificates
+- it: web shop, login details, technical faults
+- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)
+
+Rules:
+1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.
+2. Otherwise, the matter we are asked to act on decides.
+3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.
+4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules
+- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email
+- allergen_related (true or false): true only if rule 1 applies
+- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null
+=== user
+Subject: RE: Order confirmation WC-61207 / WC-61388
+
+Hello Ms Kerr,
+
+Thanks for the confirmation. One more change: in the delivery for the day after tomorrow, please swap the two Chocolate Hazelnut for two Classic, same size.
+
+Background: on Wednesday morning a nursery group is coming to watch in the bakehouse, and the nursery teacher told us in advance that two of the children have a peanut allergy. We don't want to risk anything with hazelnut there at all. Can the two of them eat the Classic, though, or could there be peanut in it, even in traces? Otherwise we'd rather have Lemon & Poppy Seed instead of Classic.
+
+I was going to cut the Saturday delivery by two Blueberry at first, but we'll leave that as it is.
+
+Best wishes
+Leah Shaw
+Greenwood Bakehouse, Ludlow
+Cust. no. C-3307 · Tel. 01584 854012
+
+> On 21/05/2027 Mila Kerr wrote:
+> Hello Ms Shaw, we hereby confirm both your orders:
+> WC-61207 – delivery Saturday 29/05/2027: 4 × Blueberry 20 cm, 6 × Classic 26 cm
+> WC-61388 – delivery Wednesday 26/05/2027: 2 × Chocolate Hazelnut 20 cm, 4 × Lemon & Poppy Seed 20 cm
+> The invoice will come with the delivery as usual.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "department",
+    "sender",
+    "allergen_related",
+    "order_number"
+  ],
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "purchasing",
+        "accounts",
+        "customer_service",
+        "sales",
+        "quality_assurance"
+      ]
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "press",
+        "authority",
+        "supplier",
+        "private_person",
+        "patisserie"
+      ]
+    },
+    "allergen_related": {
+      "type": "boolean"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"department": "quality_assurance", "sender": "patisserie", "allergen_related": true, "order_number": "WC-61388"}
+=== solution
+allergen_related/department: "Can the two of them eat the Classic, though, or could there be peanut in it?" asks whether someone with a peanut allergy can safely eat it -> rule 1: quality_assurance, true (takes precedence over the flavour swap, which would otherwise be customer_service).
+sender: Greenwood Bakehouse -> patisserie.
+order_number: The swap and the question concern the delivery the day after tomorrow = Wednesday 26/05/2027 (also "Wednesday morning") -> according to the quote WC-61388. WC-61207 is the Saturday delivery, which stays as it is.
+=== names
+{
+ "department": "abteilung",
+ "sender": "absender",
+ "allergen_related": "allergen_bezug",
+ "order_number": "bestellnummer",
+ "it": "it",
+ "marketing": "marketing",
+ "purchasing": "einkauf",
+ "accounts": "buchhaltung",
+ "customer_service": "kundenservice",
+ "sales": "vertrieb",
+ "quality_assurance": "qualitaetssicherung",
+ "press": "presse",
+ "authority": "behoerde",
+ "supplier": "lieferant",
+ "private_person": "privatperson",
+ "patisserie": "konditorei",
+ "WC-61388": "KW-61388"
+}

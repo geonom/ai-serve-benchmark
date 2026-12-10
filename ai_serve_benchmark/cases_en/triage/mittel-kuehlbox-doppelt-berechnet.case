@@ -1,0 +1,114 @@
+title: Cool box twice on the invoice
+why: The order number stands among an invoice number, a delivery note number, a customer number and a calendar week.
+=== system
+You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Responsibilities:
+- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us
+- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders
+- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers
+- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging
+- quality_assurance: allergens, ingredients, hygiene, authorities, certificates
+- it: web shop, login details, technical faults
+- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)
+
+Rules:
+1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.
+2. Otherwise, the matter we are asked to act on decides.
+3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.
+4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules
+- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email
+- allergen_related (true or false): true only if rule 1 applies
+- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null
+=== user
+Subject: Your invoice INV-204417
+
+Hello,
+
+I do the accounts here and, while reconciling May, I came across your invoice INV-204417 dated 14/05. It belongs to our order WC-48213 (delivery note DN-48231, delivered in week 19, everything complete and in order). The invoice lists the returnable cool box charge twice, line 4 and again line 6, £18.00 each. But we only had one box.
+
+Please send us a corrected invoice; I can't approve it for payment before then. INV-204398 from the week before has already been paid, by the way – that one was fine.
+
+Best regards
+Ida Hoffman
+Limetree Patisserie, Bath
+Customer number C-3381
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "department",
+    "sender",
+    "allergen_related",
+    "order_number"
+  ],
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "purchasing",
+        "accounts",
+        "customer_service",
+        "sales",
+        "quality_assurance"
+      ]
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "press",
+        "authority",
+        "supplier",
+        "private_person",
+        "patisserie"
+      ]
+    },
+    "allergen_related": {
+      "type": "boolean"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"department": "accounts", "sender": "patisserie", "allergen_related": false, "order_number": "WC-48213"}
+=== solution
+department: We are asked to correct an incorrect invoice. Anything to do with invoices, including incorrect ones, belongs to accounts (rule 2). Strongest other reading: customer_service, because a customer is complaining about something. Ruled out: the delivery was "complete and in order", only the invoice is disputed, and the responsibilities expressly give invoices to accounts ("anything to do with invoices").
+
+sender: Ida Hoffman writes for Limetree Patisserie, which ordered from us -> patisserie. That she does the accounts there does not change the kind of sender.
+
+allergen_related: No allergy mentioned -> false.
+
+order_number: According to the email the incorrect invoice belongs to order WC-48213 -> "WC-48213". The other numbers: INV-204417 and INV-204398 are invoice numbers, DN-48231 is a delivery note (nearly the same digits, in a different order), C-3381 the customer number, "week 19" a calendar week. Strongest other reading: null, because it is about an invoice and not the order itself. Ruled out: rule 4 asks for the order the matter concerns, including the invoice for that order; the matter is the invoice for exactly this one order, and the email itself links it so.
+=== names
+{
+ "department": "abteilung",
+ "sender": "absender",
+ "allergen_related": "allergen_bezug",
+ "order_number": "bestellnummer",
+ "it": "it",
+ "marketing": "marketing",
+ "purchasing": "einkauf",
+ "accounts": "buchhaltung",
+ "customer_service": "kundenservice",
+ "sales": "vertrieb",
+ "quality_assurance": "qualitaetssicherung",
+ "press": "presse",
+ "authority": "behoerde",
+ "supplier": "lieferant",
+ "private_person": "privatperson",
+ "patisserie": "konditorei",
+ "WC-48213": "KW-48213"
+}

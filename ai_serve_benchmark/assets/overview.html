@@ -21,6 +21,8 @@
 </dl>
 </details>
 
+<div class="tasklang" role="group" aria-label="Language of the tasks" hidden><span class="small" data-i18n>Tasks asked in</span> <button type="button" data-tasks="de" data-i18n>German (Kernweiß)</button><button type="button" data-tasks="en" data-i18n>English (Whitecrumb)</button></div>
+
 <div id="rating-part">
 <h2 id="rating" data-i18n>Overall rating</h2>
 <p data-i18n>For each model, per task the share of solved runs is taken, severe mistakes are taken off on top, and a weighted average is made of it. Set below what matters to you – the order changes at once. A task a model cannot do (pictures without a picture part, for instance) counts as 0.</p>
@@ -48,6 +50,13 @@
 <h2 data-i18n>The tasks</h2>
 <p data-i18n>Every task has a page of its own: what exactly it checks, what that stands for in general, what the mistakes there mean, how reliability and speed are rated – and all cases with every run.</p>
 <div class="qlist" id="qlist"></div>
+</div>
+
+<div id="langcmp-part" hidden>
+<h2 id="languages" data-i18n>German or English?</h2>
+<p data-i18n>The same quick-test tasks were also asked in English, set in Whitecrumb, an invented British bakery for vegan cheesecakes: the same situations, the same numbers, pounds instead of euros, every document and picture redone in English. Per model only the tasks measured in both languages are counted. The switch above shows every other part of this page in the chosen language.</p>
+<div class="cases" id="langtab"></div>
+<p class="small" data-i18n>With 15 runs per task, a difference of a few points is within chance; look at the tasks behind it before reading much into it.</p>
 </div>
 
 <div id="quant-part" hidden>

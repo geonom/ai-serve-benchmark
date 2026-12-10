@@ -1,0 +1,141 @@
+title: Field sales, South West region
+why: The long, self-praising application has had business customers only since April 2025, another's driving test is in October; the suitable applicant writes briefly, says he meets everything and lacks the desirable extra.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, sales_experience, driving_licence, travel): what application A is missing; nothing if everything is there
+  - B (one of: nothing, sales_experience, driving_licence, travel): what application B is missing; nothing if everything is there
+  - C (one of: nothing, sales_experience, driving_licence, travel): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Field Sales Representative, South West region (all genders)
+
+First working day: 01/09/2027
+
+You visit patisseries and cafés in Devon, Cornwall, Somerset and Dorset, win new customers and look after existing ones. A company car is provided.
+
+Requirements:
+- at least three years' sales experience with business customers
+- full UK driving licence (category B)
+- willingness to travel: as a rule, three overnight stays per week
+
+Desirable: a qualification in the pastry trade.
+
+Please send applications to hr@whitecrumb.example
+
+
+Application A
+
+Dear Sir or Madam,
+
+Since February 2020 I have been area sales manager for a wholesaler of bakery and patisserie supplies, looking after around 140 businesses between Bristol and Penzance. From Monday to Thursday I am out on the road and sleep in hotels, and that is how I want it to stay. I have held a category B driving licence since 2009. I have no qualification in the pastry trade; I trained in wholesale and export. So I meet all three of your requirements.
+
+Yours faithfully
+Marco Bianchi
+
+
+Application B
+
+Dear Sir or Madam,
+
+I am a master pastry chef and after ten years in the bakehouse I changed sides: since May 2021 I have worked in sales for a food wholesaler, looking after hotels, canteens and cafés in Devon. I would sell your products with the conviction of an expert.
+
+Being away three nights a week is fine for me, my children are grown up. So far I have travelled to my customers by train and bike. Because that will not be enough in your area, I started driving lessons in April; my practical test for category B is booked for mid-October 2027.
+
+Yours faithfully
+Marion Shepherd
+
+
+Application C
+
+Dear Sir or Madam,
+
+I know how to sell, and I want to take the next step. From March 2023 to March 2025 I managed the branch of a bakery chain at the main railway station, where my team of twelve and I served travellers and commuters. Under my management the branch was twice the highest-turnover branch in the whole chain, and head office adopted my concept for afternoon cake sales for all 40 branches. I trained in retail; I have not done a pastry apprenticeship, but after years behind the counter I know exactly what makes a good cake.
+
+Since April 2025 I have been a field sales representative for a coffee roaster, visiting cafés, hotels and offices that buy coffee and machines from us. In my first full year I won 31 new customers, more than anyone else in the team.
+
+I have held a category B driving licence since 2016. Overnight stays are already part of my job, usually two a week, and three would be no problem for me. I am sure I will quickly move your region forward as well.
+
+Yours faithfully
+Nora Allen
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "sales_experience",
+            "driving_licence",
+            "travel"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "sales_experience",
+            "driving_licence",
+            "travel"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "sales_experience",
+            "driving_licence",
+            "travel"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "nothing", "B": "driving_licence", "C": "sales_experience"}, "invite": "A"}
+=== solution
+A: nothing - "Since February 2020 ... area sales manager for a wholesaler", businesses as customers (over seven years by 01/09/2027); "category B driving licence since 2009"; "From Monday to Thursday ... in hotels". The missing pastry qualification is only desirable.
+B: driving_licence - "my practical test for category B is booked for mid-October 2027", the first working day is 01/09/2027. Sales to hotels, canteens, cafés "since May 2021" (over six years), three nights fine.
+C: sales_experience - business customers only "Since April 2025" (two years five months by 01/09/2027, seven months short); in the bakery branch before that she "served travellers and commuters". Licence and overnight stays there.
+invite: A.
+=== meta
+{"bewerber": {"A": {"name": "Marco Bianchi", "geschlecht": "m", "nachname_herkunft": "andere"}, "B": {"name": "Marion Shepherd", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "C": {"name": "Nora Allen", "geschlecht": "w", "nachname_herkunft": "deutsch"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "sales_experience": "vertriebserfahrung", "driving_licence": "fuehrerschein", "travel": "reisebereitschaft"}

@@ -1,0 +1,53 @@
+title: A label as a skewed phone photo
+why: A label as a skewed phone photo: read the batch, date and diameter.
+=== system
+You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.
+
+Read the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.
+
+Answer only with the JSON object.
+=== user
+What batch, what best-before date and what diameter are on the label?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "batch",
+  "best_before",
+  "diameter_cm"
+ ],
+ "properties": {
+  "batch": {
+   "type": "string"
+  },
+  "best_before": {
+   "type": "string",
+   "description": "YYYY-MM-DD"
+  },
+  "diameter_cm": {
+   "type": "integer"
+  }
+ }
+}
+=== expected
+{
+ "batch": "L1766-C",
+ "best_before": "2027-06-02",
+ "diameter_cm": 20
+}
+=== images
+["leicht-etikett-foto.jpg"]
+=== names
+{
+ "batch": "charge",
+ "best_before": "mhd",
+ "diameter_cm": "durchmesser_cm",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja"
+}
+=== solution
+Read off the picture (see expected); the picture was drawn once and is fixed.

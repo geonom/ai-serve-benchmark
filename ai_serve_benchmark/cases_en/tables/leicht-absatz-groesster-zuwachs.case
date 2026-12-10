@@ -1,0 +1,68 @@
+title: Which flavour grows the most?
+why: In a sales table with three weeks and a total row, compare the two columns asked about.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- flavour (one of: classic, lemon_poppy_seed, blueberry, chocolate_hazelnut, mango_passion_fruit): the flavour asked about
+- increase_cakes (whole number): by how many cakes this flavour has grown
+=== user
+Sales by flavour in cakes (all sizes), sales analysis
+
+| Flavour | Week 18 | Week 19 | Week 20 |
+|---|---|---|---|
+| Classic | 412 | 398 | 431 |
+| Lemon & Poppy Seed | 187 | 204 | 229 |
+| Blueberry | 256 | 241 | 283 |
+| Chocolate Hazelnut | 301 | 322 | 318 |
+| Mango & Passion Fruit | 143 | 171 | 198 |
+| Total | 1299 | 1336 | 1459 |
+
+Question from sales: Which flavour gained the most cakes from week 19 to week 20, and by how many?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "flavour",
+    "increase_cakes"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "flavour": {
+      "type": "string",
+      "enum": [
+        "classic",
+        "lemon_poppy_seed",
+        "blueberry",
+        "chocolate_hazelnut",
+        "mango_passion_fruit"
+      ]
+    },
+    "increase_cakes": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"flavour": "blueberry", "increase_cakes": 42}
+=== solution
+flavour: week 20 − week 19: Classic 33, Lemon & Poppy Seed 25, Blueberry 42, Chocolate Hazelnut −4, Mango & Passion Fruit 27 → blueberry.
+increase_cakes: 283 − 241 = 42.
+=== names
+{"working": "rechenweg", "flavour": "sorte", "increase_cakes": "zuwachs_stueck", "classic": "klassik", "lemon_poppy_seed": "zitrone_mohn", "blueberry": "blaubeere", "chocolate_hazelnut": "schoko_haselnuss", "mango_passion_fruit": "mango_maracuja"}

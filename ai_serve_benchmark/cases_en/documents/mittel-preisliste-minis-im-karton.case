@@ -1,0 +1,90 @@
+title: Minis are priced per box
+why: Read prices from a list with footnotes: a price per box instead of per cake, a seasonal surcharge that does not apply yet, and an item that does not exist.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- mini_unit_price_gbp (number or null): the price of one single mini Lemon & Poppy Seed in pounds
+- goods_value_gbp (number or null): the value of the goods of the whole order in pounds, without delivery charges and deposit
+- mango_mini_box_gbp (number or null): the price of one box of mini Mango & Passion Fruit in pounds
+=== user
+DOCUMENT:
+PRICE LIST 2027 for patisseries and cafés
+Whitecrumb Ltd · valid from 01/04/2027 · replaces the price list of 01/10/2026
+
+All prices in pounds, net per item, plus 7 % VAT.
+
+| Flavour | 16 cm | 20 cm | 26 cm | Mini 12 cm ¹ |
+|---|---|---|---|---|
+| Classic | 14.50 | 19.80 | 29.50 | 27.00 |
+| Lemon & Poppy Seed | 15.50 | 21.00 | 31.00 | 28.80 |
+| Blueberry ² | 16.50 | 22.50 | 33.00 | 30.60 |
+| Chocolate Hazelnut | 17.00 | 23.00 | 34.50 | 31.80 |
+| Mango & Passion Fruit ³ | 16.50 | 22.50 | – | – |
+
+– = not in our range
+
+¹ We only sell minis in boxes of 6; the price is per box.
+² From 01/06 to 31/08 with fresh instead of frozen blueberries: surcharge £1.50 per cake, not on minis. The delivery day is what counts.
+³ Pre-order only, at least 4 cakes per size and delivery.
+
+Extras
+Chocolate inscription (up to 30 characters): £4.00 per cake, not on minis
+Pre-cut into 12 slices (26 cm only): £1.20 per cake
+Returnable cool box: £20.00 deposit per box
+
+Delivery charges and payment terms are given in our terms of delivery.
+
+QUESTION: Sugar Arch Café would like to order 18 mini Lemon & Poppy Seed and 2 Blueberry, 26 cm, for Thursday 27/05/2027, without extras. What does one mini Lemon & Poppy Seed cost, and what is the value of the goods of the order? The café also asks what a box of mini Mango & Passion Fruit costs.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mini_unit_price_gbp",
+    "goods_value_gbp",
+    "mango_mini_box_gbp"
+  ],
+  "properties": {
+    "mini_unit_price_gbp": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "goods_value_gbp": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "mango_mini_box_gbp": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"mini_unit_price_gbp": 4.8, "goods_value_gbp": 152.4, "mango_mini_box_gbp": null}
+=== solution
+mini_unit_price_gbp: 4.80 – row Lemon & Poppy Seed, column Mini: £28.80 per box of 6 (footnote 1), 28.80 / 6.
+goods_value_gbp: 152.40 – 18 minis = 3 boxes × 28.80 = 86.40; 2 × 33.00 = 66.00 (footnote 2 only applies from 01/06, the delivery day is 27/05); 86.40 + 66.00.
+mango_mini_box_gbp: null – row Mango & Passion Fruit, column Mini: "–", not in our range.
+=== names
+{
+ "mini_unit_price_gbp": "mini_stueckpreis_eur",
+ "goods_value_gbp": "warenwert_eur",
+ "mango_mini_box_gbp": "mango_mini_karton_eur"
+}

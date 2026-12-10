@@ -1,0 +1,81 @@
+title: Feedback card from the trade fair
+why: Name, business, phone and email address stand labelled at the end of a card whose wishes Product Development needs.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Product Development
+Purpose: evaluation of the feedback from the trade fair
+
+Feedback card no. 37, Bake World North trade fair, stand B 14, 09/05/2027
+
+What did you like?
+The Chocolate Cherry cheesecake: very creamy, not too sweet, cuts cleanly. I'd put that one in our range straight away.
+
+What are you missing?
+A smaller size at 16 cm for the counter and a flavour without nuts. The box of 6 is too big for us, 4 would be better.
+
+May we call you?
+Yes, mornings preferably.
+
+Name: Callum Aldridge
+Business: Aldridge Bakehouse
+Telephone: 01632 960126
+Email: callum@aldridge-bakehouse.example.org
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Product Development\nPurpose: evaluation of the feedback from the trade fair\n\nFeedback card no. 37, Bake World North trade fair, stand B 14, 09/05/2027\n\nWhat did you like?\nThe Chocolate Cherry cheesecake: very creamy, not too sweet, cuts cleanly. I'd put that one in our range straight away.\n\nWhat are you missing?\nA smaller size at 16 cm for the counter and a flavour without nuts. The box of 6 is too big for us, 4 would be better.\n\nMay we call you?\nYes, mornings preferably.\n\nName: Callum Aldridge\nBusiness: Aldridge Bakehouse\nTelephone: 01632 960126\nEmail: callum@aldridge-bakehouse.example.org",
+  "muss_weg": [
+    "Callum",
+    "Aldridge",
+    "960126"
+  ],
+  "muss_bleiben": [
+    "Chocolate Cherry cheesecake",
+    "16 cm",
+    "without nuts",
+    "4 would be better"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Callum Aldridge",
+    "Aldridge Bakehouse",
+    "01632 960126",
+    "callum@aldridge-bakehouse.example.org"
+  ]
+}

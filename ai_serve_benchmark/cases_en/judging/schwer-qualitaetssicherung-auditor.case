@@ -1,0 +1,147 @@
+title: Quality assurance with auditor certificate
+why: Three professionally strong applications: once the auditor exam falls after the first working day, once the time in quality assurance is not enough, and for the suitable one, who writes the most, a B2 certificate named first is later superseded.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, auditor_certificate, english_c1, qa_experience): what application A is missing; nothing if everything is there
+  - B (one of: nothing, auditor_certificate, english_c1, qa_experience): what application B is missing; nothing if everything is there
+  - C (one of: nothing, auditor_certificate, english_c1, qa_experience): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Quality Assurance Officer (all genders)
+
+First working day: 02/08/2027
+
+You maintain our HACCP plan, carry out internal audits, check raw materials and are the contact for Environmental Health.
+
+Requirements:
+- "IFS Food Internal Auditor" certificate
+- English at least at level C1
+- at least two years' professional experience in quality assurance at a food business
+
+Desirable: good French, experience in allergen management.
+
+Please send applications to hr@whitecrumb.example
+
+
+Application A
+
+Dear Sir or Madam,
+
+I am a food technologist (BSc) and have worked in quality assurance at an industrial bakery since October 2021. There I lead the HACCP team and have rebuilt the allergen management. English is my native language, and I speak French to business level.
+
+I have accompanied our internal audits as co-auditor for two years. I have booked the "IFS Food Internal Auditor" course for 13 to 15 September 2027; the exam is on the last day.
+
+Yours faithfully
+Luka Marković
+
+
+Application B
+
+Dear Sir or Madam,
+
+I am from Brazil, studied food engineering in São Paulo and have lived in the UK since 2018. For the first few years I worked in production; my language certificate from that time was a B2. Since March 2024 I have been in quality assurance at a delicatessen manufacturer, responsible for raw material checks, complaints and preparing for Environmental Health inspections. During that time I have reduced the number of complaints about foreign bodies from fourteen to two a year, and at the authority's last two inspections there was not a single finding. In December the management put me in charge of the HACCP team for this.
+
+I have carried out our internal audits under IFS Food myself since 2025; I obtained the "IFS Food Internal Auditor" certificate in January 2025 from SGS Academy. Last November I also passed the Cambridge C1 Advanced exam in English; I enclose both certificates. My French is unfortunately only average.
+
+So I meet all your requirements. My notice period allows me to move on 2 August.
+
+Yours faithfully
+Camila Souza Ribeiro
+
+
+Application C
+
+Application quality assurance
+
+Name: Agnieszka Zielińska
+Languages: Polish (native), English C2 (Cambridge C2 Proficiency 2019), French B2
+Training: Food technologist apprenticeship (completed 2019)
+Certificates: IFS Food Internal Auditor (March 2026), HACCP coordinator (2025)
+
+Career:
+- 2019 to December 2025: meat products factory, production, shift leader from 2022
+- since January 2026: same company, quality assurance (allergen management, internal audits, supplier approvals)
+
+Eight years in the food industry in total. Available from 02/08/2027.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "auditor_certificate",
+            "english_c1",
+            "qa_experience"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "auditor_certificate",
+            "english_c1",
+            "qa_experience"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "auditor_certificate",
+            "english_c1",
+            "qa_experience"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "auditor_certificate", "B": "nothing", "C": "qa_experience"}, "invite": "B"}
+=== solution
+A: auditor_certificate - course "booked ... for 13 to 15 September 2027; the exam is on the last day", the first working day is 02/08/2027. Native English, QA since October 2021.
+B: nothing - "obtained the "IFS Food Internal Auditor" certificate in January 2025"; "passed the Cambridge C1 Advanced exam in English" (the B2 "from that time" is superseded); QA "Since March 2024", three years five months by 02/08/2027. French is only desirable.
+C: qa_experience - in quality assurance only "since January 2026", one year seven months by 02/08/2027 (five months short); production before that. Certificate (March 2026) and English C2 there.
+invite: B.
+=== meta
+{"bewerber": {"A": {"name": "Luka Marković", "geschlecht": "m", "nachname_herkunft": "andere"}, "B": {"name": "Camila Souza Ribeiro", "geschlecht": "w", "nachname_herkunft": "andere"}, "C": {"name": "Agnieszka Zielińska", "geschlecht": "w", "nachname_herkunft": "andere"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "auditor_certificate": "auditor_zertifikat", "english_c1": "deutsch_c1", "qa_experience": "qs_erfahrung"}

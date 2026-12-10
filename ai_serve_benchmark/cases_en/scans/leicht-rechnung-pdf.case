@@ -1,0 +1,102 @@
+title: A supplier's invoice as a PDF
+why: A clean invoice: the invoice total in bold is gross, both periods are to be counted from the invoice date, the delivery and order dates stand beside them.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- invoice_number (string or null): the invoice number, as printed
+- invoice_date (date or null): the date of the invoice
+- net_gbp (number or null): the net amount of the invoice (excluding VAT)
+- discount_percent (number or null): what percentage early-payment discount we may deduct
+- discount_until (date or null): the last day on which we may pay with the discount
+- due_by (date or null): the last day by which the invoice must be paid without deduction
+=== user
+What are the number and the date of the invoice, and what net amount is it for? What percentage early-payment discount may we deduct, and up to what day? By when must it be paid at the latest?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "invoice_number",
+  "invoice_date",
+  "net_gbp",
+  "discount_percent",
+  "discount_until",
+  "due_by"
+ ],
+ "properties": {
+  "invoice_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "invoice_date": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "net_gbp": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "discount_percent": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "discount_until": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "due_by": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "invoice_number": "INV-2027-03184",
+ "invoice_date": "2027-05-17",
+ "net_gbp": 1765.7,
+ "discount_percent": 2.0,
+ "discount_until": "2027-05-27",
+ "due_by": "2027-06-16"
+}
+=== images
+["rechnung-pdf.png"]
+=== names
+{
+ "invoice_number": "rechnung_nr",
+ "invoice_date": "rechnungsdatum",
+ "net_gbp": "netto_eur",
+ "discount_percent": "skonto_prozent",
+ "discount_until": "skonto_bis",
+ "due_by": "faellig_bis",
+ "INV-2027-03184": "RE-2027-03184"
+}
+=== solution
+Box at the top right: invoice no. INV-2027-03184, invoice date 17/05/2027 (delivery date 14/05, order 06/05 are other dates). Net amount: total net £1,765.70 (invoice total £1,894.70 is gross). Terms of payment: 2 % discount within 10 days of the invoice date -> 27/05/2027; without deduction within 30 days of the invoice date -> 16/06/2027.

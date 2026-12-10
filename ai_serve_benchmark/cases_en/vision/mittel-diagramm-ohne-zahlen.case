@@ -1,0 +1,53 @@
+title: A bar chart without numbers: read off the grid
+why: Bars without numbers, to be read off the grid.
+=== system
+You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.
+
+Read the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.
+
+Answer only with the JSON object.
+=== user
+How many Blueberry cakes were sold, and which flavour sold the least?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "quantity",
+  "least_sold"
+ ],
+ "properties": {
+  "quantity": {
+   "type": "integer"
+  },
+  "least_sold": {
+   "type": "string",
+   "enum": [
+    "classic",
+    "lemon_poppy",
+    "blueberry",
+    "chocolate_hazelnut",
+    "mango_passion_fruit"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "quantity": 90,
+ "least_sold": "mango_passion_fruit"
+}
+=== images
+["mittel-diagramm-ohne-zahlen.png"]
+=== names
+{
+ "quantity": "stueck",
+ "least_sold": "am_wenigsten",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja"
+}
+=== solution
+Read off the picture (see expected); the picture was drawn once and is fixed.

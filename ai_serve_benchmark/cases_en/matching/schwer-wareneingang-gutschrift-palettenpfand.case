@@ -1,0 +1,187 @@
+title: Rejected sacks, credit note and pallet deposit
+why: Goods received and invoice differ, one credit note is already deducted, returned pallets are not: several rules apply at once.
+=== system
+You work in accounts at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+For a supplier's invoice you receive our purchase order, the documents showing what arrived, and the invoice, sometimes further papers. Check the invoice: what is wrong with it, and what amount do we pay for it?
+
+Rules:
+1. Ordered is what is in our purchase order, at the prices and terms of the order and of the agreement it refers to (quotation, price list, framework agreement). A later change applies if both sides have agreed to it in writing; it then replaces the earlier figure. What only one side announces does not change the order.
+2. Received is what our warehouse accepted according to the goods received note. If there is no goods received note, the delivery note applies. Several deliveries against one order count together.
+3. Per article we pay at most the quantity that was both ordered and received, and at most the agreed price. Several invoice lines for the same article count together. If the invoice charges a smaller quantity or a lower price, we pay what it charges. Articles we did not order we do not pay for, even if they were delivered.
+4. Additional charges (freight, carriage, deposit) we pay only if they arise for this order under the order or the agreement, and at most in the amount stated there. If they do not arise under them, they count as not ordered.
+5. An open credit note from the supplier and the deposit for pallets we have returned are deducted from the amount we pay, as far as the invoice does not already deduct them itself – even if they come from an earlier delivery by the same supplier.
+6. All amounts in the answer are net, i.e. without VAT, in pounds with two decimal places. If a document gives prices including VAT, we convert them back to net at the VAT rate stated there. A line amount is quantity times price; a percentage discount is deducted from the line amount, and an agreed discount that the invoice does not deduct is a price that is too high; each line is rounded to the nearest penny (half a penny rounds up). We do not deduct early payment discount.
+
+Identifiers of the articles and additional charges: cashew = cashew nuts, coconut_oil = coconut oil, oats = oats, dates = dates, lemon_juice = lemon juice, agave_syrup = agave syrup, blueberries = blueberries, cocoa = cocoa powder, poppy_seed = blue poppy seed, hazelnuts = hazelnuts, single_box = single cake box, crate = 6-cake crate, cake_board = cake board, labels = labels, baking_paper = baking paper, freight = freight and carriage charges, pallet_deposit = deposit for pallets.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your check in brief notes, before you give the result (not scored)
+- wrong_quantity (list): ordered articles and agreed additional charges for which the invoice charges more in total than was ordered and received
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- wrong_price (list): ordered articles and agreed additional charges that the invoice charges at a higher price than agreed
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- not_ordered (list): articles and additional charges on the invoice that are not ordered under rules 3 and 4
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- open_deduction_gbp (number): the sum of credit notes and pallet returns under rule 5 that the invoice does not already deduct itself, net in pounds; 0 if there are none
+- amount_due_gbp (number): what we pay for this invoice, after the deductions of rule 5, net in pounds
+=== user
+PURCHASE ORDER PO-27421 of 03/05/2027
+Whitecrumb to Drayton Wholefoods Wholesale Ltd
+
+| Article | Quantity | Price per unit (net) |
+|---|---|---|
+| Oats, gluten-free, 25 kg sack | 40 sacks | £45.00 |
+| Cashew pieces, organic, 10 kg sack | 30 sacks | £83.00 |
+| Dates, pitted, 5 kg carton | 24 cartons | £33.50 |
+
+Terms: delivered free on Euro pallets. Pallet deposit £15.00 per Euro pallet; returned Euro pallets are credited at the same rate. Payment 14 days net.
+
+CREDIT NOTE CN-2027-0088 of 28/04/2027
+Drayton Wholefoods Wholesale Ltd to Whitecrumb
+Re your complaint of 22/04/2027 (invoice INV-70312, order PO-27377): 4 cartons pitted dates 5 kg with mould.
+
+| Article | Quantity | Unit price | Amount |
+|---|---|---|---|
+| Dates, pitted, 5 kg carton | 4 | £33.50 | £134.00 |
+
+Credit net: £134.00, plus 7 % VAT £9.38, total £143.38. We will offset the amount against your next invoice.
+
+GOODS RECEIVED NOTE of 14/05/2027
+Supplier: Drayton, delivery note 26-4471, for PO-27421, delivered on 3 Euro pallets
+- Oats, gluten-free 25 kg: delivery note 40 sacks, accepted 38 sacks. 2 sacks torn, acceptance refused, sent back with the driver (noted on the delivery note, signed by the driver).
+- Cashew pieces 10 kg: delivery note 30 sacks, accepted 30 sacks.
+- Dates, pitted 5 kg: delivery note 24 cartons, accepted 24 cartons.
+- Pallets: 3 Euro pallets taken over. 2 empty Euro pallets from the April delivery given to the driver, pallet slip no. 5127.
+signed T. Brand, warehouse
+
+INVOICE INV-70498 of 17/05/2027
+Drayton Wholefoods Wholesale Ltd to Whitecrumb, order PO-27421, delivery note 26-4471
+
+| Item | Article | Quantity | Unit price | Amount |
+|---|---|---|---|---|
+| 1 | Oats, gluten-free, 25 kg sack | 40 | £45.00 | £1,800.00 |
+| 2 | Cashew pieces, organic, 10 kg sack | 30 | £83.00 | £2,490.00 |
+| 3 | Dates, pitted, 5 kg carton | 24 | £33.50 | £804.00 |
+| 4 | Pallet deposit, Euro pallet | 3 | £15.00 | £45.00 |
+| 5 | less credit note CN-2027-0088 | 1 | -£134.00 | -£134.00 |
+
+Total net: £5,005.00
+plus 7 % VAT on £4,960.00: £347.20
+plus 19 % VAT on £45.00: £8.55
+Invoice total: £5,360.75
+
+Payable by 31/05/2027 without deduction.
+
+Check the invoice.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "wrong_quantity",
+    "wrong_price",
+    "not_ordered",
+    "open_deduction_gbp",
+    "amount_due_gbp"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "wrong_quantity": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "wrong_price": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "not_ordered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "open_deduction_gbp": {
+      "type": "number"
+    },
+    "amount_due_gbp": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"wrong_quantity": ["oats"], "wrong_price": [], "not_ordered": [], "open_deduction_gbp": 30.0, "amount_due_gbp": 4885.0}
+=== solution
+wrong_quantity: oats – goods received: 38 sacks accepted (2 rejected), invoice item 1: 40. Pallet deposit: 3 pallets taken over, 3 invoiced, correct.
+wrong_price: none.
+not_ordered: nothing – the pallet deposit is in the terms of the order.
+open_deduction_gbp: 30.00 – goods received: 2 Euro pallets returned, 2 × £15.00, not credited on the invoice. The invoice already deducts credit note CN-2027-0088 itself in item 5.
+amount_due_gbp: 38 × 45.00 + 2,490.00 + 804.00 + 45.00 − 134.00 − 30.00 = 4,885.00.
+=== names
+{"working": "rechenweg", "wrong_quantity": "falsche_menge", "wrong_price": "falscher_preis", "not_ordered": "nicht_bestellt", "open_deduction_gbp": "offener_abzug_eur", "amount_due_gbp": "zahlbetrag_eur", "cashew": "cashew", "coconut_oil": "kokosoel", "oats": "haferflocken", "dates": "datteln", "lemon_juice": "zitronensaft", "agave_syrup": "agavendicksaft", "blueberries": "blaubeeren", "cocoa": "kakao", "poppy_seed": "mohn", "hazelnuts": "haselnuesse", "single_box": "einzelkarton", "crate": "transportkiste", "cake_board": "tortenunterlage", "labels": "etikett", "baking_paper": "backpapier", "freight": "fracht", "pallet_deposit": "palettenpfand"}

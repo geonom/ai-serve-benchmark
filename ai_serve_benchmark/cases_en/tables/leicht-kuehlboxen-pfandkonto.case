@@ -1,0 +1,64 @@
+title: Cool boxes at the customer
+why: Keep an account with opening balance, boxes issued and boxes returned up to today's balance and the deposit amount.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- boxes_at_customer (whole number): how many cool boxes the customer has after the last row of the account
+- deposit_gbp (number): the deposit for these boxes together in pounds
+=== user
+Returnable cool boxes, account Sugar Arch Café, Derby – May 2027
+Held by the customer on 30/04/2027: 7 boxes
+
+| Date | Delivery note | issued | taken back |
+|---|---|---|---|
+| 04/05 | DN-5521 | 4 | 3 |
+| 07/05 | DN-5540 | 3 | 4 |
+| 11/05 | DN-5563 | 5 | 2 |
+| 14/05 | DN-5588 | 4 | 5 |
+| 18/05 | DN-5607 | 3 | 3 |
+| 21/05 | DN-5629 | 5 | 4 |
+
+Deposit per box: £35.00
+
+Question from customer service: How many of our cool boxes are at Sugar Arch Café now, and how much deposit is that?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "boxes_at_customer",
+    "deposit_gbp"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "boxes_at_customer": {
+      "type": "integer"
+    },
+    "deposit_gbp": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"boxes_at_customer": 10, "deposit_gbp": 350.0}
+=== solution
+boxes_at_customer: 7 + (4+3+5+4+3+5 = 24 issued) − (3+4+2+5+3+4 = 21 back) = 10.
+deposit_gbp: 10 × 35.00 = 350.00.
+=== names
+{"working": "rechenweg", "boxes_at_customer": "boxen_beim_kunden", "deposit_gbp": "pfand_eur"}

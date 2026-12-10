@@ -1,0 +1,72 @@
+title: Next calibration of the pH meter
+why: Find one row of the measuring equipment list and read two columns from it.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- next_calibration (text or null): the day the next calibration is due, as YYYY-MM-DD
+- interval_months (whole number or null): the time between two calibrations in months
+=== user
+DOCUMENT:
+CONTROL OF MEASURING EQUIPMENT – List of measuring instruments
+Whitecrumb Ltd · Quality Assurance · As at 03/05/2027
+
+An instrument whose calibration is due is taken out of use until it is calibrated (red tag). Calibration is against reference thermometer R-1 and weight set G-1, both with a manufacturer's calibration certificate.
+
+| No. | Instrument | Location | Interval | last calibration | next due | Result |
+|---|---|---|---|---|---|---|
+| PM-01 | Probe thermometer | Goods in | 6 months | 11/01/2027 | 11/07/2027 | OK |
+| PM-02 | Probe thermometer | Cooking kettle | 6 months | 08/02/2027 | 08/08/2027 | OK, deviation +0.3 °C |
+| PM-03 | Data logger | Cold room 1 | 12 months | 19/10/2026 | 19/10/2027 | OK |
+| PM-04 | Data logger | Freezer store | 12 months | 19/10/2026 | 19/10/2027 | OK |
+| PM-05 | Floor scale 300 kg | Goods in | 12 months | 02/09/2026 | 02/09/2027 | OK |
+| PM-06 | Bench scale 6 kg | Filling | 6 months | 15/12/2026 | 15/06/2027 | OK |
+| PM-07 | pH meter | Lab | 3 months | 12/03/2027 | 12/06/2027 | OK, electrode replaced |
+| PM-08 | Metal detector | Packing | 12 months | 23/11/2026 | 23/11/2027 | OK |
+
+The metal detector is also tested at the start of every shift with the three test pieces and the result entered in the shift log.
+
+QUESTION: When does the pH meter next have to be calibrated, and how often is it calibrated?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "next_calibration",
+    "interval_months"
+  ],
+  "properties": {
+    "next_calibration": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "interval_months": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"next_calibration": "2027-06-12", "interval_months": 3}
+=== solution
+next_calibration: 2027-06-12 – row PM-07, column "next due".
+interval_months: 3 – row PM-07, column Interval.
+=== names
+{
+ "next_calibration": "naechste_kalibrierung",
+ "interval_months": "intervall_monate"
+}

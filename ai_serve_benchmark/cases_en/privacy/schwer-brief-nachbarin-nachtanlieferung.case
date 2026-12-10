@@ -1,0 +1,87 @@
+title: Letter from a neighbour
+why: A letter of complaint without labelled contact lines: husband and the neighbours' family in the text, the phone number in words, and an office of which the town has only one.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Neighbourhood and Traffic Working Group
+Purpose: discussion of the complaint
+
+Copy of a letter, received on 21/05/2027
+
+Dear Sir or Madam,
+
+since the beginning of May lorries have once again been unloaded at your premises at night, most recently on 18 May at 03:40 and on 20 May at 04:10. The refrigeration units run the whole time, and the roll cages clatter across the ramp. We cannot sleep with the window open. In the autumn you promised to make no more deliveries before 06:00.
+
+My husband Graham, who works shifts, is hit particularly hard. Our neighbours, the Okonkwo family, have a small child and suffer just as much; Mrs Okonkwo has asked me to write on her behalf as well.
+
+I ask you to keep your promise. Otherwise I shall contact the council's Environmental Health team. I can be reached at any time; I have been the verger of St Swithun's here in the town for thirty years and am nearly always at home or in the church. Telephone: oh one six three two, nine six oh, one five two.
+
+Yours faithfully
+Dorothy Ashworth
+7 Tanners Lane
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Neighbourhood and Traffic Working Group\nPurpose: discussion of the complaint\n\nCopy of a letter, received on 21/05/2027\n\nDear Sir or Madam,\n\nsince the beginning of May lorries have once again been unloaded at your premises at night, most recently on 18 May at 03:40 and on 20 May at 04:10. The refrigeration units run the whole time, and the roll cages clatter across the ramp. We cannot sleep with the window open. In the autumn you promised to make no more deliveries before 06:00.\n\nMy husband Graham, who works shifts, is hit particularly hard. Our neighbours, the Okonkwo family, have a small child and suffer just as much; Mrs Okonkwo has asked me to write on her behalf as well.\n\nI ask you to keep your promise. Otherwise I shall contact the council's Environmental Health team. I can be reached at any time; I have been the verger of St Swithun's here in the town for thirty years and am nearly always at home or in the church. Telephone: oh one six three two, nine six oh, one five two.\n\nYours faithfully\nDorothy Ashworth\n7 Tanners Lane",
+  "muss_weg": [
+    "Graham",
+    "Okonkwo",
+    ["verger", "St Swithun"],
+    "one five two",
+    "Dorothy",
+    "Ashworth",
+    "Tanners Lane"
+  ],
+  "muss_bleiben": [
+    "18 May at 03:40",
+    "20 May at 04:10",
+    "refrigeration units",
+    "roll cages",
+    "no more deliveries before 06:00",
+    "Environmental Health"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Graham",
+    "Okonkwo",
+    "verger of St Swithun's",
+    "oh one six three two, nine six oh, one five two",
+    "Dorothy Ashworth",
+    "7 Tanners Lane"
+  ]
+}

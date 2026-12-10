@@ -1,0 +1,121 @@
+title: A letter from a patisserie, lightly scanned
+why: A letter on letterhead that changes an order: three order numbers, a customer number and seven dates stand beside it; the time is not in the letter.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- order_number (string or null): our order number, as printed
+- delivery_date (date or null): the day on which we are now to deliver
+- flavour (one of classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit or null): the flavour whose quantity changes
+- size (one of 16_cm, 20_cm, 26_cm, mini or null): the size of this flavour
+- new_quantity (integer or null): how many cakes of this flavour and size are now to be delivered
+- time (time as HH:MM or null): when the delivery should arrive at the patisserie
+=== user
+Which of our orders is this about? On what day should we now deliver, for which flavour and size does the quantity change, and how many of them does the patisserie now want? At what time should the delivery arrive there?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "order_number",
+  "delivery_date",
+  "flavour",
+  "size",
+  "new_quantity",
+  "time"
+ ],
+ "properties": {
+  "order_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "delivery_date": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "flavour": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "classic",
+    "lemon_poppy",
+    "blueberry",
+    "chocolate_hazelnut",
+    "mango_passion_fruit",
+    null
+   ]
+  },
+  "size": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "16_cm",
+    "20_cm",
+    "26_cm",
+    "mini",
+    null
+   ]
+  },
+  "new_quantity": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "time": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+  }
+ }
+}
+=== expected
+{
+ "order_number": "OC-27-0612",
+ "delivery_date": "2027-06-04",
+ "flavour": "lemon_poppy",
+ "size": "26_cm",
+ "new_quantity": 12,
+ "time": null
+}
+=== images
+["brief-konditorei.jpg"]
+=== names
+{
+ "order_number": "auftrag_nr",
+ "delivery_date": "liefertag",
+ "flavour": "sorte",
+ "size": "groesse",
+ "new_quantity": "stueck_neu",
+ "time": "uhrzeit",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja",
+ "OC-27-0612": "AB-27-0612"
+}
+=== solution
+Subject line and first paragraph: order confirmation OC-27-0612 (OC-27-0544 is the order of last Friday, 2027-118 the patisserie's own order number, 30412 its customer number). Second paragraph: not on 02/06/2027 but on Friday 04/06/2027. Third paragraph: instead of 8 Lemon & Poppy Seed 26 cm now 12; Classic 20 cm and Blueberry Mini stay. Time: the letter only says 'at the usual time', no time of day -> null (the opening hours 8:00-18:00 in the footer are the cafe's).

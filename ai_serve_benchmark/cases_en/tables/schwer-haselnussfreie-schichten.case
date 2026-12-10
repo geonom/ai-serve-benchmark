@@ -1,0 +1,99 @@
+title: Shifts for an order without hazelnut
+why: Find the free shifts in the line plan and decide from the allergen table and the cleaning rule in which of them the line is hazelnut-free.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- free_shifts (whole number): the number of the week's shifts that are free in the plan, both lines together
+- suitable_shifts (whole number): the number of free shifts in which the order may run
+- first_day (one of: Monday, Tuesday, Wednesday, Thursday, Friday): the weekday of the earliest shift in which the order may run
+- cakes_max (whole number): how many cakes at most can be made in all the shifts in which the order may run, together
+=== user
+Line plan week 22 (31/05–04/06/2027)
+
+| Day | Line 1 early | Line 1 late | Line 2 early | Line 2 late |
+|---|---|---|---|---|
+| Mon 31/05 | Classic | Blueberry | Chocolate Hazelnut | Chocolate Hazelnut |
+| Tue 01/06 | Lemon & Poppy Seed | Nougat Tartlets | free | Deep clean |
+| Wed 02/06 | free | Chocolate Hazelnut | Almond Brittle | free |
+| Thu 03/06 | Deep clean | free | Mango & Passion Fruit | free |
+| Fri 04/06 | free | Classic | Nougat Tartlets | free |
+
+At the start of the week line 1 is hazelnut-free, line 2 is not.
+Output per shift: line 1 120 cakes, line 2 80 cakes.
+
+Allergens according to the product specification
+
+| Product | contains |
+|---|---|
+| Classic | Cashew |
+| Lemon & Poppy Seed | Cashew |
+| Blueberry | Cashew |
+| Mango & Passion Fruit | Cashew |
+| Chocolate Hazelnut | Cashew, Hazelnut |
+| Nougat Tartlets | Cashew, Hazelnut, Soya |
+| Almond Brittle | Cashew, Almond |
+
+Allergen management work instruction (extract):
+- A line is hazelnut-free from a deep clean until a product with hazelnut runs on it again.
+- Orders with the assurance "without hazelnut" run only in shifts in which the line is hazelnut-free.
+- A deep clean occupies the line for the whole shift.
+
+Question from production planning: Silver Spoon Patisserie would like additional Classic in week 22 with the assurance "without hazelnut". How many shifts are still free that week, in how many of them may the order run, on which day is the earliest of these, and how many cakes could we make at most in these shifts?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "free_shifts",
+    "suitable_shifts",
+    "first_day",
+    "cakes_max"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "free_shifts": {
+      "type": "integer"
+    },
+    "suitable_shifts": {
+      "type": "integer"
+    },
+    "first_day": {
+      "type": "string",
+      "enum": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday"
+      ]
+    },
+    "cakes_max": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"free_shifts": 7, "suitable_shifts": 4, "first_day": "Wednesday", "cakes_max": 400}
+=== solution
+free_shifts: line 1: Wed early, Thu late, Fri early; line 2: Tue early, Wed late, Thu late, Fri late → 7.
+suitable_shifts: line 1 no longer hazelnut-free from Tue late (Nougat), again from Thu early (deep clean) → Thu late, Fri early; line 2 hazelnut-free from Tue late (deep clean), Almond Brittle contains no hazelnut, no longer from Fri early (Nougat) → Wed late, Thu late; together 4.
+first_day: Wed late on line 2 → Wednesday.
+cakes_max: 2 × 120 + 2 × 80 = 400.
+=== names
+{"working": "rechenweg", "free_shifts": "freie_schichten", "suitable_shifts": "geeignete_schichten", "first_day": "erster_tag", "cakes_max": "stueck_max", "Monday": "Montag", "Tuesday": "Dienstag", "Wednesday": "Mittwoch", "Thursday": "Donnerstag", "Friday": "Freitag"}

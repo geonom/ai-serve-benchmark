@@ -1,0 +1,93 @@
+title: Five meetings on one day
+why: Putting meetings on times without anyone sitting in two at once.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+From: Sunita (Office)
+Subject: Meetings on Thursday 27 May
+
+Five meetings are to take place on Thursday, each lasting one hour. The possible start times are 09:00, 10:00, 11:00 and 13:00. We have enough rooms that day. It's just that nobody can sit in two meetings at the same time.
+
+Who is in which:
+- Recipe meeting: Clare, Isla
+- Purchasing meeting: Dev, Clare
+- Route planning: Tom, Harry
+- Complaints: Isla, Harry
+- Trade fair preparation: Harry, Dev
+
+Please set the time for each meeting.
+
+Identifiers for the plan – items: recipe, purchasing, routes, complaints, fair. Slots: 09:00, 10:00, 11:00, 13:00.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["recipe", "purchasing", "routes", "complaints", "fair"],
+  "slots": ["09:00", "10:00", "11:00", "13:00"],
+  "apart": [
+    ["recipe", "purchasing"],
+    ["recipe", "complaints"],
+    ["purchasing", "fair"],
+    ["routes", "complaints", "fair"]
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "Clare: recipe and purchasing apart. Isla: recipe and complaints apart. Dev: purchasing and fair apart. Harry: routes, complaints and fair all at different times.",
+  "plan": [
+    {"item": "recipe", "slot": "09:00"},
+    {"item": "purchasing", "slot": "10:00"},
+    {"item": "routes", "slot": "09:00"},
+    {"item": "complaints", "slot": "10:00"},
+    {"item": "fair", "slot": "11:00"}
+  ]
+}

@@ -222,6 +222,7 @@ def _label(r: Dict[str, Any], default: Tuple[bool, str]) -> str:
     tags = ([] if c[0] == default[0] else ["thinking" if c[0] else "no thinking"]) + \
            ([] if c[1] == default[1] else [{"examples": "example answer", "describe": "fields described",
                                             "": "earlier task set"}[c[1]]])
+    tags += ["English"] if r.get("lang") == "en" else []
     return _e(_short(r["model"])) + "".join(f"<span class=tag>{t}</span>" for t in tags)
 
 
@@ -475,9 +476,9 @@ def build(results: List[Dict[str, Any]], out: Path, speeds: Sequence[Dict[str, A
                 if show is not None:
                     what = "a run that failed" if not show.get("passed") else "one run"
                     body.append(f"<div class=lbl>{what}, seed {show.get('seed')}</div><div class=shown>"
-                                + _answer(show, i) + "</div>")
+                                + _answer(show, i, r.get("lang", "de")) + "</div>")
                 body.append(f"<details><summary class=small>All {len(runs)} runs</summary>"
-                            + "".join(report._run(a, p, i) for a in runs) + "</details></div>")
+                            + "".join(report._run(a, p, i, r.get("lang", "de")) for a in runs) + "</details></div>")
             (out / _task_file(i)).write_text(
                 _page(first.get("title", i), home + [(title, f"d-{did}.html"), (first.get("title", i), "")],
                       "".join(body)), encoding="utf-8")
@@ -703,7 +704,7 @@ def _needle_page(needles: Sequence[Dict[str, Any]]) -> str:
     return "".join(body)
 
 
-def _answer(a: Dict[str, Any], item_id: str = "") -> str:
+def _answer(a: Dict[str, Any], item_id: str = "", lang: str = "de") -> str:
     """One run's answer, in view: what came back and, when it failed, what was wrong and how bad it is."""
     if "error" in a:
         return report._block("Server error", a["error"])
@@ -723,7 +724,7 @@ def _answer(a: Dict[str, Any], item_id: str = "") -> str:
         parts.append("<pre>" + _e("\n".join(
             f"{f['field']}: got {json.dumps(f.get('got'), ensure_ascii=False)}, expected "
             f"{json.dumps(f.get('expected'), ensure_ascii=False)}" for f in wrong)) + "</pre>")
-    judged = severity.of(item_id, a) if item_id else None
+    judged = severity.of(item_id, a, lang) if item_id else None
     if judged:
         parts.append("<div class=lbl>how bad</div><pre>" + _e("\n".join(severity.lines(judged))) + "</pre>")
     return "".join(parts)

@@ -1,0 +1,98 @@
+title: Lab results against the cashew specification
+why: Read two limits from a raw material specification and check two measured values against them.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- moisture_max_percent (number or null): the maximum for moisture in per cent
+- aflatoxin_b1_max_ug_per_kg (number or null): the maximum for aflatoxin B1 in µg/kg
+- both_within_limits (true or false or null): true if both measured values are within their maximum
+=== user
+DOCUMENT:
+RAW MATERIAL SPECIFICATION RS-014
+Cashew kernels, natural, broken (LWP)
+Whitecrumb Ltd · Quality Assurance · Version 3 of 18/01/2027
+
+1. Description
+Shelled, dried kernels of Anacardium occidentale, not roasted, not salted, large white pieces (LWP). Origin: Vietnam or Ivory Coast; the country of origin is stated on the pack.
+
+2. Sensory
+Colour ivory to light yellow, smell and taste typical of the product, mild and sweetish, not rancid, not musty.
+
+3. Chemical and physical requirements
+Moisture: max. 5.0 %
+Foreign matter (shell fragments, small stones): max. 0.05 %
+Discoloured kernels: max. 2.0 %
+Aflatoxin B1: max. 2.0 µg/kg
+Total aflatoxins (B1, B2, G1, G2): max. 4.0 µg/kg
+
+4. Microbiological requirements
+Salmonella: not detected in 25 g
+E. coli: below 10 cfu/g
+Moulds: max. 1,000 cfu/g
+
+5. Packaging and labelling
+Vacuum bags of 22.68 kg in cartons, on Euro pallets. Every pack bears the batch, packing date, best-before date and country of origin.
+
+6. Storage and shelf life
+Dry, at no more than 18 °C and no more than 65 % relative humidity. Best before 12 months from packing; on delivery the remaining shelf life is at least 6 months.
+
+7. Allergens
+The raw material is a tree nut (cashew). No peanuts are processed at the supplier's site.
+
+8. Evidence
+For each batch the supplier provides a certificate of analysis with moisture and aflatoxins. We check every delivery ourselves.
+
+QUESTION: Our lab measured 4.6 % moisture and 2.4 µg/kg aflatoxin B1 for today's cashew delivery. What maximums does the specification give for these two values, and is the delivery within both?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "moisture_max_percent",
+    "aflatoxin_b1_max_ug_per_kg",
+    "both_within_limits"
+  ],
+  "properties": {
+    "moisture_max_percent": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "aflatoxin_b1_max_ug_per_kg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "both_within_limits": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"moisture_max_percent": 5.0, "aflatoxin_b1_max_ug_per_kg": 2.0, "both_within_limits": false}
+=== solution
+moisture_max_percent: 5.0 – section 3, line Moisture.
+aflatoxin_b1_max_ug_per_kg: 2.0 – section 3, line Aflatoxin B1 (4.0 applies to the total).
+both_within_limits: false – 4.6 <= 5.0, but 2.4 > 2.0.
+=== names
+{
+ "moisture_max_percent": "feuchte_max_prozent",
+ "aflatoxin_b1_max_ug_per_kg": "aflatoxin_b1_max_ug_je_kg",
+ "both_within_limits": "beide_eingehalten"
+}

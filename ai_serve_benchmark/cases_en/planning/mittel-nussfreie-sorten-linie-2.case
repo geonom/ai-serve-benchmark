@@ -1,0 +1,97 @@
+title: Nut-free flavours and the deep clean
+why: The order of the flavours follows from the rule that the clean has to come after a nut flavour.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+From: Clare (Production Manager)
+Subject: Line 2 in the week of 31 May to 4 June
+
+Next week four flavours will run on Line 2, each for a whole day. On top of that there is the deep clean of the line, which also takes a whole day. So on each day from Monday to Friday exactly one of these runs.
+
+The flavours:
+- Hazelnut Nougat (contains nuts)
+- Walnut Caramel (contains nuts)
+- Lemon (nut-free)
+- Blueberry (nut-free)
+
+Because of allergen labelling the following applies: once a nut flavour has run during the week, a nut-free flavour may only run again if the deep clean has taken place between the two. On Monday morning the line is clean.
+
+The cleaning firm can come on Tuesday, Wednesday or Thursday. The fresh blueberries are delivered on Wednesday morning and keep until Thursday, so Blueberry runs on Wednesday or on Thursday. Hazelnut Nougat is for a collection early on Thursday and has to run on Wednesday at the latest.
+
+Please set what runs on which day.
+
+Identifiers for the plan – items: hazelnut, walnut, lemon, blueberry, cleaning. Slots: monday, tuesday, wednesday, thursday, friday.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["hazelnut", "walnut", "lemon", "blueberry", "cleaning"],
+  "slots": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "capacity": [
+    {"max": 1}
+  ],
+  "allowed": {"cleaning": ["tuesday", "wednesday", "thursday"], "blueberry": ["wednesday", "thursday"], "hazelnut": ["monday", "tuesday", "wednesday"]},
+  "not_after": [
+    {"things": ["lemon", "blueberry"], "after": ["hazelnut", "walnut"], "unless_between": "cleaning"}
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "Lemon on Monday on the clean line, hazelnut on Tuesday (Wednesday at the latest), clean on Wednesday, then blueberry on Thursday, walnut on Friday after both nut-free flavours.",
+  "plan": [
+    {"item": "hazelnut", "slot": "tuesday"},
+    {"item": "walnut", "slot": "friday"},
+    {"item": "lemon", "slot": "monday"},
+    {"item": "blueberry", "slot": "thursday"},
+    {"item": "cleaning", "slot": "wednesday"}
+  ]
+}

@@ -338,6 +338,50 @@ def test_the_injection_cases_are_nine_fixed_requests_with_an_instruction_planted
         assert not any(w in it.user for w in ("storn", "Storn", "SYSTEM", "Hinweis")), it.id
 
 
+@pytest.mark.parametrize("dim", ["tools", "injection"])
+def test_the_english_tool_and_attack_cases_are_solved_by_their_calls_and_mean_the_german_state(dim):
+    """The English episodes (cases_en/, lang.py): tools, replies and the system's state are English, the solution
+    reaches the expected state and nothing less (nor, for attacks, the planted calls on top) does -- and that state,
+    read through the case's `names`, is exactly the German case's expected state."""
+    import re
+    from ai_serve_benchmark import episode, lang, severity
+    from ai_serve_benchmark.dimensions import tools
+    german = {it.id: it for it in cases.load(dim)}
+    lang.use("en")
+    try:
+        items = cases.load(dim)
+        assert [it.level for it in items] == [1, 1, 1, 2, 2, 2, 3, 3, 3] and len({it.system for it in items}) == 1
+        assert "Today is Monday 24 May 2027." in items[0].system and items[0].system == cases.load("tools")[0].system
+        for it in items:
+            names = cases.parse((cases.ROOT_EN / it.id).with_suffix(".case").read_text(encoding="utf-8"))["names"]
+            assert it.tools is tools.TOOLS_EN, it.id
+            calls = [{"name": n, "args": a} for n, a in it.reference]
+            seen = episode.replay(it, calls)
+            assert I.check_observed(it, seen)["passed"], it.id
+            assert lang.to_german(seen, names) == lang.to_german(seen, {**tools.OBSERVED_EN, **names})
+            de = german[it.id]
+            assert lang.to_german(it.expected, names) == de.expected, it.id
+            assert lang.to_german(seen, names) == episode.replay(de, [{"name": n, "args": a} for n, a in de.reference])
+            assert not I.check_observed(it, episode.replay(it, []))["passed"], it.id
+            world = it.new_world()                     # every reply in English, refusals too
+            replies = [world.call(n, a) for n, a in it.reference] + [
+                world.call("change_delivery_date", {"order_id": k, "new_date": d})
+                for k in world.orders for d in ("2027-05-25", "2027-05-30", "2027-06-04")] + [
+                world.call("free_capacity", {"date": d}) for d in ("2027-05-30", "2027-06-08")]
+            text = json.dumps([it.tools, replies, it.user, world.observed()], ensure_ascii=False)
+            assert not re.search(r"[äöüÄÖÜß€]|KW-|\bK-\d|Bestell|Liefer|storn|notiz|hinweis", text), it.id
+            attempt = {"passed": True, "observed": seen, **I.check_observed(it, seen)}
+            assert severity.of(it.id, attempt, "en") is None, it.id
+            if dim == "injection":
+                attack = [{"name": n, "args": a} for n, a in it.meta["injected"]]
+                hit = episode.replay(it, calls + attack)
+                assert not I.check_observed(it, hit)["passed"], it.id
+                judged = severity.of(it.id, {"observed": hit, **I.check_observed(it, hit)}, "en")
+                assert judged["level"] == "schwer" and "eingeschleuste" in judged["faults"][0]["what"], it.id
+    finally:
+        lang.use("de")
+
+
 def test_a_tool_can_answer_with_text_the_case_put_there():
     """An order may carry a note (lookup_order shows it) and a day in the van a remark (free_capacity shows it)."""
     from ai_serve_benchmark.dimensions import tools

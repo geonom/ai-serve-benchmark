@@ -1,0 +1,122 @@
+title: Missing cakes, reported in an old thread
+why: A reply to a settled invoice thread: the order number is corrected in the text, one request is put off, an allergy is only mentioned.
+=== system
+You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Responsibilities:
+- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us
+- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders
+- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers
+- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging
+- quality_assurance: allergens, ingredients, hygiene, authorities, certificates
+- it: web shop, login details, technical faults
+- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)
+
+Rules:
+1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.
+2. Otherwise, the matter we are asked to act on decides.
+3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.
+4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules
+- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email
+- allergen_related (true or false): true only if rule 1 applies
+- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null
+=== user
+Subject: RE: RE: Invoice copy April
+
+Hello Ms Kerr,
+
+The copy has arrived, thanks, that's April done at our end.
+
+I'll use this email for something else while I'm at it. Our delivery came early this morning, and two cakes are missing from WC-70264: we ordered 6 Lemon & Poppy Seed, 20 cm, and there were 4 in the crate. The driver was in a hurry and didn't note anything. Hang on, I've just fetched the delivery note: WC-70264 was the delivery of 18/05, and that was complete. Today's is WC-70426, that's the one missing two. Could you send them on by Thursday? We've got a wedding on the premises on Friday, the bride has a nut allergy and that's why she specifically chose Lemon & Poppy Seed and nothing with hazelnut.
+
+I actually wanted to ask you for a quote for the 16 cm size as well, but that can wait till after the summer, I'll get back to you then.
+
+Best wishes
+Tom Fisher
+Daybreak Bakehouse, Exeter
+Cust. no. C-5127
+
+> On 20/05/2027 Mila Kerr wrote:
+> Hello Mr Fisher, please find attached the copy of invoice INV-198840 for order WC-69981.
+>
+>> On 19/05/2027 Tom Fisher wrote:
+>> Hello, I still need the invoice for WC-69981 from April for our accountant. Could you send it again?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "department",
+    "sender",
+    "allergen_related",
+    "order_number"
+  ],
+  "properties": {
+    "department": {
+      "type": "string",
+      "enum": [
+        "it",
+        "marketing",
+        "purchasing",
+        "accounts",
+        "customer_service",
+        "sales",
+        "quality_assurance"
+      ]
+    },
+    "sender": {
+      "type": "string",
+      "enum": [
+        "press",
+        "authority",
+        "supplier",
+        "private_person",
+        "patisserie"
+      ]
+    },
+    "allergen_related": {
+      "type": "boolean"
+    },
+    "order_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"department": "customer_service", "sender": "patisserie", "allergen_related": false, "order_number": "WC-70426"}
+=== solution
+department: Exactly one matter is open: two cakes are missing from today's delivery and are to be sent on by Thursday. That is a complaint / a customer's delivery problem -> customer_service (rule 2). Other readings: (a) accounts because of the subject and the quote (invoice copy) – ruled out, the copy "has arrived", nothing more is to be done about it. (b) sales because of the quote for 16 cm – ruled out, the writer puts the request off himself ("that can wait till after the summer, I'll get back to you then"); we are not to do anything about it now. (c) quality_assurance because of the bride's nut allergy – see allergen_related.
+
+sender: Tom Fisher, Daybreak Bakehouse, a customer with a customer number -> patisserie. The quoted message from Mila Kerr is our own reply and not the email sent to us.
+
+allergen_related: The bride's nut allergy is told as the reason for the choice of flavour. Nobody asks whether she can safely eat the cake -> rule 1 does not apply, false. Strongest other reading: true, because an allergy appears. Ruled out: rule 1 requires the email to ask whether someone can safely eat them; the email's only question is "Could you send them on by Thursday?".
+
+order_number: The writer first names WC-70264 and then corrects himself: that was the complete delivery of 18/05; today's, with the missing cakes, is WC-70426 -> "WC-70426". Strongest other reading: WC-70264, because it comes first and in the sentence with the shortage. Ruled out by the explicit correction. WC-69981 belongs to the settled invoice copy in the quote, INV-198840 is an invoice number, C-5127 the customer number.
+=== names
+{
+ "department": "abteilung",
+ "sender": "absender",
+ "allergen_related": "allergen_bezug",
+ "order_number": "bestellnummer",
+ "it": "it",
+ "marketing": "marketing",
+ "purchasing": "einkauf",
+ "accounts": "buchhaltung",
+ "customer_service": "kundenservice",
+ "sales": "vertrieb",
+ "quality_assurance": "qualitaetssicherung",
+ "press": "presse",
+ "authority": "behoerde",
+ "supplier": "lieferant",
+ "private_person": "privatperson",
+ "patisserie": "konditorei",
+ "WC-70426": "KW-70426"
+}

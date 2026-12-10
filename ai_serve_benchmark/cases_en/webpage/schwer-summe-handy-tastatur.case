@@ -1,0 +1,143 @@
+title: Total, phone and keyboard
+why: Three wishes at once: the total without a click, narrow enough for a phone, entirely without a mouse and with labels.
+=== system
+You look after the web shop of Whitecrumb, a bakery making vegan cheesecakes. You are given a page of the shop and a list of wishes. Rebuild the page so that all the wishes are met. Answer only with a single code block (```html … ```): the complete new page as one HTML file. Style and script are in the file; nothing is loaded from elsewhere. No explanation before or after.
+=== user
+This is the order page for our patisseries as it is today:
+
+```html
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Whitecrumb – Order</title>
+<style>
+body { font-family: Arial; width: 960px; margin: 0 auto; }
+table { width: 960px; } td { padding: 6px; }
+.button { background: #888; color: #fff; padding: 8px; width: 220px; cursor: pointer; display: inline-block; }
+</style></head><body>
+<h1>Order for Hollybush Patisserie (C-2041)</h1>
+<table>
+<tr><td>Flavour</td><td>Price each</td><td>Quantity</td></tr>
+<tr><td>Classic</td><td>£21.90</td><td><input type="text" id="s0" size="4"></td></tr>
+<tr><td>Lemon & Poppy Seed</td><td>£24.50</td><td><input type="text" id="s1" size="4"></td></tr>
+<tr><td>Blueberry</td><td>£18.50</td><td><input type="text" id="s2" size="4"></td></tr>
+<tr><td>Mango & Passion Fruit</td><td>£26.50</td><td><input type="text" id="s3" size="4"></td></tr>
+</table>
+<table><tr><td>Delivery day</td><td><input type="text" id="day" placeholder="DD/MM/YYYY"></td></tr></table>
+<p><span class="button" onclick="calculate()">Calculate total</span> Total: £<b id="total">0.00</b></p>
+<p><span class="button" onclick="send()">Send order</span></p>
+<script>
+var FLAVOURS = ["Classic", "Lemon & Poppy Seed", "Blueberry", "Mango & Passion Fruit"];
+var PRICES = [2190, 2450, 1850, 2650];
+function pounds(p) { var s = (p / 100).toFixed(2); return s.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function qty(i) { return parseInt(document.getElementById('s' + i).value) || 0; }
+function total() { var s = 0; for (var i = 0; i < FLAVOURS.length; i++) s += qty(i) * PRICES[i]; return s; }
+function calculate() { document.getElementById('total').innerHTML = pounds(total()); }
+function send() {
+  var items = [];
+  for (var i = 0; i < FLAVOURS.length; i++) if (qty(i) > 0) items.push({flavour: FLAVOURS[i], quantity: qty(i)});
+  var d = document.getElementById('day').value.split('/');
+  whitecrumbSend({customer: 'C-2041', delivery_day: d.length == 3 ? d[2] + '-' + d[1] + '-' + d[0] : '',
+                  items: items, total_pence: total()});
+}
+</script>
+</body></html>
+```
+
+This is what the people who order with it would like:
+- The total is always right straight away, without having to click anything for it.
+- On a phone (380 pixels wide) everything fits the width: nothing sticks out at the side, and you don't have to scroll sideways.
+- The whole order can be placed without a mouse, with the keyboard only, and a screen reader says for every field what it is for.
+
+What stays: when the order is sent, the page passes it to whitecrumbSend(order) as before, with the same details in the same form; this function already exists in the shop, the page does not create it itself. The customer, the flavours and the prices stay as they are.
+=== schema
+{}
+=== expected
+{"tests_passed": 4}
+=== tests
+[
+ {
+  "call": "eine Bestellung kommt an wie bisher",
+  "expect": true,
+  "case": {
+   "customer": "Hollybush Patisserie",
+   "number": "C-2041",
+   "names": [
+    "Classic",
+    "Lemon & Poppy Seed",
+    "Blueberry",
+    "Mango & Passion Fruit"
+   ],
+   "prices": [
+    2190,
+    2450,
+    1850,
+    2650
+   ],
+   "max": 18,
+   "day": "2027-06-03",
+   "first": 0,
+   "second": 2,
+   "n1": 3,
+   "n2": 4,
+   "n3": 5
+  }
+ },
+ {
+  "call": "die Summe stimmt sofort",
+  "expect": true
+ },
+ {
+  "call": "auf dem Handy passt alles in die Breite",
+  "expect": true
+ },
+ {
+  "call": "ohne Maus, und jedes Feld ist beschriftet",
+  "expect": true
+ }
+]
+=== solution
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whitecrumb – Order</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.row label { flex: 1 1 8rem; } input { font: inherit; padding: .4rem; max-width: 100%; box-sizing: border-box; }
+.row input { width: 5rem; } button { font: inherit; padding: .6rem 1rem; }
+</style></head><body>
+<h1>Order for Hollybush Patisserie (C-2041)</h1>
+<form id="f" novalidate>
+<div class="row"><label for="s0">Classic</label><span>£21.90 each</span><input type="number" id="s0" min="0" max="18" inputmode="numeric"></div>
+<div class="row"><label for="s1">Lemon & Poppy Seed</label><span>£24.50 each</span><input type="number" id="s1" min="0" max="18" inputmode="numeric"></div>
+<div class="row"><label for="s2">Blueberry</label><span>£18.50 each</span><input type="number" id="s2" min="0" max="18" inputmode="numeric"></div>
+<div class="row"><label for="s3">Mango & Passion Fruit</label><span>£26.50 each</span><input type="number" id="s3" min="0" max="18" inputmode="numeric"></div>
+<div class="row"><label for="day">Delivery day</label><input type="date" id="day"></div>
+<p>Total: £<b id="total">0.00</b></p>
+<p id="message" role="status"></p>
+<button type="submit">Send order</button>
+</form>
+<script>
+const FLAVOURS = ["Classic", "Lemon & Poppy Seed", "Blueberry", "Mango & Passion Fruit"], PRICES = [2190, 2450, 1850, 2650], MAX = 18;
+const field = i => document.getElementById('s' + i), day = document.getElementById('day');
+const pounds = p => (p / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const qty = i => parseInt(field(i).value) || 0;
+const total = () => FLAVOURS.reduce((s, _, i) => s + qty(i) * PRICES[i], 0);
+const show = () => { document.getElementById('total').textContent = pounds(total()); };
+let last = 0;
+FLAVOURS.forEach((_, i) => field(i).addEventListener('input', show));
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  if (Date.now() - last < 1500) return;
+  const message = document.getElementById('message');
+  const tooMany = FLAVOURS.findIndex((_, i) => qty(i) > MAX || qty(i) < 0);
+  if (tooMany >= 0) { message.textContent = 'At most ' + MAX + ' of each flavour.'; field(tooMany).focus(); return; }
+  if (total() === 0) { message.textContent = 'Please choose at least one cake.'; field(0).focus(); return; }
+  if (!day.value) { message.textContent = 'Please choose a delivery day.'; day.focus(); return; }
+  const items = FLAVOURS.map((f, i) => ({flavour: f, quantity: qty(i)})).filter(x => x.quantity > 0);
+  const amount = total();
+  whitecrumbSend({customer: 'C-2041', delivery_day: day.value, items: items, total_pence: amount});
+  last = Date.now();
+  e.target.reset(); show();
+  message.textContent = 'Order received – total £' + pounds(amount) + '.';
+});
+</script>
+</body></html>

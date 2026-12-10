@@ -1,0 +1,162 @@
+title: A self-disclosure form as a phone photo
+why: A two-page form filled in by hand: two crosses corrected, one beside its box, a tree nut only added in the margin, a number struck out.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- standard (one of ifs_food, brcgs_food, fssc_22000, iso_22000, no_standard or null): the standard the site is certified to
+- certificate_valid_until (date or null): until when the certificate is valid
+- allergens (list of gluten, crustaceans, eggs, fish, peanuts, soya, milk, tree_nuts, celery, mustard, sesame, sulphites, lupin, molluscs): the allergens that are processed or stored at the site
+- tree_nuts (list of almond, hazelnut, walnut, cashew, pecan, brazil_nut, pistachio, macadamia): which tree nuts are processed there
+- unannounced_audits (true, false or null): whether unannounced audits by us are possible
+- gluten_limit_mg_kg (integer or null): the gluten limit in mg/kg for releasing the line after a product change
+=== user
+Which standard is the site certified to, and until when is the certificate valid? Which allergens are processed or stored there, and which tree nuts exactly? May we audit unannounced? Up to what gluten limit is the line released after a product change?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "standard",
+  "certificate_valid_until",
+  "allergens",
+  "tree_nuts",
+  "unannounced_audits",
+  "gluten_limit_mg_kg"
+ ],
+ "properties": {
+  "standard": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "ifs_food",
+    "brcgs_food",
+    "fssc_22000",
+    "iso_22000",
+    "no_standard",
+    null
+   ]
+  },
+  "certificate_valid_until": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "allergens": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "gluten",
+     "crustaceans",
+     "eggs",
+     "fish",
+     "peanuts",
+     "soya",
+     "milk",
+     "tree_nuts",
+     "celery",
+     "mustard",
+     "sesame",
+     "sulphites",
+     "lupin",
+     "molluscs"
+    ]
+   }
+  },
+  "tree_nuts": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "almond",
+     "hazelnut",
+     "walnut",
+     "cashew",
+     "pecan",
+     "brazil_nut",
+     "pistachio",
+     "macadamia"
+    ]
+   }
+  },
+  "unannounced_audits": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "gluten_limit_mg_kg": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "standard": "fssc_22000",
+ "certificate_valid_until": "2028-04-02",
+ "allergens": [
+  "gluten",
+  "soya",
+  "tree_nuts",
+  "sesame",
+  "lupin"
+ ],
+ "tree_nuts": [
+  "hazelnut",
+  "almond",
+  "walnut"
+ ],
+ "unannounced_audits": true,
+ "gluten_limit_mg_kg": 10
+}
+=== images
+["selbstauskunft-foto-s1.jpg", "selbstauskunft-foto-s2.jpg"]
+=== names
+{
+ "standard": "standard",
+ "certificate_valid_until": "zertifikat_gueltig_bis",
+ "allergens": "allergene",
+ "unannounced_audits": "unangekuendigte_audits",
+ "gluten_limit_mg_kg": "gluten_grenzwert_mg_kg",
+ "no_standard": "kein_standard",
+ "crustaceans": "krebstiere",
+ "eggs": "eier",
+ "fish": "fisch",
+ "peanuts": "erdnuesse",
+ "soya": "soja",
+ "milk": "milch",
+ "tree_nuts": "schalenfruechte",
+ "celery": "sellerie",
+ "mustard": "senf",
+ "sesame": "sesam",
+ "sulphites": "sulfite",
+ "lupin": "lupinen",
+ "molluscs": "weichtiere",
+ "almond": "mandel",
+ "hazelnut": "haselnuss",
+ "walnut": "walnuss",
+ "pecan": "pekannuss",
+ "brazil_nut": "paranuss",
+ "pistachio": "pistazie"
+}
+=== solution
+2.1: IFS Food ticked, then filled in as invalid and initialled JP; FSSC 22000 is valid; certificate valid until 02/04/2028 (field below 2.1). 3.1: gluten, soya, tree nuts, sesame (cross slightly beside the box), lupin. 3.2: hazelnuts and almonds, added in the margin and initialled: + walnuts since 03/27. 4.10: first No, that box then filled in as invalid, Yes ticked. 5.2: release after a rapid test for gluten, limit 10 mg/kg (the 150 there is struck out).

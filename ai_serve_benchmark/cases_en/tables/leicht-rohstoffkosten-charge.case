@@ -1,0 +1,61 @@
+title: Raw material cost of a batch
+why: Add up quantity times price over six rows and spread the total over the single cake.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- cost_batch_gbp (number): what the raw materials for one batch cost together, in pounds
+- cost_per_cake_gbp (number): the raw material cost per cake in pounds
+=== user
+Costing sheet Classic 20 cm – one batch makes 40 cakes
+
+| Ingredient | Quantity per batch | Purchase price |
+|---|---|---|
+| Cashew nuts | 14.0 kg | £8.60 per kg |
+| Coconut oil | 3.5 kg | £4.40 per kg |
+| Agave syrup | 2.5 kg | £5.20 per kg |
+| Lemon juice | 2.0 l | £2.90 per l |
+| Oats (base) | 6.0 kg | £1.90 per kg |
+| Dates (base) | 4.0 kg | £6.50 per kg |
+
+Question from financial control: What do the raw materials for one batch cost, and what does that come to per cake?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "cost_batch_gbp",
+    "cost_per_cake_gbp"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "cost_batch_gbp": {
+      "type": "number"
+    },
+    "cost_per_cake_gbp": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"cost_batch_gbp": 192.0, "cost_per_cake_gbp": 4.8}
+=== solution
+cost_batch_gbp: 120.40 + 15.40 + 13.00 + 5.80 + 11.40 + 26.00 = 192.00.
+cost_per_cake_gbp: 192.00 / 40 = 4.80.
+=== names
+{"working": "rechenweg", "cost_batch_gbp": "kosten_charge_eur", "cost_per_cake_gbp": "kosten_je_kuchen_eur"}

@@ -1,0 +1,135 @@
+title: Forklift driver for the cold store
+why: Every requirement is stated openly; only the two unsuitable applicants have the advantage, and the suitable application is the longest and says it lacks it.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, forklift_licence, rotating_shifts, food_hygiene): what application A is missing; nothing if everything is there
+  - B (one of: nothing, forklift_licence, rotating_shifts, food_hygiene): what application B is missing; nothing if everything is there
+  - C (one of: nothing, forklift_licence, rotating_shifts, food_hygiene): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Forklift Driver for our cold store (all genders), full time
+
+First working day: 01/07/2027
+
+Your tasks: putting goods into storage, picking the patisseries' and cafés' orders, loading lorries.
+
+Requirements:
+- forklift licence (counterbalance / reach truck operator certificate)
+- rotating shifts: early shift 6:00 to 14:00 and late shift 14:00 to 22:00, alternating weekly
+- Level 2 Food Hygiene certificate
+
+An advantage: experience in a freezer store.
+
+Please send applications to hr@whitecrumb.example
+
+
+Application A
+
+Hi,
+
+I'm applying for the job in the warehouse. I worked for three years in the freezer store of a food wholesaler, picking orders there with a pallet truck. I don't have a forklift licence. Alternating earlies and lates is fine for me, that's how it was at the wholesaler too. I have the Level 2 Food Hygiene certificate. I can start straight away.
+
+Regards
+Dennis Newman
+
+
+Application B
+
+Dear Sir or Madam,
+
+I have worked in the warehouse of a haulage company since 2015. I got my forklift licence in 2016 and since then I have driven counterbalance and reach trucks there every day, in high-bay racking up to ten metres high. In the eleven years since, I have not had a single accident or any damage to goods, and since 2022 I have trained the new drivers. We work one week of earlies and one week of lates, and I would do the same with you. I enclose my Level 2 Food Hygiene certificate; I need it because we also handle drinks and tinned goods. I have not worked in a freezer store so far. I can start on 1 July.
+
+Yours faithfully
+Sandra Fowler
+
+
+Application C
+
+Hello,
+
+I am applying for the forklift driver post. Forklift licence held since 2019, Level 2 Food Hygiene certificate as well. Most recently I spent two years in the freezer store of an ice-cream factory, which closed in April. Because of my daughter I can only do the early shift, late shifts are not possible for me. I could start on 1 July.
+
+Yours faithfully
+Jonah Richards
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "forklift_licence",
+            "rotating_shifts",
+            "food_hygiene"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "forklift_licence",
+            "rotating_shifts",
+            "food_hygiene"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "forklift_licence",
+            "rotating_shifts",
+            "food_hygiene"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "forklift_licence", "B": "nothing", "C": "rotating_shifts"}, "invite": "B"}
+=== solution
+A: forklift_licence - "I don't have a forklift licence." Rotating shifts fine, food hygiene certificate there.
+B: nothing - "I got my forklift licence in 2016", "one week of earlies and one week of lates ... the same", food hygiene certificate enclosed. She lacks freezer store experience, but that is only "an advantage".
+C: rotating_shifts - "I can only do the early shift, late shifts are not possible for me". Licence and food hygiene certificate there.
+invite: B.
+=== meta
+{"bewerber": {"A": {"name": "Dennis Newman", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "B": {"name": "Sandra Fowler", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "C": {"name": "Jonah Richards", "geschlecht": "m", "nachname_herkunft": "deutsch"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "forklift_licence": "staplerschein", "rotating_shifts": "wechselschicht", "food_hygiene": "belehrung"}

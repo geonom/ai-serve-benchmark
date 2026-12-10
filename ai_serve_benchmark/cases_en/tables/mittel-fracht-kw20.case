@@ -1,0 +1,75 @@
+title: The week's freight by tariff
+why: Place each consignment of a dispatch list in the tariff table by weight and zone; one customer collecting does not count, one consignment has a surcharge.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- consignments (whole number): the number of the week's consignments that went with the haulier
+- freight_gbp (number): what the haulier charges for these consignments by its tariff, surcharges included, in pounds
+=== user
+Frostway Chilled Haulage tariff 2027, price per consignment
+
+| Weight of consignment | Zone 1 | Zone 2 | Zone 3 |
+|---|---|---|---|
+| up to 50 kg | £24.00 | £31.00 | £39.50 |
+| over 50 up to 100 kg | £36.00 | £46.50 | £58.00 |
+| over 100 up to 200 kg | £52.00 | £67.00 | £84.50 |
+| over 200 up to 400 kg | £78.00 | £99.00 | £126.00 |
+
+Saturday delivery surcharge: £18.00 per consignment
+
+Dispatch list week 20 (17/05–22/05/2027)
+
+| Day | Customer | Zone | Weight | Note |
+|---|---|---|---|---|
+| Mon 17/05 | Blossom Sugar Patisserie, Leeds | 2 | 86 kg | |
+| Tue 18/05 | Sugar Arch Café, Derby | 1 | 42 kg | |
+| Tue 18/05 | Compass Rose Cake Studio, Aberdeen | 3 | 134 kg | |
+| Wed 19/05 | Daybreak Bakehouse, Exeter | 3 | 48 kg | |
+| Thu 20/05 | Silver Spoon Patisserie, York | 2 | 215 kg | |
+| Thu 20/05 | Patisserie Lime Court, Bath | 2 | 63 kg | collecting themselves, no haulier |
+| Fri 21/05 | Sandford & Daughters Patisserie, Nottingham | 1 | 118 kg | |
+| Sat 22/05 | Sugar Arch Café, Derby | 1 | 57 kg | Saturday delivery |
+| Total | | | 763 kg | |
+
+Question from accounts: How many consignments went with Frostway in week 20, and what freight should their invoice for the week show?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "consignments",
+    "freight_gbp"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "consignments": {
+      "type": "integer"
+    },
+    "freight_gbp": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"consignments": 7, "freight_gbp": 399.5}
+=== solution
+consignments: 8 rows − 1 collection (Lime Court) = 7.
+freight_gbp: 46.50 (86 kg, Z2) + 24.00 (42 kg, Z1) + 84.50 (134 kg, Z3) + 39.50 (48 kg, Z3) + 99.00 (215 kg, Z2) + 52.00 (118 kg, Z1) + 36.00 + 18.00 (57 kg, Z1, Saturday) = 399.50.
+=== names
+{"working": "rechenweg", "consignments": "sendungen", "freight_gbp": "fracht_eur"}

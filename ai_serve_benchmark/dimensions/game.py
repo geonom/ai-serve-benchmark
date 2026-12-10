@@ -17,7 +17,7 @@ import random
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Tuple
 
-from ai_serve_benchmark import cases, sandbox
+from ai_serve_benchmark import cases, lang, sandbox
 from ai_serve_benchmark.dimensions import code
 from ai_serve_benchmark.item import Item
 from ai_serve_benchmark.world import World
@@ -33,6 +33,10 @@ CHECKS_APART = True              # ... so the answers of one case are played sid
 FOLDER = Path(__file__).resolve().parent.parent / "cases" / ID
 FRAME = 100                      # ms per step of the scripted player
 STATES = {"start", "laeuft", "pause", "verloren", "gewonnen"}
+# The English cases (cases_en/game, lang.py) ask for window.gameState() with English names; the checks read them in
+# the German names below.
+STATE_EN = {"score": "punkte", "state": "zustand", "lives": "leben", "wave": "welle", "highScore": "rekord"}
+STATES_EN = {"start": "start", "running": "laeuft", "paused": "pause", "lost": "verloren", "won": "gewonnen"}
 
 
 def available() -> str:
@@ -44,12 +48,23 @@ def build(w: World) -> List[Item]:
 
 
 def assets(names: List[str]) -> Dict[str, bytes]:
-    return {n: (FOLDER / n).read_bytes() for n in names}
+    folder = cases.lang_root() / ID          # the English cases' files are beside them in cases_en/game
+    return {n: (folder / n).read_bytes() for n in names}
 
 
 # --- playing ---------------------------------------------------------------------------------------------------------
 
 def state(page: Any) -> Dict[str, Any]:
+    if lang.LANG == "en":
+        s = page.evaluate("() => { try { const s = window.gameState && window.gameState(); "
+                          "return s && typeof s === 'object' ? JSON.parse(JSON.stringify(s)) : null } catch (e) { return null } }")
+        if not isinstance(s, dict):
+            return {}
+        out = {STATE_EN.get(k, k): v for k, v in s.items() if k not in STATE_EN.values()}
+        if "zustand" in out:
+            out["zustand"] = STATES_EN.get(out["zustand"], f"?{out['zustand']}") if isinstance(out["zustand"], str) \
+                else out["zustand"]
+        return out
     s = page.evaluate("() => { try { const s = window.spielstand && window.spielstand(); "
                       "return s && typeof s === 'object' ? JSON.parse(JSON.stringify(s)) : null } catch (e) { return null } }")
     return s if isinstance(s, dict) else {}
@@ -86,7 +101,7 @@ def reads(text: str, value: Any) -> bool:
 
 
 def brand(text: str) -> bool:
-    return any(w in text.casefold() for w in ("kernweiß", "kernweiss"))
+    return any(w in text.casefold() for w in lang.pick(("kernweiß", "kernweiss"), ("whitecrumb",)))
 
 
 def picture(page: Any) -> Any:
@@ -363,7 +378,8 @@ def play_isolated(html: str, meta: Dict[str, Any], names: List[str], deadline_s:
     global LAST_GROUP
     LAST_GROUP = proc.pid       # the process group of the last checker (a test looks that nothing of it is left)
     try:
-        stdout, _ = proc.communicate(json.dumps({"html": html, "meta": meta, "names": names}), timeout=deadline_s)
+        stdout, _ = proc.communicate(json.dumps({"html": html, "meta": meta, "names": names, "lang": lang.LANG}),
+                                     timeout=deadline_s)
         out = json.loads(stdout.strip().splitlines()[-1])
         if isinstance(out, list) and len(out) == len(names):
             return out
@@ -396,5 +412,6 @@ if __name__ == "__main__":       # play_isolated: one answer's checks, read from
     import json
     import sys
     job = json.loads(sys.stdin.read())
+    lang.use(job.get("lang", "de"))
     with sandbox.Sandbox() as box:
         print(json.dumps(run_checks(job["html"], job["meta"], job["names"], box), ensure_ascii=False))

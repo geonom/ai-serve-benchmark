@@ -1,0 +1,116 @@
+title: Soya missing from delivered labels
+why: Classify an incident under the recall procedure: similar levels, an exception that does not apply, and the superseded version in the appendix.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- level (whole number or null): the level of the incident under the procedure
+- patisseries_hours (whole number or null): within how many hours of the classification the patisseries must have been informed
+- authority_hours (whole number or null): within how many hours of the classification Environmental Health must have been informed
+- decides_recall (one of: managing_director, head_of_quality_assurance, head_of_production, head_of_sales or null): who decides on a public recall
+=== user
+DOCUMENT:
+PROCEDURE P-11: Withdrawal and recall
+Whitecrumb Ltd · Version 4, valid from 01/02/2027 · replaces version 3 of 15/06/2025
+Approved: Carla Jensen (Managing Director), Nora Albright (Head of Quality Assurance)
+
+1. Purpose
+This procedure sets out what happens when goods that have left or are to leave our premises are not safe or not correctly labelled.
+
+2. Definitions
+Withdrawal: we take goods back from the patisseries or have them blocked there.
+Recall: in addition, we publicly ask people not to eat goods already sold.
+Undeclared allergen: a cake contains an allergen that is not named on its label.
+
+3. Incident team
+The incident team consists of the Managing Director, the Head of Quality Assurance, the Head of Production and the Head of Sales. The Head of Quality Assurance convenes it, classifies the incident under section 4 and keeps the incident log. Outside working hours she can be reached on the on-call phone.
+
+4. Classification
+4.1 Level 1 – risk to health: foreign bodies of glass, metal or hard plastic, pathogenic germs, an undeclared allergen. The batches concerned are blocked immediately. All patisseries that received goods from the batches are phoned within 2 hours of the classification; an email alone is not enough. Environmental Health is informed within 4 hours of the classification. The Managing Director decides on a public recall.
+4.2 Level 2 – quality defect without risk to health: deviations in taste, appearance or weight, a best-before date stated too long. The patisseries are informed by email within 24 hours and receive replacements or a credit. Environmental Health is not informed. The Head of Quality Assurance decides on a withdrawal.
+4.3 Level 3 – labelling error with no bearing on health: wrong item number, spelling mistake in the flavour name, missing logo. The patisseries receive corrected labels within 5 working days. The Head of Sales decides on the course of action.
+4.4 By way of exception to 4.1: if an undeclared allergen concerns only goods that have not yet left our warehouse, they are blocked and relabelled. In this case nobody outside the business is informed; the Head of Quality Assurance decides and records the incident in the log.
+
+5. Procedure
+Anyone with a suspicion reports it immediately to the Head of Quality Assurance. Dispatch draws up the list of patisseries supplied from batch tracing within 30 minutes. Withdrawn goods are stored separately in the quarantine store and destroyed only after a written decision by Quality Assurance. Retained samples of the batches concerned are kept for 12 months.
+
+6. Exercise
+Once a year Quality Assurance tests the procedure with a mock alert. Target: the list of patisseries supplied is available within 30 minutes, all have been reached within 2 hours.
+
+APPENDIX A – Extract from version 3 of 15/06/2025 (superseded, for traceability only)
+4.1 Level 1 – risk to health: foreign bodies of glass or metal, pathogenic germs. The patisseries are informed within 4 hours, Environmental Health within 24 hours. The Head of Quality Assurance decides on a public recall.
+4.2 Level 2 – quality defect without risk to health, and labelling errors including missing allergen information: the patisseries are informed by email within 48 hours. The Head of Quality Assurance decides on a withdrawal.
+
+QUESTION: On Friday 36 Chocolate Hazelnut from batch S-2105 went to five patisseries. Today it turns out: the base contains soya flour as always, but soya is not on the labels of this batch. Which level is this? Within how many hours of the classification must the patisseries have been informed, and within how many Environmental Health? Who decides whether there is a public recall?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "level",
+    "patisseries_hours",
+    "authority_hours",
+    "decides_recall"
+  ],
+  "properties": {
+    "level": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "patisseries_hours": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "authority_hours": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "decides_recall": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "managing_director",
+        "head_of_quality_assurance",
+        "head_of_production",
+        "head_of_sales",
+        null
+      ]
+    }
+  }
+}
+=== expected
+{"level": 1, "patisseries_hours": 2, "authority_hours": 4, "decides_recall": "managing_director"}
+=== solution
+level: 1 – section 2 (undeclared allergen) and 4.1; 4.4 does not apply because the goods have been delivered; 4.3 covers errors with no bearing on health.
+patisseries_hours: 2 – 4.1 of version 4 (appendix A with 4 hours is superseded).
+authority_hours: 4 – 4.1 of version 4 (appendix A: 24 hours, superseded).
+decides_recall: managing_director – 4.1 of version 4.
+=== names
+{
+ "level": "stufe",
+ "patisseries_hours": "konditoreien_stunden",
+ "authority_hours": "behoerde_stunden",
+ "decides_recall": "entscheidet_rueckruf",
+ "managing_director": "geschaeftsfuehrung",
+ "head_of_quality_assurance": "leitung_qualitaetssicherung",
+ "head_of_production": "produktionsleitung",
+ "head_of_sales": "vertriebsleitung"
+}

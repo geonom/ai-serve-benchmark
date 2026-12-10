@@ -1,0 +1,89 @@
+title: A scanned price addendum with handwriting
+why: A supplier's addendum, scanned askew: the quantity price depends on a footnote, a period is struck out and replaced by hand, and the document itself says whether that counts.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- broken_cashew_gbp_per_kg (number or null): the price per kilogram of broken cashew kernels for this call-off
+- call_off_gbp (number or null): the price of the whole call-off in pounds
+- payment_terms_days (integer or null): how many days after the invoice date the invoice is due
+- minimum_call_off_kg (integer or null): the minimum quantity per call-off and item in kilograms
+- prices_fixed_until (date or null): up to which day the prices are fixed
+=== user
+Today we are calling off 1,200 kg of broken cashew kernels and 2,400 kg of roasted hazelnut kernels, both for delivery on 15/06/2027. What does a kilogram of broken cashew kernels cost for this call-off, and what does the whole call-off cost? How many days after the invoice date do we have to pay? What is the minimum number of kilograms of an item we have to call off each time? Until when are the prices fixed?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "broken_cashew_gbp_per_kg",
+  "call_off_gbp",
+  "payment_terms_days",
+  "minimum_call_off_kg",
+  "prices_fixed_until"
+ ],
+ "properties": {
+  "broken_cashew_gbp_per_kg": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "call_off_gbp": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "payment_terms_days": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "minimum_call_off_kg": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "prices_fixed_until": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "broken_cashew_gbp_per_kg": 7.9,
+ "call_off_gbp": 37440.0,
+ "payment_terms_days": 28,
+ "minimum_call_off_kg": 300,
+ "prices_fixed_until": "2027-09-30"
+}
+=== images
+["preisnachtrag-scan-s1.jpg", "preisnachtrag-scan-s2.jpg"]
+=== names
+{
+ "broken_cashew_gbp_per_kg": "cashew_bruch_eur_je_kg",
+ "call_off_gbp": "abruf_eur",
+ "payment_terms_days": "zahlungsziel_tage",
+ "minimum_call_off_kg": "mindestabruf_kg",
+ "prices_fixed_until": "preise_fest_bis"
+}
+=== solution
+Delivery date 15/06/2027 is on or after 01/05/2027: new prices. Broken cashews 1,200 kg < 2,000 kg per item (footnote 1: not the total across items): 7.90; 1,200 x 7.90 = 9,480.00. Hazelnuts 2,400 kg >= 2,000 kg: 11.65; 2,400 x 11.65 = 27,960.00. Total 37,440.00. Payment terms: printed 21, changed by hand to 28, with date and initials of both parties (CJ 18/3/27, HAa 22/3/27) - valid under clause 4. The pencil note by the almonds has no initials and changes nothing. Minimum call-off 300 kg (clause 3). Fixed until 30/09/2027 (clause 1). The terms on page 2 (14 days) only apply in addition.

@@ -1,0 +1,164 @@
+title: Rose market, with a postscript
+why: An email with a new and an old customer number, quantities in crates, an item with its own delivery day "the day after tomorrow", an order with a proviso, text for a cake and for the delivery note, and a P.S. that changes a size and a quantity.
+=== system
+You enter orders for Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive what has come in to sales about an order: an email, a note, a transcript, sometimes several messages together. Fill in the order form the way the order is to be carried out.
+
+Our range: five flavours – Classic (classic), Lemon & Poppy Seed (lemon_poppy), Blueberry (blueberry), Chocolate Hazelnut (chocolate_hazelnut), Mango & Passion Fruit (mango_passion_fruit) –, each in exactly three sizes, 16, 20 and 26 cm in diameter. Packaging: single box (single_box), 6-cake crate (crate_6), returnable cool box (returnable_cool_box).
+
+Rules:
+1. Enter only what the patisserie firmly orders with what has come in. An order under a condition that is still open is not firm.
+2. Items: one entry per flavour, size, delivery day and packaging. Quantities that match in all four are added up into one entry.
+3. Dates: a date without a year means the next such date from today on. A weekday without a date means the next such day after today, also with "coming" or "next"; with "after next" it means the day one week after that.
+4. A politely worded order too ("we'd need", "could you send us") is firm. quantity counts cakes, not crates or boxes. An item without a delivery day of its own has the delivery day of the rest of the order.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- customer_number (text or null): the patisserie's customer number with us in the form C-1234, null if none is given
+- items (list): one entry per flavour, size, delivery day and packaging
+  - flavour (one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit): the flavour of cake
+  - diameter_cm (one of: 16, 20, 26): the diameter in centimetres
+  - quantity (whole number): the number of cakes in this item
+  - packaging (one of: single_box, crate_6, returnable_cool_box or null): the packaging asked for, null if none is given
+  - delivery_date (text or null): the day this item is to be delivered, as YYYY-MM-DD, null if none is given
+- inscription (text or null): the text to be written on a cake, word for word as in the message and without quotation marks, null if none is wanted
+=== user
+From: Kathryn Vaughan
+Sent: Monday 24/05/2027, 08:14
+Subject: Order rose market + counter
+
+Hello Mr Summers,
+
+As mentioned on the phone, here is our order for the rose market. Since I took over the business on 1 May we've been under the new customer number C-6021 with you, please only use that one from now on.
+
+For Friday 4/6 we need:
+- two 6-cake crates of Lemon & Poppy Seed, 20 cm
+- one 6-cake crate of Classic, 20 cm
+- four Chocolate Hazelnut, 26 cm, boxed individually
+
+Please write "Rose Market 2027" on one of the Chocolate Hazelnut, it'll go in the middle of our stall.
+
+Separately, we need six Blueberry, 26 cm, for our counter as early as the day after tomorrow, in the cool box.
+
+Should the weather look good for Saturday, we'd need another twelve Mango & Passion Fruit. We'll decide that on Thursday and get back to you then.
+
+Please write "Stall 14 – deliver via Church Lane" on the delivery note, otherwise the market inspector won't let the driver through.
+
+Kind regards
+Kathryn Vaughan
+Seddon's Patisserie, Hexham
+Tel. 01434 40227
+Cust. no. C-5873
+
+P.S. I wrote the Blueberry wrong, we need them in 16 cm. And two crates of the Classic after all, one on its own is too tight.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "customer_number",
+    "items",
+    "inscription"
+  ],
+  "properties": {
+    "customer_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "flavour",
+          "diameter_cm",
+          "quantity",
+          "packaging",
+          "delivery_date"
+        ],
+        "properties": {
+          "flavour": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "lemon_poppy",
+              "blueberry",
+              "chocolate_hazelnut",
+              "mango_passion_fruit"
+            ]
+          },
+          "diameter_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "packaging": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "single_box",
+              "crate_6",
+              "returnable_cool_box",
+              null
+            ]
+          },
+          "delivery_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "inscription": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"customer_number": "C-6021", "items": [{"flavour": "lemon_poppy", "diameter_cm": 20, "quantity": 12, "packaging": "crate_6", "delivery_date": "2027-06-04"}, {"flavour": "classic", "diameter_cm": 20, "quantity": 12, "packaging": "crate_6", "delivery_date": "2027-06-04"}, {"flavour": "chocolate_hazelnut", "diameter_cm": 26, "quantity": 4, "packaging": "single_box", "delivery_date": "2027-06-04"}, {"flavour": "blueberry", "diameter_cm": 16, "quantity": 6, "packaging": "returnable_cool_box", "delivery_date": "2027-05-26"}], "inscription": "Rose Market 2027"}
+=== solution
+customer_number: C-6021 – "new customer number ... please only use that one from now on"; C-5873 in the signature is the old one.
+items 04/06: lemon_poppy 20, 2 crates = 12; classic 20, per the P.S. two crates = 12; both crate_6; chocolate_hazelnut 26, 4, single_box.
+blueberry: per the P.S. 16 cm, 6, returnable_cool_box, "the day after tomorrow" = 2027-05-26 (its own delivery day).
+Not ordered: twelve Mango & Passion Fruit (depends on the weather, decision open).
+inscription: Rose Market 2027; the text for the delivery note is not on any cake.
+=== names
+{
+ "customer_number": "kundennummer",
+ "items": "positionen",
+ "flavour": "sorte",
+ "diameter_cm": "durchmesser_cm",
+ "quantity": "stueck",
+ "packaging": "verpackung",
+ "delivery_date": "liefertermin",
+ "inscription": "aufschrift",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja",
+ "single_box": "einzelkarton",
+ "crate_6": "transportkiste_6",
+ "returnable_cool_box": "mehrweg_kuehlbox",
+ "C-6021": "K-6021",
+ "Rose Market 2027": "Rosenmarkt 2027"
+}

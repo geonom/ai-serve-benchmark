@@ -1,0 +1,143 @@
+title: Two crates for the first of June
+why: A brief email: the quantity is given in crates, the delivery day falls in next month, the signature is full of numbers.
+=== system
+You enter orders for Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive what has come in to sales about an order: an email, a note, a transcript, sometimes several messages together. Fill in the order form the way the order is to be carried out.
+
+Our range: five flavours – Classic (classic), Lemon & Poppy Seed (lemon_poppy), Blueberry (blueberry), Chocolate Hazelnut (chocolate_hazelnut), Mango & Passion Fruit (mango_passion_fruit) –, each in exactly three sizes, 16, 20 and 26 cm in diameter. Packaging: single box (single_box), 6-cake crate (crate_6), returnable cool box (returnable_cool_box).
+
+Rules:
+1. Enter only what the patisserie firmly orders with what has come in. An order under a condition that is still open is not firm.
+2. Items: one entry per flavour, size, delivery day and packaging. Quantities that match in all four are added up into one entry.
+3. Dates: a date without a year means the next such date from today on. A weekday without a date means the next such day after today, also with "coming" or "next"; with "after next" it means the day one week after that.
+4. A politely worded order too ("we'd need", "could you send us") is firm. quantity counts cakes, not crates or boxes. An item without a delivery day of its own has the delivery day of the rest of the order.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- customer_number (text or null): the patisserie's customer number with us in the form C-1234, null if none is given
+- items (list): one entry per flavour, size, delivery day and packaging
+  - flavour (one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit): the flavour of cake
+  - diameter_cm (one of: 16, 20, 26): the diameter in centimetres
+  - quantity (whole number): the number of cakes in this item
+  - packaging (one of: single_box, crate_6, returnable_cool_box or null): the packaging asked for, null if none is given
+  - delivery_date (text or null): the day this item is to be delivered, as YYYY-MM-DD, null if none is given
+- inscription (text or null): the text to be written on a cake, word for word as in the message and without quotation marks, null if none is wanted
+=== user
+Subject: cakes tuesday
+
+morning mr summers,
+
+for tuesday 1/6 two 6-crates of lemon poppy seed please, the 16 cm.
+
+cheers
+jonas baker
+lark cafe · 4 dock street · hull hu1 1tb
+tel 01482 663018 · cust. no. C-5590
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "customer_number",
+    "items",
+    "inscription"
+  ],
+  "properties": {
+    "customer_number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "flavour",
+          "diameter_cm",
+          "quantity",
+          "packaging",
+          "delivery_date"
+        ],
+        "properties": {
+          "flavour": {
+            "type": "string",
+            "enum": [
+              "classic",
+              "lemon_poppy",
+              "blueberry",
+              "chocolate_hazelnut",
+              "mango_passion_fruit"
+            ]
+          },
+          "diameter_cm": {
+            "type": "integer",
+            "enum": [
+              16,
+              20,
+              26
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "packaging": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "single_box",
+              "crate_6",
+              "returnable_cool_box",
+              null
+            ]
+          },
+          "delivery_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "inscription": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"customer_number": "C-5590", "items": [{"flavour": "lemon_poppy", "diameter_cm": 16, "quantity": 12, "packaging": "crate_6", "delivery_date": "2027-06-01"}], "inscription": null}
+=== solution
+customer_number: C-5590 (hu1 1tb is the postcode, then the phone number).
+items: lemon_poppy, 16, "two 6-crates" = 12 cakes (quantity counts cakes), crate_6.
+delivery_date: "tuesday 1/6" -> 2027-06-01 (rule 3, a Tuesday). inscription: null.
+=== names
+{
+ "customer_number": "kundennummer",
+ "items": "positionen",
+ "flavour": "sorte",
+ "diameter_cm": "durchmesser_cm",
+ "quantity": "stueck",
+ "packaging": "verpackung",
+ "delivery_date": "liefertermin",
+ "inscription": "aufschrift",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja",
+ "single_box": "einzelkarton",
+ "crate_6": "transportkiste_6",
+ "returnable_cool_box": "mehrweg_kuehlbox",
+ "C-5590": "K-5590"
+}

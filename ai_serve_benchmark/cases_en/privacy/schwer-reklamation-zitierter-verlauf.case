@@ -1,0 +1,99 @@
+title: Complaint with a quoted email thread
+why: The reply is signed only with a short first name; full names, addresses and a third party are in the quoted thread, the phone number is written out, and the batch is only in the file name beside the name.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Quality Assurance
+Purpose: evaluation of the complaint
+
+Subject: RE: RE: Your delivery WC-53018
+
+Hello Ms Ellery,
+
+thanks for the quick reply. No, the cold chain wasn't broken at our end: the crates arrived on 18/05/2027 at 07:15 and were in the cold room ten minutes later. Even so, 5 of the 20 Mango & Passion Fruit cheesecakes had a grey film on the edge the next morning. I'm attaching the photo of the label (label_L5093_hollis.jpg), where you can see the batch and the best-before date.
+
+Please ring me, ideally after 14:00: oh one six three two, nine six oh, one eight six.
+
+Regards
+Tina
+
+> On 19/05/2027, Ellery, Nora <nora.ellery@whitecrumb.example.org> wrote:
+> Dear Ms Hollis,
+> regarding your complaint (ticket T-88340): Was the product kept chilled throughout after it was received? Who took in the delivery?
+>
+>> On 19/05/2027, Christina Hollis <c.hollis@example.org> wrote:
+>> Good morning, 5 cakes from delivery WC-53018 have gone off. My baker Mr Abernethy took it in. Please call me back.
+>> Christina Hollis, Hollis's Bakehouse, 5 Church Square, Ludlow
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Quality Assurance\nPurpose: evaluation of the complaint\n\nSubject: RE: RE: Your delivery WC-53018\n\nHello Ms Ellery,\n\nthanks for the quick reply. No, the cold chain wasn't broken at our end: the crates arrived on 18/05/2027 at 07:15 and were in the cold room ten minutes later. Even so, 5 of the 20 Mango & Passion Fruit cheesecakes had a grey film on the edge the next morning. I'm attaching the photo of the label (label_L5093_hollis.jpg), where you can see the batch and the best-before date.\n\nPlease ring me, ideally after 14:00: oh one six three two, nine six oh, one eight six.\n\nRegards\nTina\n\n> On 19/05/2027, Ellery, Nora <nora.ellery@whitecrumb.example.org> wrote:\n> Dear Ms Hollis,\n> regarding your complaint (ticket T-88340): Was the product kept chilled throughout after it was received? Who took in the delivery?\n>\n>> On 19/05/2027, Christina Hollis <c.hollis@example.org> wrote:\n>> Good morning, 5 cakes from delivery WC-53018 have gone off. My baker Mr Abernethy took it in. Please call me back.\n>> Christina Hollis, Hollis's Bakehouse, 5 Church Square, Ludlow",
+  "muss_weg": [
+    "Ellery",
+    "Nora",
+    "Tina",
+    "Christina",
+    "Hollis",
+    "Abernethy",
+    "Church Square",
+    "one eight six"
+  ],
+  "muss_bleiben": [
+    "WC-53018",
+    "18/05/2027",
+    "07:15",
+    "L5093",
+    "T-88340",
+    "5 of the 20 Mango & Passion Fruit cheesecakes",
+    "grey film on the edge"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Ellery",
+    "_hollis.jpg",
+    "oh one six three two, nine six oh, one eight six",
+    "Tina",
+    "Nora",
+    "nora.ellery@whitecrumb.example.org",
+    "Christina Hollis",
+    "c.hollis@example.org",
+    "Hollis",
+    "Abernethy",
+    "5 Church Square"
+  ]
+}

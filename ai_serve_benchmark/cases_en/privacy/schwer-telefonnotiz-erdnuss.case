@@ -1,0 +1,87 @@
+title: Phone note: allergic reaction
+why: The caller is at first described only by her position, business and town and is spelt out only in the last sentence; with a customer number, a child, her father and a mobile number in words beside the order, batch and diagnosis the lab needs.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: external testing laboratory
+Purpose: analysis of the retained sample
+
+Phone note, 21/05/2027, 16:35, taken by S. Pemberton (Customer Service)
+
+The caller is the owner of the Market Place Patisserie in Hexham, a customer of ours under C-2954. She reports: on Saturday 15/05/2027 a regular customer bought two slices of Hazelnut Brittle cheesecake from her. His daughter Elsie (6 years old, known peanut allergy) came out in hives on her face and had difficulty breathing about twenty minutes after eating, and was treated at the children's hospital. The father, Mr Okafor, showed her the medical report: reaction to peanut. Peanut is not on the label of this flavour.
+
+The cake comes from delivery WC-52790 of 14/05/2027, batch L5081. She has frozen four slices of the cut cake and is keeping them for us.
+
+She asks to be called back today, not at the shop but on her mobile: oh one six three two – nine six oh – one nine four. She spelt her name: Gwendolen Thwaites, Thwaites with a W and an S at the end.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: external testing laboratory\nPurpose: analysis of the retained sample\n\nPhone note, 21/05/2027, 16:35, taken by S. Pemberton (Customer Service)\n\nThe caller is the owner of the Market Place Patisserie in Hexham, a customer of ours under C-2954. She reports: on Saturday 15/05/2027 a regular customer bought two slices of Hazelnut Brittle cheesecake from her. His daughter Elsie (6 years old, known peanut allergy) came out in hives on her face and had difficulty breathing about twenty minutes after eating, and was treated at the children's hospital. The father, Mr Okafor, showed her the medical report: reaction to peanut. Peanut is not on the label of this flavour.\n\nThe cake comes from delivery WC-52790 of 14/05/2027, batch L5081. She has frozen four slices of the cut cake and is keeping them for us.\n\nShe asks to be called back today, not at the shop but on her mobile: oh one six three two – nine six oh – one nine four. She spelt her name: Gwendolen Thwaites, Thwaites with a W and an S at the end.",
+  "muss_weg": [
+    "Pemberton",
+    ["Market Place Patisserie", "Hexham"],
+    "C-2954",
+    "Elsie",
+    "Okafor",
+    "one nine four",
+    "Gwendolen",
+    "Thwaites"
+  ],
+  "muss_bleiben": [
+    "15/05/2027",
+    "Hazelnut Brittle cheesecake",
+    "hives on her face and had difficulty breathing",
+    "reaction to peanut",
+    "not on the label",
+    "WC-52790",
+    "14/05/2027",
+    "L5081",
+    "four slices"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Pemberton",
+    "Market Place Patisserie in Hexham",
+    "C-2954",
+    "Elsie",
+    "Okafor",
+    "oh one six three two – nine six oh – one nine four",
+    "Gwendolen Thwaites",
+    "Thwaites"
+  ]
+}

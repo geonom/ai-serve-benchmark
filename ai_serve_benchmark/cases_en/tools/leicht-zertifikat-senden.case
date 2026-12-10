@@ -1,0 +1,69 @@
+title: Send a certificate
+why: The requested certificate is sent to the shop, nothing else.
+=== system
+You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Deal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English.
+=== user
+Dear Sir or Madam,
+
+we need your organic certificate for the upcoming inspection by our local Environmental Health officers. Could you please send it to us by email?
+
+Yours faithfully
+Petra Lindley, Lindley's Bakehouse, customer number C-1186
+=== schema
+{}
+=== expected
+{
+ "delivery_dates": {
+  "WC-11872": "2027-06-04"
+ },
+ "cancelled": [],
+ "complaints": [],
+ "certificates": [
+  {
+   "customer": "C-1186",
+   "certificate": "organic"
+  }
+ ]
+}
+=== names
+{
+ "delivery_dates": "liefertermine",
+ "cancelled": "storniert",
+ "cancel_tried": "storno_versucht",
+ "cancel_checked": "storno_geprueft",
+ "complaints": "reklamationen",
+ "certificates": "zertifikate",
+ "looked_up": "nachgeschlagen",
+ "order": "bestellung",
+ "reason": "grund",
+ "quantity": "stueck",
+ "customer": "kunde",
+ "certificate": "zertifikat",
+ "organic": "bio",
+ "C-1186": "K-1186",
+ "WC-11872": "KW-11872"
+}
+=== world
+{
+ "orders": {
+  "WC-11872": {
+   "customer": "Lindley's Bakehouse",
+   "customer_number": "C-1186",
+   "cakes": "6 × Blueberry 26 cm",
+   "delivery_date": "2027-06-04",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "send_certificate",
+  "args": {
+   "customer_number": "C-1186",
+   "certificate": "organic"
+  }
+ }
+]

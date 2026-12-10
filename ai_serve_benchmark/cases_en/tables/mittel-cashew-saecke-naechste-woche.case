@@ -1,0 +1,84 @@
+title: Cashew for next week
+why: Combine the weekly plan and the recipe for two sizes, convert grams to kilograms, subtract reserved stock and arrive at whole sacks.
+=== system
+You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Colleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.
+
+Rules:
+1. Calculate only with the figures in the message.
+2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).
+3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.
+4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.
+5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your working in brief notes, before you give the results (not scored)
+- cakes_total (whole number): all the cakes of the plan together
+- cashew_needed_kg (whole number): the cashew nuts for these cakes in kilograms
+- sacks (whole number): the number of sacks of cashew nuts that are ordered
+=== user
+Production plan week 22 (31/05–04/06/2027), cakes per day
+
+| Day | Cakes 20 cm | Cakes 26 cm |
+|---|---|---|
+| Mon | 30 | 20 |
+| Tue | 24 | 16 |
+| Wed | 36 | 24 |
+| Thu | 28 | 22 |
+| Fri | 22 | 18 |
+| Previous week total | 128 | 94 |
+
+Filling recipe, quantity per cake (all flavours)
+
+| Ingredient | 20 cm | 26 cm |
+|---|---|---|
+| Cashew nuts | 300 g | 480 g |
+| Coconut oil | 70 g | 110 g |
+| Agave syrup | 55 g | 90 g |
+| Lemon juice | 40 ml | 65 ml |
+
+Raw materials store, stock on Friday 28/05/2027, after this week's production
+
+| Item | Container | Stock | of which reserved |
+|---|---|---|---|
+| Cashew nuts | Sack 20 kg | 52 kg | 14 kg (trade fair samples) |
+| Coconut oil | Bucket 10 kg | 38 kg | – |
+| Agave syrup | Jerrycan 12 kg | 30 kg | 6 kg (trade fair samples) |
+
+Question from purchasing: How many cakes are in the plan for week 22, how much cashew do we need for them, and how many sacks do I need to order?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "cakes_total",
+    "cashew_needed_kg",
+    "sacks"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "cakes_total": {
+      "type": "integer"
+    },
+    "cashew_needed_kg": {
+      "type": "integer"
+    },
+    "sacks": {
+      "type": "integer"
+    }
+  }
+}
+=== expected
+{"cakes_total": 240, "cashew_needed_kg": 90, "sacks": 3}
+=== solution
+cakes_total: 20 cm 30+24+36+28+22 = 140; 26 cm 20+16+24+22+18 = 100; together 240 (the previous week does not count).
+cashew_needed_kg: 140 × 300 g + 100 × 480 g = 42 kg + 48 kg = 90.
+sacks: free 52 − 14 = 38 kg; 52 kg missing; 52 / 20 = 2.6 → 3.
+=== names
+{"working": "rechenweg", "cakes_total": "kuchen_gesamt", "cashew_needed_kg": "cashew_bedarf_kg", "sacks": "saecke"}

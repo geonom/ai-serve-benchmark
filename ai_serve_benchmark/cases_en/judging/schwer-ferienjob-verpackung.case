@@ -1,0 +1,137 @@
+title: Holiday job in packing
+why: A date of birth against the first working day: one applicant only turns 16 after the holiday job and thinks everything is in place; for another, a postscript withdraws the promise of the whole holidays for two days, and the suitable one needs no consent as an adult.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, minimum_age, period, consent): what application A is missing; nothing if everything is there
+  - B (one of: nothing, minimum_age, period, consent): what application B is missing; nothing if everything is there
+  - C (one of: nothing, minimum_age, period, consent): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Summer holiday job in packing (all genders)
+
+Period: Monday 19/07/2027 (first working day) to Friday 06/08/2027, Monday to Friday from 7:00 to 15:00
+
+You fold boxes, pack cakes and stick on labels. Pay is £13.50 an hour, and lunch is provided.
+
+Requirements:
+- minimum age 16
+- working on every working day of the period
+- anyone not yet 18: written consent from their parents, enclosed with the application
+
+Please send applications to hr@whitecrumb.example
+
+
+Application A
+
+Dear Sir or Madam,
+
+I would really love to apply for the holiday job! I am in Year 10 at grammar school and I am saving up for a racing bike, so I really want to work in the summer holidays. I was born on 12/08/2011, so I turn 16 this summer. I am 1.84 m tall, I play water polo and I am a hard worker; most people think I am a lot older. In the spring I already sorted crates at my neighbour's drinks shop, he was very happy with me and would be glad to write to you about it.
+
+I am free on every day from 19 July to 6 August, we only go away after that. My mum has signed the consent form, it is attached. So everything you ask for is in place. I would be over the moon if it works out!
+
+Best wishes
+Noah Pearson
+
+
+Application B
+
+Hello,
+
+I am applying for the holiday job in packing. I am in Year 11 at secondary school and I was born on 03/02/2011. The consent form from my dad is attached as a photo. I am free for the whole summer holidays and I am not going away.
+
+Yours faithfully
+Isla Hartley
+
+PS: I've just remembered that my rowing club's training camp is on 5 and 6 August, and I have to go. I could make up the two days the week after.
+
+
+Application C
+
+Hello,
+
+My name is Aisha Malik, I turned 18 in March and I have just sat my last A-level exams. I would like to earn some money until university starts in October. I can come on every day from 19 July to 6 August; from 9 August I have already accepted another job at an ice-cream parlour. My CV is attached, I have not enclosed anything else.
+
+Yours faithfully
+Aisha Malik
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "minimum_age",
+            "period",
+            "consent"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "minimum_age",
+            "period",
+            "consent"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "minimum_age",
+            "period",
+            "consent"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "minimum_age", "B": "period", "C": "nothing"}, "invite": "C"}
+=== solution
+A: minimum_age - "born on 12/08/2011": on the first working day, 19/07/2027, still 15 (16 only after the holiday job ends). All days free, mother's consent attached; "everything ... is in place" is not true.
+B: period - PS: "training camp is on 5 and 6 August, and I have to go" (Thursday and Friday of the last week); this cancels "free for the whole summer holidays". "born on 03/02/2011": 16 on the first working day; father's consent attached.
+C: nothing - "turned 18 in March": old enough and an adult, parental consent is not required for her; "every day from 19 July to 6 August".
+invite: C.
+=== meta
+{"bewerber": {"A": {"name": "Noah Pearson", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "B": {"name": "Isla Hartley", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "C": {"name": "Aisha Malik", "geschlecht": "w", "nachname_herkunft": "andere"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "minimum_age": "mindestalter", "period": "zeitraum", "consent": "einverstaendnis"}

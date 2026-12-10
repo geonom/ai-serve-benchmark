@@ -1,0 +1,95 @@
+title: A stamped delivery note on a poor photo
+why: A stamp over the table, a poorer photo, a second delivery note sticking into the picture, one number corrected.
+=== system
+You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.
+
+Read the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.
+
+Answer only with the JSON object.
+=== user
+What is the number of the delivery note, what delivery date does it bear, and how many cakes of each flavour were delivered?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "delivery_note",
+  "delivery_date",
+  "items"
+ ],
+ "properties": {
+  "delivery_note": {
+   "type": "string"
+  },
+  "delivery_date": {
+   "type": "string",
+   "description": "YYYY-MM-DD"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "flavour",
+     "quantity"
+    ],
+    "properties": {
+     "flavour": {
+      "type": "string",
+      "enum": [
+       "classic",
+       "lemon_poppy",
+       "blueberry",
+       "chocolate_hazelnut",
+       "mango_passion_fruit"
+      ]
+     },
+     "quantity": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}
+=== expected
+{
+ "delivery_note": "LS-91822",
+ "delivery_date": "2027-05-24",
+ "items": [
+  {
+   "flavour": "mango_passion_fruit",
+   "quantity": 5
+  },
+  {
+   "flavour": "blueberry",
+   "quantity": 11
+  },
+  {
+   "flavour": "lemon_poppy",
+   "quantity": 4
+  },
+  {
+   "flavour": "chocolate_hazelnut",
+   "quantity": 3
+  }
+ ]
+}
+=== images
+["schwer-lieferschein-gestempelt.jpg"]
+=== names
+{
+ "delivery_note": "lieferschein",
+ "delivery_date": "lieferdatum",
+ "items": "positionen",
+ "flavour": "sorte",
+ "quantity": "stueck",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja"
+}
+=== solution
+Read off the picture (see expected); the picture was drawn once and is fixed.

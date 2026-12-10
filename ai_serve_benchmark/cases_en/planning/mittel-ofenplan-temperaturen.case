@@ -1,0 +1,100 @@
+title: Oven plan with three temperatures
+why: Putting batches into baking windows: one temperature per window, limited trays, bases before fillings.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+Note from the bakehouse manager – oven plan for tomorrow, Tuesday 25 May
+
+Tomorrow the deck oven has five baking windows: 06:00, 07:30, 09:00, 10:30 and 12:00. At most 8 trays fit into one window. In a window the oven runs at one single temperature, so batches with different temperatures cannot go into the same window. A batch is not split across two windows.
+
+Batches:
+- B1: shortcrust bases, 160 °C, 4 trays
+- B2: shortcrust bases, gluten-free, 160 °C, 3 trays
+- C1: Classic cheesecake, 150 °C, 5 trays. Is filled onto the bases from B1 and so goes into a later window than B1.
+- C2: Blueberry cheesecake, 150 °C, 4 trays. Is filled onto the bases from B2, so into a later window than B2.
+- C3: Lemon cheesecake, 150 °C, 3 trays. Its bases are from today.
+- S1: streusel, 180 °C, 2 trays
+- O1: oat biscuits for the biscuit bases for the day after tomorrow, 180 °C, 3 trays
+
+Please assign each batch to a window.
+
+Identifiers for the plan – items: B1, B2, C1, C2, C3, S1, O1. Slots: 06:00, 07:30, 09:00, 10:30, 12:00.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"B1": 4, "B2": 3, "C1": 5, "C2": 4, "C3": 3, "S1": 2, "O1": 3},
+  "slots": ["06:00", "07:30", "09:00", "10:30", "12:00"],
+  "capacity": [
+    {"max": 8}
+  ],
+  "apart": [
+    [["B1", "B2"], ["C1", "C2", "C3"], ["S1", "O1"]]
+  ],
+  "after": [
+    ["C1", "B1"],
+    ["C2", "B2"]
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "06:00 at 160 °C: B1 + B2 = 7 trays. 07:30 at 150 °C: C1 + C3 = 8 trays, after B1. 09:00 at 150 °C: C2 = 4 trays, after B2. 10:30 at 180 °C: S1 + O1 = 5 trays. All three cheesecakes together would be 12 trays.",
+  "plan": [
+    {"item": "B1", "slot": "06:00"},
+    {"item": "B2", "slot": "06:00"},
+    {"item": "C1", "slot": "07:30"},
+    {"item": "C2", "slot": "09:00"},
+    {"item": "C3", "slot": "07:30"},
+    {"item": "S1", "slot": "10:30"},
+    {"item": "O1", "slot": "10:30"}
+  ]
+}

@@ -1,0 +1,87 @@
+title: Four appointments for the new flavour
+why: Putting appointments on weekdays when some are only possible on a later day than others.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+Note from Clare (Product Development)
+
+For the new Poppy Seed & Lemon flavour I need four appointments next week, Monday to Friday:
+
+- Test bake in the development kitchen.
+- Tasting with Sales. The cake has to chill right through overnight, so the tasting is on a later day than the test bake.
+- Photos for the catalogue. For these too the cake has to be chilled through: on a later day than the test bake.
+- Sign-off of the label. That can only happen once the recipe is fixed after the tasting: on a later day than the tasting.
+
+
+Identifiers for the plan – items: test_bake, tasting, photos, label. Slots: monday, tuesday, wednesday, thursday, friday.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["test_bake", "tasting", "photos", "label"],
+  "slots": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+  "after": [
+    ["tasting", "test_bake"],
+    ["photos", "test_bake"],
+    ["label", "tasting"]
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "Test bake first, tasting and photos on a later day, the label on a day after the tasting.",
+  "plan": [
+    {"item": "test_bake", "slot": "monday"},
+    {"item": "tasting", "slot": "tuesday"},
+    {"item": "photos", "slot": "tuesday"},
+    {"item": "label", "slot": "wednesday"}
+  ]
+}

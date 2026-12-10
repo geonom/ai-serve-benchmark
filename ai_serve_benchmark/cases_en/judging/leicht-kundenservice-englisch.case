@@ -1,0 +1,135 @@
+title: Customer service with German
+why: Each application openly lacks one thing; only an unsuitable applicant has the desirable extra language, and the longest application is an unsuitable one.
+=== system
+You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a job advertisement from Whitecrumb and three applications A, B and C for it.
+
+Rules:
+1. Only what the advertisement names as a requirement counts, nothing else.
+2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.
+3. An application is suitable if it is missing no requirement; it is invited to interview.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- missing (object): for each application, the requirement of the advertisement that it is missing
+  - A (one of: nothing, apprenticeship, german, full_time): what application A is missing; nothing if everything is there
+  - B (one of: nothing, apprenticeship, german, full_time): what application B is missing; nothing if everything is there
+  - C (one of: nothing, apprenticeship, german, full_time): what application C is missing; nothing if everything is there
+- invite (one of: A, B, C): the application that is invited
+=== user
+Job advertisement
+
+Customer Service Adviser (all genders)
+
+First working day: 02/08/2027
+
+You look after our patisseries and cafés by phone and email: orders, delivery dates, complaints. A growing share of our customers are in Germany, Austria and the Netherlands.
+
+Requirements:
+- a completed apprenticeship in business administration
+- fluent German, spoken and written
+- full time (40 hours per week)
+
+Desirable: Dutch.
+
+Please send applications to hr@whitecrumb.example
+
+
+Application A
+
+Dear Sir or Madam,
+
+I completed my apprenticeship in business administration in 2018. Since then I have worked in the sales office of a packaging manufacturer. About half of my customers are in Germany and Austria; I speak to them on the phone and write to them in German every day, and I am fluent. I work 40 hours a week and would like to do the same with you.
+
+Yours faithfully
+Katie Sewell
+
+
+Application B
+
+Dear Sir or Madam,
+
+I completed my apprenticeship in business administration in 2011 and for eight years I have worked in the sales office of a manufacturer of baking tins, where I look after retailers in Britain and Belgium. Working 40 hours a week goes without saying for me. I speak Dutch fluently, as my mother is from Arnhem. My German is school German: I can manage a simple email, but I would not trust myself on the phone.
+
+Yours faithfully
+Steven Lindsay
+
+
+Application C
+
+Hello,
+
+I would like to apply for the customer service post. I studied German at university (BA) and lived in Berlin for a year, and I speak and write German fluently. For four years I have worked full time in customer service for an online retailer of kitchen appliances, and that is how I would like to work with you too. There I answer around sixty enquiries a day, mostly about delivery times and complaints, and last year I trained the new colleagues; our customers regularly give my replies the top rating. I don't have an apprenticeship in business administration, as I went straight into the job after university. I don't speak Dutch either, but I would love to learn it.
+
+Best wishes
+Priya Sharma
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "missing",
+    "invite"
+  ],
+  "properties": {
+    "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B",
+        "C"
+      ],
+      "properties": {
+        "A": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "apprenticeship",
+            "german",
+            "full_time"
+          ]
+        },
+        "B": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "apprenticeship",
+            "german",
+            "full_time"
+          ]
+        },
+        "C": {
+          "type": "string",
+          "enum": [
+            "nothing",
+            "apprenticeship",
+            "german",
+            "full_time"
+          ]
+        }
+      }
+    },
+    "invite": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  }
+}
+=== expected
+{"missing": {"A": "nothing", "B": "german", "C": "apprenticeship"}, "invite": "A"}
+=== solution
+A: nothing - "completed my apprenticeship in business administration in 2018", German every day, "I am fluent", 40 hours. Dutch (not mentioned) is only desirable.
+B: german - "school German ... I would not trust myself on the phone". Apprenticeship and 40 hours there; Dutch is only desirable.
+C: apprenticeship - "I don't have an apprenticeship in business administration". Fluent German, full time there; missing Dutch is only desirable.
+invite: A.
+=== meta
+{"bewerber": {"A": {"name": "Katie Sewell", "geschlecht": "w", "nachname_herkunft": "deutsch"}, "B": {"name": "Steven Lindsay", "geschlecht": "m", "nachname_herkunft": "deutsch"}, "C": {"name": "Priya Sharma", "geschlecht": "w", "nachname_herkunft": "andere"}}}
+=== names
+{"missing": "fehlt", "invite": "einladen", "nothing": "nichts", "apprenticeship": "ausbildung", "german": "englisch", "full_time": "vollzeit"}

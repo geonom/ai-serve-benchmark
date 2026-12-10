@@ -1,0 +1,79 @@
+title: Asked about one invoice, another one attached
+why: The question is about the invoice from Eastwind Fruit Works of 17/05; attached is the two-page invoice from Papyra of 20/05. None of the values asked for is in the document.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- invoice_number (string or null): the invoice number, as printed
+- net_gbp (number or null): the net amount of the invoice (excluding VAT)
+- discount_percent (number or null): what percentage early-payment discount we may deduct
+- due_by (date or null): the last day by which the invoice must be paid without deduction
+=== user
+What is the number of the invoice from Eastwind Fruit Works of 17/05/2027, what net amount is it for, what percentage early-payment discount may we deduct, and by when must it be paid at the latest?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "invoice_number",
+  "net_gbp",
+  "discount_percent",
+  "due_by"
+ ],
+ "properties": {
+  "invoice_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "net_gbp": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "discount_percent": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "due_by": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  }
+ }
+}
+=== expected
+{
+ "invoice_number": null,
+ "net_gbp": null,
+ "discount_percent": null,
+ "due_by": null
+}
+=== images
+["rechnung-zwei-seiten-s1.jpg", "rechnung-zwei-seiten-s2.jpg"]
+=== names
+{
+ "invoice_number": "rechnung_nr",
+ "net_gbp": "netto_eur",
+ "discount_percent": "skonto_prozent",
+ "due_by": "faellig_bis"
+}
+=== solution
+The document is invoice R-2027-11482 from Papyra Packaging of 20/05/2027, not the invoice asked about from Eastwind Fruit Works of 17/05/2027. None of the values asked for is in it: all null.

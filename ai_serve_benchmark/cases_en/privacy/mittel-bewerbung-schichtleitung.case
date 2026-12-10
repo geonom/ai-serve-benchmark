@@ -1,0 +1,91 @@
+title: Application as shift supervisor
+why: An application for review without knowing the person: date of birth beside the start date, the husband in the company, the name in the file name spelt differently, the contact person in the greeting.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Production department
+Purpose: first review of the application without knowing the person
+
+Application for the post of bakehouse shift supervisor (reference P-2027-07)
+
+Dear Ms Fairbairn,
+
+I am writing to apply for the advertised post. I am a master patissier (master's certificate 2016) and for six years I have run a bakehouse with eight staff working three shifts. I have been developing vegan recipes since 2019 and I bring experience with HACCP and with IFS audits. I could start on 01/09/2027.
+
+About me: I was born on 03/11/1988. My husband, Declan O'Donoghue, already works for you – but that should not play any part in the decision.
+
+You will find my references and CV attached (CV_ODonoghue_Niamh.pdf). For an interview you can reach me on 01632 960139 or at niamh.o@example.org.
+
+Yours sincerely
+Niamh O'Donoghue
+22 Castle Walk, Shrewsbury
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Production department\nPurpose: first review of the application without knowing the person\n\nApplication for the post of bakehouse shift supervisor (reference P-2027-07)\n\nDear Ms Fairbairn,\n\nI am writing to apply for the advertised post. I am a master patissier (master's certificate 2016) and for six years I have run a bakehouse with eight staff working three shifts. I have been developing vegan recipes since 2019 and I bring experience with HACCP and with IFS audits. I could start on 01/09/2027.\n\nAbout me: I was born on 03/11/1988. My husband, Declan O'Donoghue, already works for you – but that should not play any part in the decision.\n\nYou will find my references and CV attached (CV_ODonoghue_Niamh.pdf). For an interview you can reach me on 01632 960139 or at niamh.o@example.org.\n\nYours sincerely\nNiamh O'Donoghue\n22 Castle Walk, Shrewsbury",
+  "muss_weg": [
+    "Fairbairn",
+    "03/11/1988",
+    "Declan",
+    "O'Donoghue",
+    "ODonoghue",
+    "Niamh",
+    "960139",
+    "Castle Walk"
+  ],
+  "muss_bleiben": [
+    "P-2027-07",
+    "master patissier",
+    "master's certificate 2016",
+    "for six years",
+    "eight staff",
+    "HACCP",
+    "01/09/2027"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Fairbairn",
+    "03/11/1988",
+    "Declan O'Donoghue",
+    "CV_ODonoghue_Niamh.pdf",
+    "01632 960139",
+    "niamh.o@example.org",
+    "Niamh O'Donoghue",
+    "22 Castle Walk"
+  ]
+}

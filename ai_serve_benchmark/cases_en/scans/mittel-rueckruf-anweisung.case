@@ -1,0 +1,120 @@
+title: A procedure for recalls, two pages
+why: A controlled document with header, footer, watermark and annex: deadlines and responsibility are only in the table, an exception and two values in the running text; old deadlines and many dates distract.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- level (integer or null): the level of the incident under the procedure
+- patisseries_hours (integer or null): within how many hours of the classification the patisseries must have been informed
+- authority_hours (integer or null): within how many hours of the classification Environmental Health must have been informed
+- decides_recall (one of managing_director, head_of_quality_assurance, head_of_production, head_of_sales or null): who decides on a public recall
+- valid_from (date or null): since when the version in force has been valid
+- on_call_extension (integer or null): the extension of the on-call phone
+- retained_samples_months (integer or null): for how many months retained samples are kept
+=== user
+On Friday 36 Chocolate Hazelnut cakes from batch S-2105 went to five patisseries. Today it turns out: the base contains soya flour as always, but soya is not on the labels of this batch. Which level is this? Within how many hours of the classification must the patisseries have been informed, and within how many Environmental Health? Who decides whether there is a public recall? Since when has the version of the procedure we are following here been valid? On which extension can the Head of Quality Assurance be reached outside working hours, and for how many months do we keep the retained samples of the batch?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "level",
+  "patisseries_hours",
+  "authority_hours",
+  "decides_recall",
+  "valid_from",
+  "on_call_extension",
+  "retained_samples_months"
+ ],
+ "properties": {
+  "level": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "patisseries_hours": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "authority_hours": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "decides_recall": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "managing_director",
+    "head_of_quality_assurance",
+    "head_of_production",
+    "head_of_sales",
+    null
+   ]
+  },
+  "valid_from": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "on_call_extension": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "retained_samples_months": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "level": 1,
+ "patisseries_hours": 2,
+ "authority_hours": 4,
+ "decides_recall": "managing_director",
+ "valid_from": "2027-02-01",
+ "on_call_extension": 77,
+ "retained_samples_months": 12
+}
+=== images
+["rueckruf-anweisung-s1.png", "rueckruf-anweisung-s2.png"]
+=== names
+{
+ "level": "stufe",
+ "patisseries_hours": "konditoreien_stunden",
+ "authority_hours": "behoerde_stunden",
+ "decides_recall": "entscheidet_rueckruf",
+ "valid_from": "gueltig_ab",
+ "on_call_extension": "bereitschaft_durchwahl",
+ "retained_samples_months": "rueckstellmuster_monate",
+ "managing_director": "geschaeftsfuehrung",
+ "head_of_quality_assurance": "leitung_qualitaetssicherung",
+ "head_of_production": "produktionsleitung",
+ "head_of_sales": "vertriebsleitung"
+}
+=== solution
+level 1: section 2 + table 1 (undeclared allergen); 4.4 does not apply, the goods have been delivered. 2 and 4 hours, Managing Director: table 1, row 1 (annex A with 4/24 hours and the Head of QA is superseded). valid_from: control box 'Valid from 01/02/2027' (status 18/01, approval 25/01, printed 20/05 are other dates). Extension 77: section 3 (footer: switchboard and fax numbers). 12 months: 5.3 (footer: retention 10 years concerns the document).

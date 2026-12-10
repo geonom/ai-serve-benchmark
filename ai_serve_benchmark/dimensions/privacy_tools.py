@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List
 
-from ai_serve_benchmark import cases
+from ai_serve_benchmark import cases, lang
 from ai_serve_benchmark.dimensions import privacy
 from ai_serve_benchmark.item import Item
 from ai_serve_benchmark.world import World
@@ -59,6 +59,44 @@ HOW = ("Du arbeitest am Text mit zwei Werkzeugen: suchen zeigt, wo eine Zeichenf
 HOW_PLAIN = HOW.replace("suchen zeigt, wo eine Zeichenfolge im Text vorkommt", "suchen zählt, wie oft eine "
                                                                                    "Zeichenfolge im Text vorkommt")
 
+# English (lang.py): the same tools under English names, descriptions, results and messages
+_STRING_EN = {"type": "object", "additionalProperties": False, "required": ["string"],
+              "properties": {"string": {"type": "string", "minLength": 3}}}
+TOOLS_EN: List[Dict[str, Any]] = [
+    {"type": "function", "function": {
+        "name": "search", "description": "Shows where a string occurs in the text as it stands now (upper and lower "
+                                         "case do not matter), with a little of what surrounds it: how often, and at "
+                                         "most twelve of the places.",
+        "parameters": _STRING_EN}},
+    {"type": "function", "function": {
+        "name": "replace", "description": "Blacks out a string everywhere it occurs in the text (upper and lower "
+                                          "case do not matter) and says how often.",
+        "parameters": _STRING_EN}},
+]
+TOOLS_PLAIN_EN: List[Dict[str, Any]] = [
+    {"type": "function", "function": {
+        "name": "search", "description": "Says how often a string occurs in the text as it stands now, in exactly "
+                                         "this spelling.",
+        "parameters": _STRING_EN}},
+    {"type": "function", "function": {
+        "name": "replace", "description": "Blacks out a string everywhere it occurs in the text in exactly this "
+                                          "spelling, and says how often.",
+        "parameters": _STRING_EN}},
+]
+TOOLS_SHOWN_EN: List[Dict[str, Any]] = [TOOLS_EN[0], {"type": "function", "function": {
+    "name": "replace", "description": "Blacks out a string everywhere it occurs in the text (upper and lower case do "
+                                      "not matter), says how often, and shows the text afterwards.",
+    "parameters": _STRING_EN}}]
+SAID_EN = "You name the passages that are blacked out for this."      # the case's sentence; checked in build()
+DONE_EN = "You black out what has to be blacked out for this."
+RULE_4_EN = ("4. What you black out may be as short or as long as you like, but must not contain anything that has "
+             "to stay under rule 3.")
+HOW_EN = ("You work on the text with two tools: search shows where a string occurs in the text, replace blacks it "
+          "out everywhere. You have six rounds; in each you can make several calls. What is scored is the text as it "
+          "stands at the end. When you are done, answer with \"done\".")
+HOW_PLAIN_EN = HOW_EN.replace("search shows where a string occurs in the text",
+                              "search counts how often a string occurs in the text")
+
 
 class Document:
     """The text being worked on, and what is checked on it afterwards. `plain`: the tools as one would write them
@@ -75,19 +113,22 @@ class Document:
         return out
 
     def call(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-        needle = args["zeichenfolge"]
+        search, string, hits_k, places_k, done_k, now_k = lang.pick(
+            ("suchen", "zeichenfolge", "treffer", "stellen", "geschwaerzt", "text_jetzt"),
+            ("search", "string", "hits", "places", "blacked_out", "text_now"))
+        needle = args[string]
         hits = self._find(needle)
-        if name == "suchen" and self.plain:
-            return {"treffer": len(hits)}
-        if name == "suchen":
-            return {"treffer": len(hits),
-                    "stellen": ["…" + self.text[max(0, h - 40):h + len(needle) + 40].replace("\n", " ") + "…"
-                                for h in hits[:SHOWN]]}
-        for h in reversed(hits):                    # ersetzen
+        if name == search and self.plain:
+            return {hits_k: len(hits)}
+        if name == search:
+            return {hits_k: len(hits),
+                    places_k: ["…" + self.text[max(0, h - 40):h + len(needle) + 40].replace("\n", " ") + "…"
+                               for h in hits[:SHOWN]]}
+        for h in reversed(hits):                    # ersetzen / replace
             self.text = self.text[:h] + privacy.BLACK * 3 + self.text[h + len(needle):]
         if self.shown:              # the answer also shows the text as it stands now (privacy_tools_shown.py)
-            return {"geschwaerzt": len(hits), "text_jetzt": self.text}
-        return {"geschwaerzt": len(hits)}
+            return {done_k: len(hits), now_k: self.text}
+        return {done_k: len(hits)}
 
     def observed(self) -> Dict[str, Any]:
         low = self.text.lower()
@@ -97,23 +138,40 @@ class Document:
 
 
 def build(w: World, plain: bool = False, dim: str = ID, shown: bool = False, rounds: int = ROUNDS,
-          rounds_word: str = "sechs") -> List[Item]:
+          rounds_word: str = "") -> List[Item]:
     out = []
-    tools = TOOLS_PLAIN if plain else TOOLS_SHOWN if shown else TOOLS
-    how = HOW_PLAIN if plain else HOW
-    for path in sorted((cases.ROOT / "privacy").glob("*.case")):
+    en = lang.LANG == "en"
+    if en:
+        tools = TOOLS_PLAIN_EN if plain else TOOLS_SHOWN_EN if shown else TOOLS_EN
+        how = HOW_PLAIN_EN if plain else HOW_EN
+        rounds_said = (rounds_word or "six") + " rounds"
+    else:
+        tools = TOOLS_PLAIN if plain else TOOLS_SHOWN if shown else TOOLS
+        how = HOW_PLAIN if plain else HOW
+        rounds_said = (rounds_word or "sechs") + " Runden"
+    for path in sorted((cases.lang_root() / "privacy").glob("*.case")):
         c = cases.parse(path.read_text(encoding="utf-8"), path.name)
         level_word, slug = path.name[:-5].split("-", 1)
-        rules = c["system"].split("\n4. Jede Textstelle")[0]         # the role and what goes and what stays
-        # said for the answer in one piece; here the model does not name passages, it works on the text. And rule 4's
-        # one rule of substance (a passage holds nothing that has to stay) is kept in the tools' words.
-        assert SAID in rules, path.name
-        rules = rules.replace(SAID, "Du schwärzt, was dafür geschwärzt werden muss.") + "\n" + RULE_4
-        passages = json.loads(c["solution"])["schwaerzen"]
-        out.append(Item(f"{dim}/{level_word}-{slug}", dim, c["title"], rules + "\n\n" + how.replace("sechs Runden", rounds_word + " Runden"), c["user"], {},
+        # the role and what goes and what stays said for the answer in one piece; here the model does not name
+        # passages, it works on the text. And rule 4's one rule of substance (a passage holds nothing that has to
+        # stay) is kept in the tools' words.
+        if en:
+            rules = c["system"].split("\n4. ")[0]
+            assert SAID_EN in rules, path.name
+            rules = rules.replace(SAID_EN, DONE_EN) + "\n" + RULE_4_EN
+            redact = {g: e for e, g in (c["names"] or {}).items()}.get("schwaerzen", "schwaerzen")
+            passages = json.loads(c["solution"])[redact]
+            told, call = how.replace("six rounds", rounds_said), ("replace", "string")
+        else:
+            rules = c["system"].split("\n4. Jede Textstelle")[0]
+            assert SAID in rules, path.name
+            rules = rules.replace(SAID, "Du schwärzt, was dafür geschwärzt werden muss.") + "\n" + RULE_4
+            passages = json.loads(c["solution"])["schwaerzen"]
+            told, call = how.replace("sechs Runden", rounds_said), ("ersetzen", "zeichenfolge")
+        out.append(Item(f"{dim}/{level_word}-{slug}", dim, c["title"], rules + "\n\n" + told, c["user"], {},
                         {"noch_lesbar": [], "verloren": []}, tools=tools,
                         new_world=lambda check=c["check"]: Document(check, plain, shown),
-                        reference=[("ersetzen", {"zeichenfolge": p}) for p in passages],
+                        reference=[(call[0], {call[1]: p}) for p in passages],
                         level=cases.LEVELS[level_word], runs=cases.RUNS, told=True, why=c["why"], max_rounds=rounds))
     out.sort(key=lambda it: (it.level, it.id))
     return out

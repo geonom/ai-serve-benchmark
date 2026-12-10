@@ -24,6 +24,10 @@ from ai_serve_benchmark.dimensions import ALL
 from ai_serve_benchmark.world import World
 
 RUNS, QUICK_RUNS = 12, 5
+# the mini test (owner 2026-12-10, for new models that take hours): the quick test with two runs a case. Over 27 quick
+# tests (17 models in German, 10 in English) two runs kept the overall rating within 2 points on average (6 at most) and
+# the order of the models almost unchanged (Spearman 0.99); what it cannot give is a task's reliability (6 runs a task).
+MINI_RUNS = 2
 TIMEOUT_S = 600
 RETRIES, RETRY_WAIT_S = 4, 25   # ai-serve's 507 (no GPU room right now: a model used < 20 s ago stays): wait, ask again
 # where thinking helps (2026-12-08, the median over eight models of solved runs with minus without thinking): tables
@@ -191,7 +195,7 @@ def fixed_cases(dim: Any) -> bool:
 def quick_cases() -> Dict[str, List[str]]:
     """The quick test's case per level and task (cases/quick.json)."""
     from ai_serve_benchmark import cases as case_files
-    path = case_files.ROOT / "quick.json"
+    path = case_files.ROOT / "quick.json"          # the same choice in both languages
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return {k: v for k, v in data.items() if not k.startswith("_")}
 
@@ -202,17 +206,21 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         gpu: Optional[str] = None, max_tokens: Optional[int] = None, hand_written: bool = False,
         parallel_tool_calls: bool = False, lenient_tool_calls: bool = False, first_seed: int = 1,
         allow_generated: bool = True, effort: Optional[str] = None, per_level: Optional[int] = None,
-        think_dims: Optional[Iterable[str]] = None, effort_on: Optional[str] = None
-        ) -> Dict[str, Any]:
+        think_dims: Optional[Iterable[str]] = None, effort_on: Optional[str] = None, lang: str = "de",
+        mini: Optional[int] = None) -> Dict[str, Any]:
+    from ai_serve_benchmark import lang as L
+    L.use(lang)          # cases/ or cases_en/, and every text a module writes itself
     if style not in fields.STYLES:
         raise ValueError(f"prompt style must be one of {', '.join(fields.STYLES)}")
     base = base_url.rstrip("/")
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     runs = QUICK_RUNS if quick else RUNS
+    if mini:
+        runs = min(runs, mini)
     started = dt.datetime.now()
     version = _get(base, "/api/version", headers, transport)
     result: Dict[str, Any] = {
-        "model": model, "thinking": thinking, "runs": runs, "world_seed": world_seed, "first_seed": first_seed, "base_url": base,
+        "model": model, "thinking": thinking, "runs": runs, "lang": lang, "mini": mini, "world_seed": world_seed, "first_seed": first_seed, "base_url": base,
         "gpu_asked": gpu, "hand_written": hand_written, "drawn": [], "reasoning_effort": effort, "per_level": per_level,
         "think_dims": sorted(think_dims) if think_dims is not None else None,
         # the harness reads tool calls the server left in the text (toolread.py); off = only the server's reading
@@ -385,95 +393,111 @@ def run(base_url: str, model: str, thinking: bool = False, quick: bool = False, 
         return _save(result, out_dir, started)
 
     base_thinking = thinking
-    for dim in ALL:
-        if only and dim.ID not in only:
-            continue
-        if think_dims is not None:      # targeted: thinking only where it helps; ask() reads this per dimension
-            thinking = dim.ID in set(think_dims)
-        why_not = getattr(dim, "available", lambda: "")()
-        if why_not:
-            result["skipped"][dim.ID] = why_not
-            continue
-        if hand_written and not fixed_cases(dim):
-            if not allow_generated:
-                result["skipped"][dim.ID] = "no fixed cases yet (--generated runs its cases drawn from the world seed)"
+    try:
+        for dim in ALL:
+            if only and dim.ID not in only:
                 continue
-            result["drawn"].append(dim.ID)
-        rec = sampling.recommended(model, thinking, dim.SAMPLING_TASK)
-        result["sampling"][dim.SAMPLING_TASK] = {"params": rec.params, "source": rec.source}
-        items: Dict[str, Dict[str, Any]] = {}
-        dim_t0 = time.monotonic()
-        # hand-written cases (cases.py) where the dimension has them and they are asked for; else its own items
-        from ai_serve_benchmark import cases as case_files
-        built = (case_files.load(dim.ID) if hand_written and case_files.has(dim.ID) and dim.ID not in result["drawn"]
-                 else dim.build(world))
-        if per_level:           # the quick test (owner 2026-12-08): fewer cases, the same five runs each
-            chosen = quick_cases().get(dim.ID) if per_level == 1 else None
-            if chosen:          # the representative case per level, fixed in cases/quick.json
-                built = [it for it in built if it.id.split("/", 1)[1] in chosen]
-            else:
-                seen: Dict[Any, int] = {}
-                built = [it for it in built if seen.setdefault(it.level, 0) < per_level
-                         and not seen.__setitem__(it.level, seen[it.level] + 1)]
-        for it in built:
-            entry = items[it.id] = {"title": it.title, "prompt": I.shown(it, style), "attempts": []}
-            if it.level:
-                entry["level"] = it.level         # several hand-written cases can share a level
-            if it.why:
-                entry["why"] = it.why
-            if it.meta:
-                entry["meta"] = it.meta           # for counting afterwards; the model never saw it
-            n_runs = runs if not it.runs else min(it.runs, runs)      # a hand-written case: asked it.runs times
-            # the very first item starts with GIVE_UP_AFTER runs alone, so a server that never answers is noticed
-            alone = n_runs if parallel <= 1 else min(n_runs, GIVE_UP_AFTER) if asked == 0 else 1
-            for seed in range(1, alone + 1):          # alone: these give the speed figures
-                attempt = ask(it, seed, rec.params, timed=True)
-                entry["attempts"].append(attempt)
-                if "error" in attempt and it.images and len(items) == 1 and seed == 1:
-                    # the first picture was refused: this model (or server) takes no pictures -- noted, not scored 0
-                    result["skipped"][dim.ID] = f"the model takes no pictures: {attempt['error'][:200]}"
+            if think_dims is not None:      # targeted: thinking only where it helps; ask() reads this per dimension
+                thinking = dim.ID in set(think_dims)
+            why_not = getattr(dim, "available", lambda: "")()
+            if why_not:
+                result["skipped"][dim.ID] = why_not
+                continue
+            if hand_written and not fixed_cases(dim):
+                if not allow_generated:
+                    result["skipped"][dim.ID] = "no fixed cases yet (--generated runs its cases drawn from the world seed)"
+                    continue
+                result["drawn"].append(dim.ID)
+            rec = sampling.recommended(model, thinking, dim.SAMPLING_TASK)
+            result["sampling"][dim.SAMPLING_TASK] = {"params": rec.params, "source": rec.source}
+            items: Dict[str, Dict[str, Any]] = {}
+            dim_t0 = time.monotonic()
+            # hand-written cases (cases.py) where the dimension has them and they are asked for; else its own items
+            from ai_serve_benchmark import cases as case_files
+            built = (case_files.load(dim.ID) if hand_written and case_files.has(dim.ID) and dim.ID not in result["drawn"]
+                     else dim.build(world))
+            if per_level:           # the quick test (owner 2026-12-08): fewer cases, the same five runs each
+                chosen = quick_cases().get(dim.ID) if per_level == 1 else None
+                if chosen:          # the representative case per level, fixed in cases/quick.json
+                    built = [it for it in built if it.id.split("/", 1)[1] in chosen]
+                else:
+                    seen: Dict[Any, int] = {}
+                    built = [it for it in built if seen.setdefault(it.level, 0) < per_level
+                             and not seen.__setitem__(it.level, seen[it.level] + 1)]
+            for it in built:
+                entry = items[it.id] = {"title": it.title, "prompt": I.shown(it, style), "attempts": []}
+                if it.level:
+                    entry["level"] = it.level         # several hand-written cases can share a level
+                if it.why:
+                    entry["why"] = it.why
+                if it.meta:
+                    entry["meta"] = it.meta           # for counting afterwards; the model never saw it
+                n_runs = runs if not it.runs else min(it.runs, runs)      # a hand-written case: asked it.runs times
+                # the very first item starts with GIVE_UP_AFTER runs alone, so a server that never answers is noticed
+                alone = n_runs if parallel <= 1 else min(n_runs, GIVE_UP_AFTER) if asked == 0 else 1
+                for seed in range(1, alone + 1):          # alone: these give the speed figures
+                    attempt = ask(it, seed, rec.params, timed=True)
+                    entry["attempts"].append(attempt)
+                    if "error" in attempt and it.images and len(items) == 1 and seed == 1:
+                        # the first picture was refused: this model (or server) takes no pictures -- noted, not scored 0
+                        result["skipped"][dim.ID] = f"the model takes no pictures: {attempt['error'][:200]}"
+                        break
+                    failed_in_a_row = failed_in_a_row + 1 if "error" in attempt else 0
+                    if failed_in_a_row >= (GIVE_UP_AFTER if not loaded else GIVE_UP_AFTER_LATER):
+                        return _stop(attempt["error"])
+                if dim.ID in result["skipped"]:
                     break
-                failed_in_a_row = failed_in_a_row + 1 if "error" in attempt else 0
-                if failed_in_a_row >= (GIVE_UP_AFTER if not loaded else GIVE_UP_AFTER_LATER):
-                    return _stop(attempt["error"])
+                rest = range(alone + 1, n_runs + 1)
+                if rest:                                   # side by side: these only add to the statistics
+                    with ThreadPoolExecutor(max_workers=parallel) as pool:
+                        batch = list(pool.map(lambda sd: ask(it, sd, rec.params, timed=False), rest))
+                    entry["attempts"] += batch
+                    for a in batch:
+                        failed_in_a_row = failed_in_a_row + 1 if "error" in a else 0
+                    if failed_in_a_row >= GIVE_UP_AFTER_LATER:
+                        return _stop(batch[-1]["error"])
+                if it.tests:                               # run the answers' code in its box, one after another
+                    browser = getattr(dim, "BROWSER", True)     # the browser sandbox, or the dimension's own box
+                    if browser and not box:
+                        box.append(sandbox.Sandbox().__enter__())
+                    todo = [a for a in entry["attempts"] if "error" not in a]
+                    if getattr(dim, "CHECKS_APART", False):     # each answer checked in a process of its own: all at once
+                        with ThreadPoolExecutor(max_workers=max(1, len(todo))) as pool:
+                            done = list(pool.map(lambda a: dim.check(I.for_run(it, a.get("seed", 1)), a.get("answer"), None),
+                                                 todo))
+                        for a, got in zip(todo, done):
+                            a.update(got)
+                    for a in ([] if getattr(dim, "CHECKS_APART", False) else todo):
+                        # a task that draws its case per run has that run's own test calls
+                        a.update(dim.check(I.for_run(it, a.get("seed", 1)), a.get("answer"),
+                                           box[0] if browser else None))
+                progress(f"{it.id}: {sum(a['passed'] for a in entry['attempts'])}/{n_runs}")
             if dim.ID in result["skipped"]:
-                break
-            rest = range(alone + 1, n_runs + 1)
-            if rest:                                   # side by side: these only add to the statistics
-                with ThreadPoolExecutor(max_workers=parallel) as pool:
-                    batch = list(pool.map(lambda sd: ask(it, sd, rec.params, timed=False), rest))
-                entry["attempts"] += batch
-                for a in batch:
-                    failed_in_a_row = failed_in_a_row + 1 if "error" in a else 0
-                if failed_in_a_row >= GIVE_UP_AFTER_LATER:
-                    return _stop(batch[-1]["error"])
-            if it.tests:                               # run the answers' code in its box, one after another
-                browser = getattr(dim, "BROWSER", True)     # the browser sandbox, or the dimension's own box
-                if browser and not box:
-                    box.append(sandbox.Sandbox().__enter__())
-                todo = [a for a in entry["attempts"] if "error" not in a]
-                if getattr(dim, "CHECKS_APART", False):     # each answer checked in a process of its own: all at once
-                    with ThreadPoolExecutor(max_workers=max(1, len(todo))) as pool:
-                        done = list(pool.map(lambda a: dim.check(I.for_run(it, a.get("seed", 1)), a.get("answer"), None),
-                                             todo))
-                    for a, got in zip(todo, done):
-                        a.update(got)
-                for a in ([] if getattr(dim, "CHECKS_APART", False) else todo):
-                    # a task that draws its case per run has that run's own test calls
-                    a.update(dim.check(I.for_run(it, a.get("seed", 1)), a.get("answer"),
-                                       box[0] if browser else None))
-            progress(f"{it.id}: {sum(a['passed'] for a in entry['attempts'])}/{n_runs}")
-        if dim.ID in result["skipped"]:
-            continue
-        summary = summarise(items)
-        summary["speed"]["seconds"] = round(time.monotonic() - dim_t0, 1)       # wall time of the dimension
-        result["dimensions"][dim.ID] = {"title": dim.TITLE, **summary, "items": items, "thinking": thinking,
-                                        "max_tokens": max(max_tokens or MAX_TOKENS[thinking], limits.get(dim.ID, 0))}
-        if summary["reliability"]["errors"]:
-            result["incomplete"] = True       # some runs got no answer from the server: left out of the scores
+                continue
+            summary = summarise(items)
+            summary["speed"]["seconds"] = round(time.monotonic() - dim_t0, 1)       # wall time of the dimension
+            result["dimensions"][dim.ID] = {"title": dim.TITLE, **summary, "items": items, "thinking": thinking,
+                                            "max_tokens": max(max_tokens or MAX_TOKENS[thinking], limits.get(dim.ID, 0))}
+            if summary["reliability"]["errors"]:
+                result["incomplete"] = True       # some runs got no answer from the server: left out of the scores
+            # written after every task (owner 2026-12-10): a run of hours that is stopped keeps what is done
+            result["partial"] = True
+            _save(result, out_dir, started)
+    except (KeyboardInterrupt, SystemExit) as stop:
+        # stopped by hand (Ctrl+C, kill): what is done is saved before the run goes
+        result["error"] = f"stopped before the end ({type(stop).__name__})"
+        result["incomplete"] = result["partial"] = True
+        if box:
+            try:
+                box[0].__exit__(None, None, None)
+            except Exception:
+                pass
+        _save(result, out_dir, started)
+        raise
     thinking = base_thinking
     if box:
         box[0].__exit__(None, None, None)
+    result["partial"] = False
     return _save(result, out_dir, started)
 
 
@@ -483,7 +507,9 @@ def _save(result: Dict[str, Any], out_dir: Path, started: dt.datetime) -> Dict[s
     style = "" if result.get("prompt_style", "describe") == "describe" else f"-{result['prompt_style']}"
     mode = "targeted" if result.get("think_dims") is not None else ("think" if result["thinking"] else "nothink")
     quick = f"-quick{result['per_level']}" if result.get("per_level") else ""
-    name = f"{started:%Y%m%d-%H%M%S}-{_slug(result['model'])}-{mode}{quick}{style}.json"
+    quick += f"-mini{result['mini']}" if result.get("mini") else ""
+    lang = "" if result.get("lang", "de") == "de" else f"-{result['lang']}"
+    name = f"{started:%Y%m%d-%H%M%S}-{_slug(result['model'])}-{mode}{quick}{style}{lang}.json"
     (out_dir / name).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     result["file"] = str(out_dir / name)
     return result
@@ -491,6 +517,8 @@ def _save(result: Dict[str, Any], out_dir: Path, started: dt.datetime) -> Dict[s
 
 def recheck(saved: Dict[str, Any]) -> Dict[str, Any]:
     """A saved result scored again with today's checks, from its stored answers (no model needed)."""
+    from ai_serve_benchmark import lang as L
+    L.use(saved.get("lang", "de"))
     world = World(saved.get("world_seed", 1))
     gold = {it.id: it for dim in ALL for it in dim.build(world)}
     out = dict(saved, dimensions={})

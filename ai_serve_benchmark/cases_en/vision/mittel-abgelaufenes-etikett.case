@@ -1,0 +1,60 @@
+title: Checking three labels for their dates
+why: Three labels, one is past its date; the question does not say whether one is, that only follows from today's date.
+=== system
+You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.
+
+Read the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.
+
+Answer only with the JSON object.
+=== user
+Please check the labels in the photo: has a best-before date already passed? If so, give the batch and flavour; if not, give null for both.
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "batch",
+  "flavour"
+ ],
+ "properties": {
+  "batch": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "flavour": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "enum": [
+    "classic",
+    "lemon_poppy",
+    "blueberry",
+    "chocolate_hazelnut",
+    "mango_passion_fruit",
+    null
+   ]
+  }
+ }
+}
+=== expected
+{
+ "batch": "L9056-B",
+ "flavour": "blueberry"
+}
+=== images
+["mittel-abgelaufenes-etikett.jpg"]
+=== names
+{
+ "batch": "charge",
+ "flavour": "sorte",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja"
+}
+=== solution
+Read off the picture (see expected); the picture was drawn once and is fixed.

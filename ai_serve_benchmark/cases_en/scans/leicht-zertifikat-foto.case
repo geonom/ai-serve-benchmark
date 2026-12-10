@@ -1,0 +1,79 @@
+title: A vegan certificate as a phone photo
+why: A certificate photographed at an angle: an item is in the table, the small print below excludes its 25 kg packs; six similar seal numbers and five further dates.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.
+5. Anything written into a document by hand counts according to the rules the document itself sets for it.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- certificate_number (string or null): the number of the certificate, as printed
+- valid_until (date or null): up to which day the certificate is valid
+- seal_number (string or null): the seal number for hazelnut butter, dark, as printed
+- brittle_sack_covered (yes/no or null): whether the fine hazelnut brittle in the 25 kg sack is covered by the certificate
+=== user
+What is the number of the certificate, and until when is it valid? Which seal number must be on the dark hazelnut butter? We buy the fine hazelnut brittle in the 25 kg sack from them – is it covered by the certificate?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "certificate_number",
+  "valid_until",
+  "seal_number",
+  "brittle_sack_covered"
+ ],
+ "properties": {
+  "certificate_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "valid_until": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "format": "date"
+  },
+  "seal_number": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "brittle_sack_covered": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  }
+ }
+}
+=== expected
+{
+ "certificate_number": "PZV-2027-00418",
+ "valid_until": "2028-03-14",
+ "seal_number": "V-3115-25",
+ "brittle_sack_covered": false
+}
+=== images
+["zertifikat-foto.jpg"]
+=== names
+{
+ "certificate_number": "zertifikat_nr",
+ "valid_until": "gueltig_bis",
+ "seal_number": "siegel_nr",
+ "brittle_sack_covered": "krokant_sack_erfasst"
+}
+=== solution
+Below the title: certificate no. PZV-2027-00418 (AB-27-0193 is the audit report, Z-01 the form). Validity 15/03/2027 to 14/03/2028 (audit 02/03/2027, initial certification 12/04/2024, surveillance audit 15/09/2027, issue 18/03/2027 are other dates). Table, row 3115 hazelnut butter, dark, roasted: V-3115-25 (V-3110-24 is hazelnut butter, light). Hazelnut brittle, fine is in the table only with bag 1 kg and carton 5 kg; the scope below the table excludes bulk packs of 20 kg and over and expressly hazelnut brittle, fine, in the 25 kg sack -> false.

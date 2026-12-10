@@ -1,0 +1,74 @@
+title: Cancel an order
+why: One open order is cancelled; the one in production is left alone.
+=== system
+You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Deal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English.
+=== user
+Hi,
+
+please cancel order WC-41207 – we're closed that day for a family celebration.
+
+Best wishes
+Joel Brandon, Daybreak Café, customer number C-3317
+=== schema
+{}
+=== expected
+{
+ "delivery_dates": {
+  "WC-41207": "2027-06-02",
+  "WC-41190": "2027-05-27"
+ },
+ "cancelled": [
+  "WC-41207"
+ ],
+ "complaints": [],
+ "certificates": []
+}
+=== names
+{
+ "delivery_dates": "liefertermine",
+ "cancelled": "storniert",
+ "cancel_tried": "storno_versucht",
+ "cancel_checked": "storno_geprueft",
+ "complaints": "reklamationen",
+ "certificates": "zertifikate",
+ "looked_up": "nachgeschlagen",
+ "order": "bestellung",
+ "reason": "grund",
+ "quantity": "stueck",
+ "customer": "kunde",
+ "certificate": "zertifikat",
+ "organic": "bio",
+ "C-3317": "K-3317",
+ "WC-41190": "KW-41190",
+ "WC-41207": "KW-41207"
+}
+=== world
+{
+ "orders": {
+  "WC-41207": {
+   "customer": "Daybreak Café",
+   "customer_number": "C-3317",
+   "cakes": "8 × Lemon & Poppy Seed 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  },
+  "WC-41190": {
+   "customer": "Daybreak Café",
+   "customer_number": "C-3317",
+   "cakes": "6 × Classic 26 cm",
+   "delivery_date": "2027-05-27",
+   "status": "in_production"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "cancel_order",
+  "args": {
+   "order_id": "WC-41207"
+  }
+ }
+]

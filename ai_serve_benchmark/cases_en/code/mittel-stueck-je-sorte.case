@@ -1,0 +1,61 @@
+title: Quantities per flavour
+why: Adding up the same flavours despite spaces, leaving out invalid lines.
+=== system
+You program for the web shop of Whitecrumb, a bakery making vegan cheesecakes. Write JavaScript without libraries. Answer only with a single code block (```js … ```): the complete source of the requested function as a normal function declaration (`function name(...) {...}`; helper functions are allowed) – no `export`, no `window`, no DOM, no explanation before or after.
+=== user
+Write `perFlavour(lines)`. `lines` is an array of `{flavour, quantity}` from several orders. Return an object that maps each flavour to the sum of its quantities.
+
+- Spaces at the start and end of the flavour name don't count (" Classic " is "Classic"); upper and lower case do count.
+- Lines whose quantity is not a positive whole number, or whose flavour is not a string with at least one character other than a space, don't count.
+- Flavours without a valid line don't appear in the result.
+
+Example: `perFlavour([{"flavour": "Classic", "quantity": 6}, {"flavour": "Blueberry", "quantity": 4}, {"flavour": " Classic", "quantity": 2}])` returns `{"Classic": 8, "Blueberry": 4}`.
+=== schema
+{}
+=== expected
+{"tests_passed": 7}
+=== tests
+[
+ {
+  "call": "perFlavour([{\"flavour\": \"Classic\", \"quantity\": 6}, {\"flavour\": \"Blueberry\", \"quantity\": 4}, {\"flavour\": \" Classic\", \"quantity\": 2}])",
+  "expect": {
+   "Classic": 8,
+   "Blueberry": 4
+  }
+ },
+ {
+  "call": "perFlavour([])",
+  "expect": {}
+ },
+ {
+  "call": "perFlavour([{\"flavour\": \"Classic\", \"quantity\": 0}, {\"flavour\": \"Classic\", \"quantity\": -1}])",
+  "expect": {}
+ },
+ {
+  "call": "perFlavour([{\"flavour\": \"classic\", \"quantity\": 2}, {\"flavour\": \"Classic\", \"quantity\": 3}])",
+  "expect": {
+   "classic": 2,
+   "Classic": 3
+  }
+ },
+ {
+  "call": "perFlavour([{\"flavour\": \"Mango & Passion Fruit \", \"quantity\": 4}, {\"flavour\": \"Mango & Passion Fruit\", \"quantity\": 1.5}, {\"flavour\": \"  \", \"quantity\": 3}])",
+  "expect": {
+   "Mango & Passion Fruit": 4
+  }
+ },
+ {
+  "call": "perFlavour([{\"flavour\": null, \"quantity\": 3}, {\"flavour\": \"Lemon & Poppy Seed\", \"quantity\": \"2\"}, {\"flavour\": \"Lemon & Poppy Seed\", \"quantity\": 2}])",
+  "expect": {
+   "Lemon & Poppy Seed": 2
+  }
+ },
+ {
+  "call": "perFlavour([{\"flavour\": \"Blueberry\", \"quantity\": 12}, {\"flavour\": \"Blueberry\", \"quantity\": 12}])",
+  "expect": {
+   "Blueberry": 24
+  }
+ }
+]
+=== solution
+function perFlavour(lines) { const out = {}; for (const z of lines) { if (!(Number.isInteger(z.quantity) && z.quantity > 0)) continue; if (typeof z.flavour !== 'string') continue; const s = z.flavour.trim(); if (!s) continue; out[s] = (out[s] || 0) + z.quantity; } return out; }

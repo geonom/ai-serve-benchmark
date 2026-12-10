@@ -1,0 +1,116 @@
+title: Loading bay plan for seven deliveries
+why: Putting deliveries into loading bay windows with driver times, pallet limits, a shared lorry, a separation and an order; two addenda change a pallet count and a driver's time.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+From: Tom (Warehouse)
+Subject: Loading bay plan for the deliveries on Wednesday 26 May
+
+On Wednesday we have five time windows at the loading bay: 07:00, 08:00, 09:00, 10:00 and 11:00. We can handle at most 10 pallets per window. In the 09:00 window the forklift is away for its inspection, so with the pallet truck only 4 pallets are possible. A delivery is unloaded in one window, not split.
+
+Booked in:
+| Delivery | Supplier | Goods | Pallets | earliest possible window | latest possible window |
+|---|---|---|---|---|---|
+| D1 | Kentish Fruit Growers | blueberries, frozen | 6 | 07:00 | 10:00 |
+| D2 | Hanse Nut Imports | cashew nuts | 8 | 08:00 | 11:00 |
+| D3 | Northern Cartons | single boxes | 5 | 07:00 | 11:00 |
+| D4 | Wendover Oil Mill | coconut oil | 4 | 07:00 | 10:00 |
+| D5 | Brandt Haulage | dates | 3 | 08:00 | 11:00 |
+| D6 | Brandt Haulage | agave syrup | 2 | 08:00 | 11:00 |
+| D7 | Sanderson's Mill | oat flakes, certified nut-free | 4 | 07:00 | 08:00 |
+
+Also:
+- D5 and D6 come on the same lorry, so in the same window.
+- The cashew nuts (D2) and the certified nut-free oat flakes (D7) must not be at the loading bay in the same window.
+- The boxes (D3) need the floor space where the coconut oil (D4) is repacked beforehand: D3 goes into a later window than D4.
+
+Addendum from this afternoon:
+- Hanse Nut Imports are bringing 10 pallets instead of 8.
+- The driver from Kentish Fruit Growers cannot make it before the 09:00 window.
+
+Please assign each delivery to a window.
+
+Identifiers for the plan – items: D1, D2, D3, D4, D5, D6, D7. Slots: 07:00, 08:00, 09:00, 10:00, 11:00.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": {"D1": 6, "D2": 10, "D3": 5, "D4": 4, "D5": 3, "D6": 2, "D7": 4},
+  "slots": ["07:00", "08:00", "09:00", "10:00", "11:00"],
+  "allowed": {"D1": ["09:00", "10:00"], "D2": ["08:00", "09:00", "10:00", "11:00"], "D4": ["07:00", "08:00", "09:00", "10:00"], "D5": ["08:00", "09:00", "10:00", "11:00"], "D6": ["08:00", "09:00", "10:00", "11:00"], "D7": ["07:00", "08:00"]},
+  "capacity": [
+    {"max": 10},
+    {"slots": ["09:00"], "max": 4}
+  ],
+  "same": [
+    ["D5", "D6"]
+  ],
+  "apart": [
+    ["D2", "D7"]
+  ],
+  "after": [
+    ["D3", "D4"]
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "After the addenda: D2 has 10 pallets and fills a window on its own (not 09:00, only 4 fit there); D1 is possible from 09:00, so with 6 pallets only at 10:00. 07:00: D4 + D7 = 8. 08:00: D2 = 10, apart from D7. 10:00: D1 = 6. 11:00: D3 + D5 + D6 = 10, D3 after D4, D5 and D6 together.",
+  "plan": [
+    {"item": "D1", "slot": "10:00"},
+    {"item": "D2", "slot": "08:00"},
+    {"item": "D3", "slot": "11:00"},
+    {"item": "D4", "slot": "07:00"},
+    {"item": "D5", "slot": "11:00"},
+    {"item": "D6", "slot": "11:00"},
+    {"item": "D7", "slot": "07:00"}
+  ]
+}

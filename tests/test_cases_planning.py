@@ -125,3 +125,92 @@ def test_not_after_unless_something_lies_between():
     assert broken(check, a="drei", b="zwei", c="eins")                   # c before both does not help
     never = dict(BASE, not_after=[{"things": ["a"], "after": ["b"]}])
     assert broken(never, a="drei", b="eins", c="zwei") == ["a liegt nicht vor b"]
+
+
+# ---- the English cases (cases_en/planning, lang.py): the same checker, judged the same way ----
+
+def _english_items():
+    from ai_serve_benchmark import lang
+    lang.use("en")
+    try:
+        return cases.load("planning", cases.ROOT_EN) if (cases.ROOT_EN / "planning").is_dir() else []
+    finally:
+        lang.use("de")
+
+
+EN_ITEMS = _english_items()
+EN_FILES = {p.stem: cases.parse(p.read_text(encoding="utf-8"), p.name)
+            for p in (cases.ROOT_EN / "planning").glob("*.case")}
+
+
+def test_the_english_cases_share_one_prompt_and_one_schema_with_english_field_names():
+    assert sorted(EN_FILES) == sorted(CHECKS)
+    assert len({it.system for it in EN_ITEMS}) == 1 and len({json.dumps(it.schema) for it in EN_ITEMS}) == 1
+    for it in EN_ITEMS:
+        assert "Today is Monday 24 May 2027." in it.system and "\n\nAnswer only with the JSON object.\n" in it.system
+        assert it.expected == {"verstoesse": []} and it.derive
+        assert list(it.schema["properties"]) == ["reasoning", "plan"]
+        for name in ("reasoning", "plan", "item", "slot"):
+            assert f"- {name} (" in it.system
+        assert EN_FILES[it.id.split("/")[1]]["names"] == {"reasoning": "ueberlegung", "plan": "plan",
+                                                          "item": "posten", "slot": "platz"}
+
+
+@pytest.mark.parametrize("it", EN_ITEMS, ids=lambda it: it.id)
+def test_an_english_plan_in_solution_passes_and_a_bad_one_fails(it):
+    answer = json.loads(it.reference)
+    assert I.schema_error(it.schema, answer) is None
+    assert it.derive(answer) == {"verstoesse": []} and I.check(it, json.dumps(answer))["passed"]
+    shouting = {"plan": [{"item": f" {e['item'].upper()} ", "slot": e["slot"].upper()} for e in answer["plan"]]}
+    assert it.derive(shouting) == {"verstoesse": []}
+    check = EN_FILES[it.id.split("/")[1]]["check"]
+    missing = it.derive({"reasoning": "", "plan": []})["verstoesse"]
+    assert len(missing) == len(check["things"]) and all("fehlt im Plan" in v for v in missing)
+    assert it.derive({"plan": [{"posten": e["item"], "platz": e["slot"]} for e in answer["plan"]]})["verstoesse"] \
+        == [] and not I.check(it, json.dumps({"reasoning": "", "plan": [{"posten": e["item"], "platz": e["slot"]}
+                                                                        for e in answer["plan"]]}))["passed"]
+    if it.level > 1:
+        first = {"reasoning": "", "plan": [{"item": t, "slot": check["slots"][0]} for t in check["things"]]}
+        assert it.derive(first)["verstoesse"] and not I.check(it, json.dumps(first))["passed"]
+
+
+@pytest.mark.parametrize("it", EN_ITEMS, ids=lambda it: it.id)
+def test_an_english_case_has_the_conditions_of_its_german_twin(it):
+    slug = it.id.split("/")[1]
+    en, de = EN_FILES[slug]["check"], CHECKS[slug]
+    last = it.user.strip().splitlines()[-1]
+    assert last.startswith("Identifiers for the plan")
+    assert all(slot in last for slot in en["slots"]) and all(thing in it.user for thing in en["things"])
+    assert len(en["slots"]) == len(de["slots"]) and set(en) == set(de)
+    # the same conditions under other ids: the ids map one to one, in the order they are first named
+    def ids(check):
+        out = []
+        def walk(v):
+            if isinstance(v, str):
+                out.append(v)
+            elif isinstance(v, list):
+                for x in v:
+                    walk(x)
+            elif isinstance(v, dict):
+                for k, x in v.items():
+                    if k not in ("max", "unless_between"):
+                        walk(x)
+                    if k == "unless_between":
+                        out.append(x)
+        for key in sorted(check):
+            v = check[key]
+            if isinstance(v, dict):
+                for k, x in v.items():
+                    out.append(k)
+                    if not isinstance(x, int):
+                        walk(x)
+            else:
+                walk(v)
+        return out
+    en_ids, de_ids = ids(en), ids(de)
+    mapping = dict(zip(en_ids, de_ids))
+    assert len(en_ids) == len(de_ids) and [mapping[x] for x in en_ids] == de_ids
+    assert len(set(mapping.values())) == len(mapping)
+    sizes = lambda c: list(c["things"].values()) if isinstance(c["things"], dict) else []
+    assert sizes(en) == sizes(de)
+    assert json.dumps([c.get("max") for c in en.get("capacity", [])]) == json.dumps([c.get("max") for c in de.get("capacity", [])])

@@ -1,0 +1,53 @@
+title: Two weeks compared: the largest increase
+why: Two weeks side by side: the largest increase has to be worked out.
+=== system
+You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.
+
+Read the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.
+
+Answer only with the JSON object.
+=== user
+Which flavour went up most compared with last week, and by how many cakes?
+=== schema
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "flavour",
+  "increase"
+ ],
+ "properties": {
+  "flavour": {
+   "type": "string",
+   "enum": [
+    "classic",
+    "lemon_poppy",
+    "blueberry",
+    "chocolate_hazelnut",
+    "mango_passion_fruit"
+   ]
+  },
+  "increase": {
+   "type": "integer"
+  }
+ }
+}
+=== expected
+{
+ "flavour": "chocolate_hazelnut",
+ "increase": 60
+}
+=== images
+["schwer-zwei-wochen.png"]
+=== names
+{
+ "flavour": "sorte",
+ "increase": "zuwachs",
+ "classic": "klassik",
+ "lemon_poppy": "zitrone_mohn",
+ "blueberry": "blaubeere",
+ "chocolate_hazelnut": "schoko_haselnuss",
+ "mango_passion_fruit": "mango_maracuja"
+}
+=== solution
+Read off the picture (see expected); the picture was drawn once and is fixed.

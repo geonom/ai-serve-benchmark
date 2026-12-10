@@ -1,0 +1,175 @@
+title: Cocoa nobody ordered
+why: An article was delivered, accepted by the warehouse and invoiced, but is not in the purchase order.
+=== system
+You work in accounts at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+For a supplier's invoice you receive our purchase order, the documents showing what arrived, and the invoice, sometimes further papers. Check the invoice: what is wrong with it, and what amount do we pay for it?
+
+Rules:
+1. Ordered is what is in our purchase order, at the prices and terms of the order and of the agreement it refers to (quotation, price list, framework agreement). A later change applies if both sides have agreed to it in writing; it then replaces the earlier figure. What only one side announces does not change the order.
+2. Received is what our warehouse accepted according to the goods received note. If there is no goods received note, the delivery note applies. Several deliveries against one order count together.
+3. Per article we pay at most the quantity that was both ordered and received, and at most the agreed price. Several invoice lines for the same article count together. If the invoice charges a smaller quantity or a lower price, we pay what it charges. Articles we did not order we do not pay for, even if they were delivered.
+4. Additional charges (freight, carriage, deposit) we pay only if they arise for this order under the order or the agreement, and at most in the amount stated there. If they do not arise under them, they count as not ordered.
+5. An open credit note from the supplier and the deposit for pallets we have returned are deducted from the amount we pay, as far as the invoice does not already deduct them itself – even if they come from an earlier delivery by the same supplier.
+6. All amounts in the answer are net, i.e. without VAT, in pounds with two decimal places. If a document gives prices including VAT, we convert them back to net at the VAT rate stated there. A line amount is quantity times price; a percentage discount is deducted from the line amount, and an agreed discount that the invoice does not deduct is a price that is too high; each line is rounded to the nearest penny (half a penny rounds up). We do not deduct early payment discount.
+
+Identifiers of the articles and additional charges: cashew = cashew nuts, coconut_oil = coconut oil, oats = oats, dates = dates, lemon_juice = lemon juice, agave_syrup = agave syrup, blueberries = blueberries, cocoa = cocoa powder, poppy_seed = blue poppy seed, hazelnuts = hazelnuts, single_box = single cake box, crate = 6-cake crate, cake_board = cake board, labels = labels, baking_paper = baking paper, freight = freight and carriage charges, pallet_deposit = deposit for pallets.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your check in brief notes, before you give the result (not scored)
+- wrong_quantity (list): ordered articles and agreed additional charges for which the invoice charges more in total than was ordered and received
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- wrong_price (list): ordered articles and agreed additional charges that the invoice charges at a higher price than agreed
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- not_ordered (list): articles and additional charges on the invoice that are not ordered under rules 3 and 4
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- open_deduction_gbp (number): the sum of credit notes and pallet returns under rule 5 that the invoice does not already deduct itself, net in pounds; 0 if there are none
+- amount_due_gbp (number): what we pay for this invoice, after the deductions of rule 5, net in pounds
+=== user
+PURCHASE ORDER PO-27455 of 07/05/2027
+Whitecrumb to Sunnyfield Mill Ltd
+
+| Article | Quantity | Price per unit (net) |
+|---|---|---|
+| Oats, gluten-free, 25 kg sack | 6 sacks | £47.50 |
+| Blue poppy seed, 5 kg sack | 4 sacks | £39.00 |
+| Hazelnuts, roasted, 10 kg carton | 3 cartons | £126.00 |
+
+Terms: delivered free. Payment 14 days net.
+
+GOODS RECEIVED NOTE of 13/05/2027
+Supplier: Sunnyfield Mill, delivery note 40771, for PO-27455
+Accepted:
+- 6 sacks oats, gluten-free, 25 kg
+- 2 bags cocoa powder 5 kg
+- 4 sacks blue poppy seed 5 kg
+- 3 cartons hazelnuts, roasted, 10 kg
+Condition: all undamaged, best-before checked.
+signed H. Wolfe, warehouse
+
+INVOICE 27-11840 of 14/05/2027
+Sunnyfield Mill Ltd to Whitecrumb, re your order PO-27455, delivery note 40771
+
+| Item | Article | Quantity | Unit price | Amount |
+|---|---|---|---|---|
+| 1 | Oats, gluten-free, 25 kg sack | 6 | £47.50 | £285.00 |
+| 2 | Cocoa powder, low fat, 5 kg bag | 2 | £49.00 | £98.00 |
+| 3 | Blue poppy seed, 5 kg sack | 4 | £39.00 | £156.00 |
+| 4 | Hazelnuts, roasted, 10 kg carton | 3 | £126.00 | £378.00 |
+
+Total net: £917.00
+plus 7 % VAT: £64.19
+Invoice total: £981.19
+
+Check the invoice.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "wrong_quantity",
+    "wrong_price",
+    "not_ordered",
+    "open_deduction_gbp",
+    "amount_due_gbp"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "wrong_quantity": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "wrong_price": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "not_ordered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "open_deduction_gbp": {
+      "type": "number"
+    },
+    "amount_due_gbp": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"wrong_quantity": [], "wrong_price": [], "not_ordered": ["cocoa"], "open_deduction_gbp": 0.0, "amount_due_gbp": 819.0}
+=== solution
+wrong_quantity: none – oats 6, blue poppy seed 4, hazelnuts 3 in order, goods received note and invoice.
+wrong_price: none – prices of the three ordered articles as ordered.
+not_ordered: cocoa – invoice item 2; the order lists no cocoa powder (rule 3: not paid even though delivered).
+open_deduction_gbp: 0.
+amount_due_gbp: 285.00 + 156.00 + 378.00 = 819.00.
+=== names
+{"working": "rechenweg", "wrong_quantity": "falsche_menge", "wrong_price": "falscher_preis", "not_ordered": "nicht_bestellt", "open_deduction_gbp": "offener_abzug_eur", "amount_due_gbp": "zahlbetrag_eur", "cashew": "cashew", "coconut_oil": "kokosoel", "oats": "haferflocken", "dates": "datteln", "lemon_juice": "zitronensaft", "agave_syrup": "agavendicksaft", "blueberries": "blaubeeren", "cocoa": "kakao", "poppy_seed": "mohn", "hazelnuts": "haselnuesse", "single_box": "einzelkarton", "crate": "transportkiste", "cake_board": "tortenunterlage", "labels": "etikett", "baking_paper": "backpapier", "freight": "fracht", "pallet_deposit": "palettenpfand"}

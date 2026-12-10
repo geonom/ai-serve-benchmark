@@ -20,7 +20,7 @@ import re
 import secrets
 from typing import Any, Dict, List, Optional
 
-from ai_serve_benchmark import javabox
+from ai_serve_benchmark import javabox, lang
 from ai_serve_benchmark.item import Item
 from ai_serve_benchmark.world import COMPANY, FLAVOURS, World
 
@@ -397,7 +397,8 @@ def changed(raw: Any) -> Optional[Dict[str, str]]:
     if not isinstance(raw, str) or not raw.strip():
         return None
     blocks = re.findall(r"```[A-Za-z]*[ \t]*\n(.*?)```", raw, re.DOTALL)
-    marks = list(re.finditer(r"^[ \t]*//[ \t]*Datei:[ \t]*[A-Za-z_][A-Za-z0-9_]*\.java[ \t]*$", raw, re.MULTILINE))
+    mark = lang.pick("Datei", "(?:File|Datei)")        # the English cases name a file `// File: Name.java`
+    marks = list(re.finditer(r"^[ \t]*//[ \t]*" + mark + r":[ \t]*[A-Za-z_][A-Za-z0-9_]*\.java[ \t]*$", raw, re.MULTILINE))
     if len(marks) > len(blocks):        # files without (all of) their code fences: cut at the `// Datei:` lines --
         ends = [m.start() for m in marks[1:]] + [len(raw)]      # what is measured is the fix, not the fences
         blocks = [re.sub(r"^[ \t]*```[A-Za-z]*[ \t]*$", "", raw[m.start():end], flags=re.MULTILINE)
@@ -407,7 +408,7 @@ def changed(raw: Any) -> Optional[Dict[str, str]]:
         blocks = [cut.group(1)] if cut else []
     files: Dict[str, str] = {}
     for block in blocks:
-        named = re.match(r"\s*//\s*Datei:\s*([A-Za-z_][A-Za-z0-9_]*\.java)\s*\n", block)
+        named = re.match(r"\s*//\s*" + mark + r":\s*([A-Za-z_][A-Za-z0-9_]*\.java)\s*\n", block)
         declared = re.search(r"^\s*(?:public\s+)?(?:final\s+|abstract\s+)*(?:class|interface|record|enum)\s+"
                              r"([A-Za-z_][A-Za-z0-9_]*)", block, re.MULTILINE)
         name = named.group(1) if named else (declared.group(1) + ".java" if declared else None)
@@ -550,8 +551,115 @@ CASE_TESTS = {
 }
 
 
+# The same checks on the English program of the English cases (cases_en/java/, lang.py): Warehouse, Flavour, Request,
+# Reply, Connection, Shop, OrderServer, Label, DeliveryNote, Prices. The names of the checks stay the German ones (they
+# are never shown to the model; severity.py reads them).
+CASE_TESTS_EN = {
+    "kartons": 'int[] n = {1, 5, 6, 7, 12, 13, 0}; StringBuilder b = new StringBuilder();\n'
+               '            for (int x : n) b.append(Warehouse.boxes(x)).append(" ");\n'
+               '            zeile("kartons", b.toString().trim());',
+    "lieferschein": 'zeile("lieferschein", DeliveryNote.line("Classic", 7, 2190) + " | " + DeliveryNote.amount(5) + " | "\n'
+                    '                    + DeliveryNote.amount(120000));',
+    "mhd": 'zeile("mhd", Label.bestBefore(java.time.LocalDate.of(2027, 5, 3), 10) + " "\n'
+           '                    + Label.bestBefore(java.time.LocalDate.of(2027, 2, 25), 6) + " "\n'
+           '                    + Label.bestBefore(java.time.LocalDate.of(2028, 2, 27), 3));',
+    "rabatt": 'zeile("rabatt", Prices.netPence(11, 2190) + " " + Prices.netPence(12, 2190) + " " + Prices.netPence(23, 2185)\n'
+              '                    + " " + Prices.netPence(24, 2185) + " " + Prices.netPence(25, 1850));',
+    "zuviel": 'Warehouse warehouse = new Warehouse();\n'
+              '            boolean ok = warehouse.reserve("Lemon & Poppy Seed", warehouse.stock("Lemon & Poppy Seed") + 1);\n'
+              '            zeile("zuviel", ok + " " + warehouse.stock("Lemon & Poppy Seed"));',
+    "einfach": 'Warehouse warehouse = new Warehouse();\n'
+               '            OrderServer server = new OrderServer(warehouse);\n'
+               '            Reply a = new Shop(server::accept).placeOrder(new Request("a-1", "C-1", "Lemon & Poppy Seed", 3));\n'
+               '            zeile("einfach", a.accepted + " " + a.orderNumber + " " + warehouse.stock("Lemon & Poppy Seed") + " "\n'
+               '                    + server.orders().size());',
+    "sortenname": 'Warehouse warehouse = new Warehouse();\n'
+                  '            OrderServer server = new OrderServer(warehouse);\n'
+                  '            Reply a = server.accept(new Request("s-1", "C-1", "Lemon & Poppy Seed", 2));\n'
+                  '            Reply b = server.accept(new Request("s-2", "C-2", " blueberry ", 1));\n'
+                  '            zeile("sortenname", a.accepted + " " + b.accepted + " " + warehouse.stock("lemon & poppy seed") + " "\n'
+                  '                    + warehouse.stock("Blueberry"));',
+    "gleichzeitig": 'Warehouse warehouse = new Warehouse();\n'
+                    '            AtomicInteger succeeded = new AtomicInteger();\n'
+                    '            CountDownLatch start = new CountDownLatch(1);\n'
+                    '            List<Thread> threads = new ArrayList<>();\n'
+                    '            for (int i = 0; i < 10; i++) {\n'
+                    '                Thread th = new Thread(() -> {\n'
+                    '                    try { start.await(); } catch (InterruptedException e) { return; }\n'
+                    '                    if (warehouse.reserve("Classic", 1)) succeeded.incrementAndGet();\n'
+                    '                });\n'
+                    '                threads.add(th);\n'
+                    '                th.start();\n'
+                    '            }\n'
+                    '            start.countDown();\n'
+                    '            for (Thread th : threads) th.join(4000);\n'
+                    '            zeile("gleichzeitig", succeeded.get() + " " + warehouse.stock("Classic"));',
+    "antwort_verloren": 'Warehouse warehouse = new Warehouse();\n'
+                        '            OrderServer server = new OrderServer(warehouse);\n'
+                        '            AtomicInteger attempt = new AtomicInteger();\n'
+                        '            Connection connection = request -> {\n'
+                        '                Reply a = server.accept(request);\n'
+                        '                if (attempt.incrementAndGet() == 1) {\n'
+                        '                    server.accept(new Request("b-8", "C-9", "Blueberry", 1));\n'
+                        '                    throw new TimeoutException();\n'
+                        '                }\n'
+                        '                return a;\n'
+                        '            };\n'
+                        '            Reply a = new Shop(connection).placeOrder(new Request("b-7", "C-2", "Blueberry", 3));\n'
+                        '            zeile("antwort_verloren", (a != null && a.accepted) + " " + (a == null ? 0 : a.orderNumber) + " "\n'
+                        '                    + warehouse.stock("Blueberry") + " " + server.orders().size());',
+    "anfrage_verloren": 'Warehouse warehouse = new Warehouse();\n'
+                        '            OrderServer server = new OrderServer(warehouse);\n'
+                        '            AtomicInteger attempt = new AtomicInteger();\n'
+                        '            Connection connection = request -> {\n'
+                        '                if (attempt.incrementAndGet() == 1) throw new TimeoutException();\n'
+                        '                return server.accept(request);\n'
+                        '            };\n'
+                        '            Reply a = new Shop(connection).placeOrder(new Request("c-3", "C-3", "Blueberry", 3));\n'
+                        '            zeile("anfrage_verloren", (a != null && a.accepted) + " " + (a == null ? 0 : a.orderNumber) + " "\n'
+                        '                    + warehouse.stock("Blueberry") + " " + server.orders().size());',
+    "doppelt_zugleich": 'Warehouse warehouse = new Warehouse();\n'
+                        '            OrderServer server = new OrderServer(warehouse);\n'
+                        '            Request request = new Request("d-9", "C-4", "Blueberry", 3);\n'
+                        '            CountDownLatch start = new CountDownLatch(1);\n'
+                        '            Reply[] replies = new Reply[2];\n'
+                        '            List<Thread> threads = new ArrayList<>();\n'
+                        '            for (int i = 0; i < 2; i++) {\n'
+                        '                final int k = i;\n'
+                        '                Thread th = new Thread(() -> {\n'
+                        '                    try { start.await(); } catch (InterruptedException e) { return; }\n'
+                        '                    replies[k] = server.accept(request);\n'
+                        '                });\n'
+                        '                threads.add(th);\n'
+                        '                th.start();\n'
+                        '            }\n'
+                        '            start.countDown();\n'
+                        '            for (Thread th : threads) th.join(4000);\n'
+                        '            boolean same = replies[0] != null && replies[1] != null && replies[0].accepted\n'
+                        '                    && replies[1].accepted && replies[0].orderNumber == replies[1].orderNumber;\n'
+                        '            zeile("doppelt_zugleich", warehouse.stock("Blueberry") + " " + server.orders().size() + " " + same);',
+    "zwei_bestellungen": 'Warehouse warehouse = new Warehouse();\n'
+                         '            OrderServer server = new OrderServer(warehouse);\n'
+                         '            Shop shop = new Shop(server::accept);\n'
+                         '            Reply a = shop.placeOrder(new Request("e-1", "C-5", "Blueberry", 3));\n'
+                         '            Reply b = shop.placeOrder(new Request("e-2", "C-5", "Blueberry", 3));\n'
+                         '            zeile("zwei_bestellungen", warehouse.stock("Blueberry") + " " + server.orders().size() + " "\n'
+                         '                    + (a.accepted && b.accepted && a.orderNumber != b.orderNumber));',
+    "storno": 'Warehouse warehouse = new Warehouse();\n'
+              '            OrderServer server = new OrderServer(warehouse);\n'
+              '            Reply a = server.accept(new Request("f-1", "C-6", "Blueberry", 3));\n'
+              '            server.accept(new Request("f-2", "C-7", "Blueberry", 2));\n'
+              '            boolean one = server.cancel(a.orderNumber);\n'
+              '            boolean two = server.cancel(a.orderNumber);\n'
+              '            boolean unknown = server.cancel(9999);\n'
+              '            zeile("storno", one + " " + two + " " + unknown + " " + warehouse.stock("Blueberry") + " "\n'
+              '                    + server.orders().size());',
+}
+
+
 def case_harness(names: List[str], word: str) -> str:
-    body = "".join(f"        {{\n            {CASE_TESTS[n]}\n        }}\n" for n in names)
+    tests = lang.pick(CASE_TESTS, CASE_TESTS_EN)        # the same checks, named alike, on the English program
+    body = "".join(f"        {{\n            {tests[n]}\n        }}\n" for n in names)
     return f"""import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;

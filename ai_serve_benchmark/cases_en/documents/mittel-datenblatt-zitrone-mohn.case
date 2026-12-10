@@ -1,0 +1,114 @@
+title: Lemon & Poppy Seed between the mini and the old recipe
+why: Find the right row of the product data sheet, next to the mini size and the discontinued recipe of the same flavour.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- chilled_days (whole number or null): the chilled shelf life in days
+- frozen_days (whole number or null): the frozen shelf life in days
+- allergens (list or null): all allergens this cake contains according to the document
+  - each entry (one of: cashew, hazelnut, almond, soya, gluten, lupin): one allergen
+- kcal_per_100g (whole number or null): the energy in kilocalories per 100 g
+=== user
+DOCUMENT:
+PRODUCT DATA SHEET – vegan cheesecake range
+Whitecrumb Ltd · As at 12/04/2027
+
+All flavours are vegan. Store chilled at 2–7 °C, frozen at −18 °C or colder. Chilled shelf life from delivery, frozen shelf life from production. Sizes 16, 20 and 26 cm unless stated otherwise; minis are 12 cm and have an almond base.
+
+| Flavour | Size | chilled shelf life | frozen shelf life | Contains | Energy per 100 g |
+|---|---|---|---|---|---|
+| Classic | 16 / 20 / 26 cm | 8 days | 180 days | cashew nuts, gluten (oats) | 301 kcal |
+| Classic Mini | 12 cm | 6 days | 90 days | cashew nuts, almonds | 309 kcal |
+| Lemon & Poppy Seed Mini | 12 cm | 5 days | 90 days | cashew nuts, almonds | 334 kcal |
+| Lemon & Poppy Seed, 2025 recipe (discontinued 31/12/2026, no longer available) | 16 / 20 / 26 cm | 9 days | 150 days | cashew nuts, gluten (oats), soya | 326 kcal |
+| Lemon & Poppy Seed | 16 / 20 / 26 cm | 7 days | 120 days | cashew nuts, gluten (oats) | 318 kcal |
+| Blueberry | 16 / 20 / 26 cm | 6 days | 150 days | cashew nuts, almonds, gluten (oats) | 287 kcal |
+| Blueberry Mini | 12 cm | 4 days | 60 days | cashew nuts, almonds | 296 kcal |
+| Chocolate Hazelnut | 16 / 20 / 26 cm | 9 days | 180 days | cashew nuts, hazelnuts, gluten (oats), soya | 352 kcal |
+| Mango & Passion Fruit | 16 / 20 cm | 5 days | 60 days | cashew nuts | 279 kcal |
+
+After thawing (12 hours in the fridge) all flavours keep for 3 days chilled and must not be refrozen.
+
+Note: hazelnuts and almonds are also processed in our production.
+
+QUESTION: A patisserie asks about the Lemon & Poppy Seed, 20 cm: for how many days does it keep chilled, how many days frozen, which allergens does it contain, and how many kilocalories does it have per 100 g?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chilled_days",
+    "frozen_days",
+    "allergens",
+    "kcal_per_100g"
+  ],
+  "properties": {
+    "chilled_days": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "frozen_days": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "allergens": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "hazelnut",
+          "almond",
+          "soya",
+          "gluten",
+          "lupin"
+        ]
+      }
+    },
+    "kcal_per_100g": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"chilled_days": 7, "frozen_days": 120, "allergens": ["cashew", "gluten"], "kcal_per_100g": 318}
+=== solution
+The row that counts is "Lemon & Poppy Seed | 16 / 20 / 26 cm" (not the mini, not the 2025 recipe).
+chilled_days: 7 – column "chilled shelf life".
+frozen_days: 120 – column "frozen shelf life".
+allergens: cashew, gluten – column "Contains" (the note on production is not a "contains").
+kcal_per_100g: 318 – column Energy.
+=== names
+{
+ "chilled_days": "gekuehlt_tage",
+ "frozen_days": "tiefgekuehlt_tage",
+ "allergens": "allergene",
+ "kcal_per_100g": "kcal_pro_100g",
+ "cashew": "cashew",
+ "hazelnut": "haselnuss",
+ "almond": "mandel",
+ "soya": "soja",
+ "gluten": "gluten",
+ "lupin": "lupine"
+}

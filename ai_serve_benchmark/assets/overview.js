@@ -2,8 +2,10 @@
 // The front page's script (overview.py). The data sits in the JSON block #data; everything from it is set as text.
 // English is the source; DE (overview.de.json, added below by overview.py) holds the German; tx() translates.
 const D = JSON.parse(document.getElementById("data").textContent);
-const R = D.results || {}, CTX = D.context || {}, X = D.extra || {};
-const MODELS = D.models || [];
+const X = D.extra || {};
+// the tasks were asked in German (Kernweiß) and, for some models, also in English (Whitecrumb): one is shown at a time
+const HAS_EN = Object.keys(D.results_en || {}).length > 0;
+let R, CTX, MODELS, TASKS;
 
 // --- language ------------------------------------------------------------------------------------------------------
 const store = { get(k, d) { try { const v = localStorage.getItem("ai-serve-benchmark-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -15,6 +17,14 @@ function tx(s, v) {
   if (v) t = t.replace(/\{(\w+)\}/g, (_, k) => (v[k] == null ? "" : String(v[k])));
   return t;
 }
+const isMini = m => TASKS === "en" ? m.mini_en : m.mini;
+function useTasks(t) {
+  TASKS = (t === "en" && HAS_EN) ? "en" : "de";
+  R = (TASKS === "en" ? D.results_en : D.results) || {};
+  CTX = (TASKS === "en" ? D.context_en : D.context) || {};
+  MODELS = (D.models || []).filter(m => R[m.file]);
+}
+useTasks(store.get("tasks", "de"));
 const num = (n, digits) => Number(n).toLocaleString(LANG === "de" ? "de-DE" : "en-US", { maximumFractionDigits: digits == null ? 1 : digits });
 
 // --- tasks: id, slug, question, what it is, threshold %, tool variant, its title ------------------------------------
@@ -326,7 +336,9 @@ function drawRank() {
   const rows = scoreAll();
   rows.forEach(r => {
     const tr = el("tr", r.fits ? {} : { class: "nofit" });
-    tr.append(el("td", { class: "num rk" }, r.fits ? String(++n) : "–"), el("td", { style: "white-space:nowrap" }, r.m.name), el("td", { class: "num" }, String(Math.round(r.total * 100))));
+    const nameCell = el("td", { style: "white-space:nowrap" }, r.m.name);
+    if (isMini(r.m)) nameCell.append(" ", el("span", { class: "small mini", title: tx("Mini test: two runs a case instead of five – a first sorting, about 2 points from the quick test on average") }, tx("mini")));
+    tr.append(el("td", { class: "num rk" }, r.fits ? String(++n) : "–"), nameCell, el("td", { class: "num" }, String(Math.round(r.total * 100))));
     const bar = el("td", { class: "bar" }), tk = el("div", { class: "track" }), fl = el("div", { class: "fill", style: `width:${(r.total * 100).toFixed(1)}%;${r.fits ? "" : "background:var(--axis)"}` });
     tk.append(fl); bar.append(tk); tr.append(bar);
     tr.append(el("td", { class: "num" }, fmt(r.tokens)), el("td", { class: "num" }, size(r.m)));
@@ -335,6 +347,7 @@ function drawRank() {
   });
   const note = [], miss = rows.filter(r => r.missing).map(r => `${r.m.name} (${r.missing})`);
   if (miss.length) note.push(tx("Not measured and therefore counted as 0:") + " " + miss.join(", ") + ".");
+  if (rows.some(r => isMini(r.m))) note.push(tx("“mini”: measured with the mini test (6 runs per task) – good for the order, not for a task's reliability."));
   note.push(tx("Quick test: 15 runs per task; thinking only in: {list}.", { list: (D.think || []).map(d => tx(SHORT[d] || d)).join(", ") }));
   document.getElementById("rank-note").textContent = note.join(" ");
 }
@@ -480,6 +493,38 @@ function drawHarness() {
 }
 
 // --- language switch, routing, start -------------------------------------------------------------------------------
+// --- the same tasks in German and in English ------------------------------------------------------------------------
+function langSums(res, dims) {
+  let solved = 0, runs = 0, severe = 0;
+  dims.forEach(([dim, mode]) => { const x = (res[dim] || {})[mode]; if (x) { solved += x.solved; runs += x.runs; severe += (x.severity || {}).schwer || 0; } });
+  return { solved, runs, severe };
+}
+function drawLangs() {
+  const part = document.getElementById("langcmp-part"), host = document.getElementById("langtab");
+  part.hidden = !HAS_EN; host.textContent = "";
+  document.querySelectorAll(".tasklang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tasks === TASKS)));
+  document.querySelectorAll(".tasklang").forEach(g => { g.hidden = !HAS_EN; });
+  if (!HAS_EN) return;
+  const t = el("table", { class: "rank" }), hr = el("tr");
+  [tx("Model"), tx("German"), tx("English"), tx("Difference"), tx("Severe per 100 runs (DE / EN)"), tx("Tasks")]
+    .forEach((h, i) => hr.append(el("th", i ? { class: "num" } : {}, h)));
+  t.append(hr);
+  (D.models || []).forEach(m => {
+    const de = D.results[m.file], en = D.results_en[m.file];
+    if (!de || !en) return;
+    const dims = [];        // tasks and modes measured in both languages
+    Q.forEach(([dim]) => ["off", "on"].forEach(md => { if ((de[dim] || {})[md] && (en[dim] || {})[md]) dims.push([dim, md]); }));
+    if (!dims.length) return;
+    const a = langSums(de, dims), b = langSums(en, dims), pa = a.solved / a.runs, pb = b.solved / b.runs, diff = Math.round(pb * 100) - Math.round(pa * 100);
+    const tr = el("tr");
+    tr.append(el("td", { style: "white-space:nowrap" }, m.name), el("td", { class: "num" }, pct(pa) + " %"), el("td", { class: "num" }, pct(pb) + " %"),
+              el("td", { class: "num" }, (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff)), el("td", { class: "num" }, Math.round(a.severe / a.runs * 100) + " / " + Math.round(b.severe / b.runs * 100)),
+              el("td", { class: "num" }, String(new Set(dims.map(d => d[0])).size)));
+    tr.title = tx("{a} of {n} runs solved in German, {b} of {m} in English", { a: a.solved, n: a.runs, b: b.solved, m: b.runs });
+    t.append(tr);
+  });
+  host.append(t);
+}
 function translateStatic() {
   document.documentElement.lang = LANG;
   document.querySelectorAll("[data-i18n]").forEach(e => {
@@ -506,8 +551,11 @@ function renderAll() {
   const empty = !MODELS.length;
   document.getElementById("empty").hidden = !empty;
   document.getElementById("rating-part").hidden = empty;
-  setupControls(); drawWeights(); drawRank(); drawList(); drawQuant(); drawSpeed(); drawHarness(); route();
+  setupControls(); drawWeights(); drawRank(); drawList(); drawQuant(); drawSpeed(); drawHarness(); drawLangs(); route();
 }
+document.querySelectorAll(".tasklang button").forEach(b => b.addEventListener("click", () => {
+  useTasks(b.dataset.tasks); store.set("tasks", TASKS); renderAll();
+}));
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
   LANG = b.dataset.lang; store.set("lang", LANG); renderAll();
 }));

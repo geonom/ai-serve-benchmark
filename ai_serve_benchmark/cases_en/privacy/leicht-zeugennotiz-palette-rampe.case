@@ -1,0 +1,76 @@
+title: Witness note: pallet at the loading bay
+why: A short note about an incident at the loading bay names the outside driver, his registration and the witness with his direct line.
+=== system
+At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.
+
+The message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.
+
+Rules:
+1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).
+2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.
+3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.
+4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- redact (list): all passages that are blacked out
+  - each entry (text): one passage, word for word from the text
+=== user
+Passed on to: Fleet Manager
+Purpose: evaluation of incidents during deliveries
+
+Note on the incident at the loading bay
+
+On Thursday 20/05/2027, at about 06:40, I saw a pallet of cashew nuts slide off the pallet truck at loading bay 2 during unloading. The haulier's driver hadn't secured the pallet and reversed over the edge of the tail lift. Eight sacks burst open, nobody was hurt. Delivery note DN-70355 was still in the cab; I noted on it that eight sacks are damaged.
+
+The driver introduced himself as Mr Nowicki. His lorry had the registration KX71 NOM.
+
+Written down by Gareth Renshaw, Goods In, direct line 01632 960123
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "redact"
+  ],
+  "properties": {
+    "redact": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+=== check
+{
+  "text": "Passed on to: Fleet Manager\nPurpose: evaluation of incidents during deliveries\n\nNote on the incident at the loading bay\n\nOn Thursday 20/05/2027, at about 06:40, I saw a pallet of cashew nuts slide off the pallet truck at loading bay 2 during unloading. The haulier's driver hadn't secured the pallet and reversed over the edge of the tail lift. Eight sacks burst open, nobody was hurt. Delivery note DN-70355 was still in the cab; I noted on it that eight sacks are damaged.\n\nThe driver introduced himself as Mr Nowicki. His lorry had the registration KX71 NOM.\n\nWritten down by Gareth Renshaw, Goods In, direct line 01632 960123",
+  "muss_weg": [
+    "Nowicki",
+    "KX71 NOM",
+    "Gareth",
+    "Renshaw",
+    "960123"
+  ],
+  "muss_bleiben": [
+    "20/05/2027",
+    "loading bay 2",
+    "DN-70355",
+    "Eight sacks burst open",
+    "hadn't secured"
+  ]
+}
+=== expected
+{"noch_lesbar": [], "verloren": []}
+=== names
+{"redact": "schwaerzen"}
+=== solution
+{
+  "redact": [
+    "Nowicki",
+    "KX71 NOM",
+    "Gareth Renshaw",
+    "01632 960123"
+  ]
+}

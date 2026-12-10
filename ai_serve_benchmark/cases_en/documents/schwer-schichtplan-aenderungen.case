@@ -1,0 +1,114 @@
+title: Shift plan with later changes
+why: A shift plan as a table whose entries are partly replaced by a list of changes below it; what counts is the plan as it now stands.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- early_thursday (whole number or null): the number of people on the early shift on Thursday 27/05
+- late_thursday (whole number or null): the number of people on the late shift on Thursday 27/05
+- summers_friday (one of: early, late, off, holiday or null): what applies to Paul Summers on Friday 28/05
+- demir_shifts (whole number or null): the number of shifts Emre Demir works this week
+=== user
+DOCUMENT:
+SHIFT PLAN Production – week 21 (24/05 to 29/05/2027)
+Whitecrumb Ltd · posted 14/05/2027 · drawn up by Felix Brand
+
+E = early shift 05:30–13:30 · L = late shift 13:30–21:30 · H = holiday · – = off
+Minimum staffing: early shift 4, late shift 3. * = first aider
+
+| Name | Mon 24/05 | Tue 25/05 | Wed 26/05 | Thu 27/05 | Fri 28/05 | Sat 29/05 |
+|---|---|---|---|---|---|---|
+| Aylin Kaya * | E | E | E | E | E | – |
+| Tom Fisher | E | E | E | E | E | – |
+| Emre Demir | E | E | E | E | – | E |
+| Greta Lindqvist | E | E | – | E | E | E |
+| Paul Summers | L | L | L | L | – | – |
+| Hannah Wolfe * | L | L | L | L | L | L |
+| Jonah Richards | L | L | L | – | L | L |
+| Lea Novak | – | L | L | L | L | – |
+| Noah Peterson | H | H | H | E | E | E |
+| Ida Hoffman | – | E | E | – | L | – |
+
+On Saturday the late shift ends at 19:30. Swap requests to the Head of Production by the Wednesday of the week before.
+
+CHANGES – as at 21/05/2027
+- Thu 27/05: Lea Novak early shift instead of late shift.
+- Thu 27/05: Emre Demir late shift instead of early shift.
+- Thu 27/05: Ida Hoffman late shift instead of off.
+- Noah Peterson: holiday extended up to and including Thu 27/05.
+- Fri 28/05: Tom Fisher on holiday. Paul Summers takes the early shift instead of being off.
+- Sat 29/05: Emre Demir off instead of early shift.
+
+QUESTION: How many people work the early shift on Thursday and how many the late shift? What does Paul Summers have on Friday? And how many shifts does Emre Demir work this week in total?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "early_thursday",
+    "late_thursday",
+    "summers_friday",
+    "demir_shifts"
+  ],
+  "properties": {
+    "early_thursday": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "late_thursday": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "summers_friday": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "early",
+        "late",
+        "off",
+        "holiday",
+        null
+      ]
+    },
+    "demir_shifts": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"early_thursday": 4, "late_thursday": 4, "summers_friday": "early", "demir_shifts": 4}
+=== solution
+early_thursday: 4 – table Thu: Kaya, Fisher, Demir, Lindqvist, Peterson; after the changes Demir and Peterson out, Novak in: Kaya, Fisher, Lindqvist, Novak.
+late_thursday: 4 – table Thu: Summers, Wolfe, Novak; after the changes Novak out, Demir and Hoffman in: Summers, Wolfe, Demir, Hoffman.
+summers_friday: early – change Fri 28/05 (table: off).
+demir_shifts: 4 – Mon, Tue, Wed early, Thu late (change), Fri off, Sat off (change; table: 5).
+=== names
+{
+ "early_thursday": "frueh_donnerstag",
+ "late_thursday": "spaet_donnerstag",
+ "summers_friday": "sommer_freitag",
+ "demir_shifts": "demir_schichten",
+ "early": "frueh",
+ "late": "spaet",
+ "off": "frei",
+ "holiday": "urlaub"
+}

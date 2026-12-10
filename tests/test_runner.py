@@ -697,3 +697,47 @@ def test_the_quick_test_runs_the_compared_tasks_unless_told_otherwise():
     assert not {"judging", "privacy", "tables_tools_fast", "privacy_tools_long"} & set(runner.COMPARED)
     assert runner.quick_test_tasks([]) == list(runner.COMPARED)
     assert runner.quick_test_tasks(["java"]) == ["java"]
+
+
+def test_the_mini_test_is_the_quick_test_with_two_runs_a_case(tmp_path):
+    # owner 2026-12-10: for new models that take hours (Prelude); 27 quick tests showed two runs a case keep the
+    # overall rating within 2 points on average (6 at most) and the order of the models almost unchanged
+    inner = FakeServer()
+
+    def srv(url, body, headers, timeout):
+        if body and "messages" in body:
+            return 200, {"choices": [{"message": {"role": "assistant", "content": "{}"}, "finish_reason": "stop"}],
+                         "usage": {"completion_tokens": 3}}
+        return inner(url, body, headers, timeout)
+    r = runner.run("http://x", "m.gguf", out_dir=tmp_path, transport=srv, only=["documents"], per_level=1,
+                   hand_written=True, mini=runner.MINI_RUNS)
+    items = r["dimensions"]["documents"]["items"].values()
+    assert runner.MINI_RUNS == 2 and r["mini"] == 2 and r["per_level"] == 1
+    assert sorted(it["level"] for it in items) == [1, 2, 3] and all(len(it["attempts"]) == 2 for it in items)
+    assert list(tmp_path.glob("*-quick1-mini2.json"))
+
+
+def test_a_run_is_saved_after_every_task_and_an_interruption_keeps_what_is_done(tmp_path):
+    # owner 2026-12-10: a run of hours (Prelude) must not be lost when stopped -- the file is written after every
+    # finished task, marked partial until the end; an interruption saves what is done before it goes
+    inner = FakeServer()
+    seen = {"documents": 0}
+
+    def srv(url, body, headers, timeout):
+        if body and "messages" in body:
+            text = json.dumps(body["messages"], ensure_ascii=False)
+            if "Tabelle" in text or "tables" in text:          # the second task: the run is stopped there
+                files = list(tmp_path.glob("*.json"))
+                assert len(files) == 1
+                saved = json.loads(files[0].read_text(encoding="utf-8"))
+                assert saved["partial"] is True and list(saved["dimensions"]) == ["documents"]
+                raise KeyboardInterrupt
+            return 200, {"choices": [{"message": {"role": "assistant", "content": "{}"}, "finish_reason": "stop"}],
+                         "usage": {"completion_tokens": 3}}
+        return inner(url, body, headers, timeout)
+    with pytest.raises(KeyboardInterrupt):
+        runner.run("http://x", "m.gguf", out_dir=tmp_path, transport=srv, only=["documents", "tables"], per_level=1,
+                   hand_written=True, parallel=1)
+    saved = json.loads(next(tmp_path.glob("*.json")).read_text(encoding="utf-8"))
+    assert list(saved["dimensions"]) == ["documents"] and saved["partial"] is True and saved["incomplete"] is True
+    assert "stopped" in saved["error"]

@@ -258,7 +258,8 @@ class Sandbox:
             if on_request:
                 page.on("request", lambda r: None if r.url.startswith(("about:", "data:", "blob:"))
                         else on_request(r.url[:200]))
-            page.expose_function("kernweissSenden", take)
+            from ai_serve_benchmark import lang
+            page.expose_function(lang.pick("kernweissSenden", "whitecrumbSend"), take)     # the English page (lang.py)
             page.set_content(html, wait_until="load", timeout=STEP_TIMEOUT_MS)
             yield page, sent
         except PageError:

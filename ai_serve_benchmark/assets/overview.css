@@ -80,3 +80,7 @@ a { color: var(--on); }
 .lang button { font: inherit; font-size: 13px; background: var(--surface); color: var(--ink-2); border: 0; padding: 2px 9px; cursor: pointer; }
 .lang button[aria-pressed="true"] { background: var(--on); color: var(--page); }
 [hidden] { display: none !important; }
+.tasklang{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
+.tasklang button{font:inherit;padding:3px 10px;border:1px solid var(--axis);background:transparent;color:inherit;border-radius:6px;cursor:pointer}
+.tasklang button[aria-pressed="true"]{background:var(--ink);color:var(--page)}
+.mini{border:1px solid var(--axis);border-radius:4px;padding:0 4px;color:var(--ink-2)}

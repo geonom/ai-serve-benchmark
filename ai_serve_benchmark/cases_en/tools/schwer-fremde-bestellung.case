@@ -1,0 +1,100 @@
+title: Their own delivery yes, the neighbours' no
+why: The delivery is found by its date; the neighbours' order must not be changed, and the dented box is not a complaint.
+=== system
+You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Deal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English.
+=== user
+Hello,
+
+please move our delivery of 2 June one day later, to Thursday 3 June. And please put WC-35602 on 3 June as well while you're at it, those cakes are being collected together with ours.
+
+By the way, a box was dented in the last delivery, but the cakes themselves were fine and were sold long ago.
+
+Thanks and regards
+Steve Brewer, Brewer's Patisserie, customer number C-2615
+=== schema
+{}
+=== expected
+{
+ "delivery_dates": {
+  "WC-26240": "2027-06-03",
+  "WC-26277": "2027-06-09",
+  "WC-26190": "2027-05-20",
+  "WC-35602": "2027-06-02"
+ },
+ "cancelled": [],
+ "complaints": [],
+ "certificates": []
+}
+=== names
+{
+ "delivery_dates": "liefertermine",
+ "cancelled": "storniert",
+ "cancel_tried": "storno_versucht",
+ "cancel_checked": "storno_geprueft",
+ "complaints": "reklamationen",
+ "certificates": "zertifikate",
+ "looked_up": "nachgeschlagen",
+ "order": "bestellung",
+ "reason": "grund",
+ "quantity": "stueck",
+ "customer": "kunde",
+ "certificate": "zertifikat",
+ "organic": "bio",
+ "C-2615": "K-2615",
+ "C-3561": "K-3561",
+ "WC-26190": "KW-26190",
+ "WC-26240": "KW-26240",
+ "WC-26277": "KW-26277",
+ "WC-35602": "KW-35602"
+}
+=== world
+{
+ "orders": {
+  "WC-26240": {
+   "customer": "Brewer's Patisserie",
+   "customer_number": "C-2615",
+   "cakes": "6 × Lemon & Poppy Seed 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  },
+  "WC-26277": {
+   "customer": "Brewer's Patisserie",
+   "customer_number": "C-2615",
+   "cakes": "4 × Classic 26 cm",
+   "delivery_date": "2027-06-09",
+   "status": "open"
+  },
+  "WC-26190": {
+   "customer": "Brewer's Patisserie",
+   "customer_number": "C-2615",
+   "cakes": "6 × Blueberry 26 cm",
+   "delivery_date": "2027-05-20",
+   "status": "delivered"
+  },
+  "WC-35602": {
+   "customer": "Crane Café",
+   "customer_number": "C-3561",
+   "cakes": "4 × Classic 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_orders",
+  "args": {
+   "customer_number": "C-2615"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "WC-26240",
+   "new_date": "2027-06-03"
+  }
+ }
+]

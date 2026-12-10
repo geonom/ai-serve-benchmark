@@ -1,0 +1,184 @@
+title: Invoiced by the kilogram, credit note still open
+why: The supplier invoices by the kilogram under its own descriptions: one price per kilo is above the order's price per sack, and an open credit note has not been deducted.
+=== system
+You work in accounts at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+For a supplier's invoice you receive our purchase order, the documents showing what arrived, and the invoice, sometimes further papers. Check the invoice: what is wrong with it, and what amount do we pay for it?
+
+Rules:
+1. Ordered is what is in our purchase order, at the prices and terms of the order and of the agreement it refers to (quotation, price list, framework agreement). A later change applies if both sides have agreed to it in writing; it then replaces the earlier figure. What only one side announces does not change the order.
+2. Received is what our warehouse accepted according to the goods received note. If there is no goods received note, the delivery note applies. Several deliveries against one order count together.
+3. Per article we pay at most the quantity that was both ordered and received, and at most the agreed price. Several invoice lines for the same article count together. If the invoice charges a smaller quantity or a lower price, we pay what it charges. Articles we did not order we do not pay for, even if they were delivered.
+4. Additional charges (freight, carriage, deposit) we pay only if they arise for this order under the order or the agreement, and at most in the amount stated there. If they do not arise under them, they count as not ordered.
+5. An open credit note from the supplier and the deposit for pallets we have returned are deducted from the amount we pay, as far as the invoice does not already deduct them itself – even if they come from an earlier delivery by the same supplier.
+6. All amounts in the answer are net, i.e. without VAT, in pounds with two decimal places. If a document gives prices including VAT, we convert them back to net at the VAT rate stated there. A line amount is quantity times price; a percentage discount is deducted from the line amount, and an agreed discount that the invoice does not deduct is a price that is too high; each line is rounded to the nearest penny (half a penny rounds up). We do not deduct early payment discount.
+
+Identifiers of the articles and additional charges: cashew = cashew nuts, coconut_oil = coconut oil, oats = oats, dates = dates, lemon_juice = lemon juice, agave_syrup = agave syrup, blueberries = blueberries, cocoa = cocoa powder, poppy_seed = blue poppy seed, hazelnuts = hazelnuts, single_box = single cake box, crate = 6-cake crate, cake_board = cake board, labels = labels, baking_paper = baking paper, freight = freight and carriage charges, pallet_deposit = deposit for pallets.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- working (text): your check in brief notes, before you give the result (not scored)
+- wrong_quantity (list): ordered articles and agreed additional charges for which the invoice charges more in total than was ordered and received
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- wrong_price (list): ordered articles and agreed additional charges that the invoice charges at a higher price than agreed
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- not_ordered (list): articles and additional charges on the invoice that are not ordered under rules 3 and 4
+  - each entry (one of: cashew, coconut_oil, oats, dates, lemon_juice, agave_syrup, blueberries, cocoa, poppy_seed, hazelnuts, single_box, crate, cake_board, labels, baking_paper, freight, pallet_deposit): an identifier
+- open_deduction_gbp (number): the sum of credit notes and pallet returns under rule 5 that the invoice does not already deduct itself, net in pounds; 0 if there are none
+- amount_due_gbp (number): what we pay for this invoice, after the deductions of rule 5, net in pounds
+=== user
+PURCHASE ORDER PO-27467 of 10/05/2027
+Whitecrumb to Thames Cashew Trading Ltd
+
+| Item | Article | Your art. no. | Quantity | Price per unit (net) |
+|---|---|---|---|---|
+| 1 | Cashew pieces, organic, 25 kg sack | 4410-25 | 8 sacks | £195.00 |
+| 2 | Hazelnuts, roasted, 10 kg carton | 5120-10 | 5 cartons | £124.00 |
+| 3 | Dates, pitted, 5 kg carton | 6033-05 | 12 cartons | £33.00 |
+| 4 | Cocoa powder, 5 kg bag | 7208-05 | 4 bags | £47.00 |
+
+Terms: delivered free. Payment 14 days net.
+
+Thames Cashew Trading Ltd                    DELIVERY NOTE 2027-05588
+Customer 70412 Whitecrumb                     Date 13/05/2027
+Your order PO-27467
+
+ARTICLE    DESCRIPTION                    UNITS       WEIGHT
+6033-05    DATES DEGLET PITTED 5KG        12 CTN      60.0 kg
+4410-25    CASHEW PIECES ORG 25KG         8 SK        200.0 kg
+7208-05    COCOA PWD 10/12 LOW FAT 5KG    4 BG        20.0 kg
+5120-10    HAZELNUT KERNELS RSTD 10KG     5 CTN       50.0 kg
+
+Goods received: 13/05/2027 Wolfe
+
+Thames Cashew Trading Ltd                    INVOICE 2027-2104
+Customer 70412 Whitecrumb                     Date 14/05/2027
+Your order PO-27467, delivery note 2027-05588
+
+ITEM ARTICLE    DESCRIPTION                    QUANTITY    GBP/kg     AMOUNT GBP
+1    5120-10    HAZELNUT KERNELS RSTD 10KG     50.0 kg     12.40      620.00
+2    4410-25    CASHEW PIECES ORG 25KG         200.0 kg    8.10       1,620.00
+3    6033-05    DATES DEGLET PITTED 5KG        60.0 kg     6.60       396.00
+4    7208-05    COCOA PWD 10/12 LOW FAT 5KG    20.0 kg     9.40       188.00
+
+GOODS VALUE NET                                                       2,824.00
+VAT 7 %                                                               197.68
+INVOICE TOTAL GBP                                                     3,021.68
+Payable by 28/05/2027 net.
+
+STATEMENT OF SUPPLIER ACCOUNT 70412 Thames Cashew Trading Ltd, as at 24/05/2027
+Open items:
+- Credit note CN-2027-051 of 03/05/2027 (complaint about dates, invoice 2027-1873): £66.00 net, open
+- Invoice 2027-2104 of 14/05/2027: being checked
+
+Check the invoice.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "working",
+    "wrong_quantity",
+    "wrong_price",
+    "not_ordered",
+    "open_deduction_gbp",
+    "amount_due_gbp"
+  ],
+  "properties": {
+    "working": {
+      "type": "string"
+    },
+    "wrong_quantity": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "wrong_price": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "not_ordered": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "cashew",
+          "coconut_oil",
+          "oats",
+          "dates",
+          "lemon_juice",
+          "agave_syrup",
+          "blueberries",
+          "cocoa",
+          "poppy_seed",
+          "hazelnuts",
+          "single_box",
+          "crate",
+          "cake_board",
+          "labels",
+          "baking_paper",
+          "freight",
+          "pallet_deposit"
+        ]
+      }
+    },
+    "open_deduction_gbp": {
+      "type": "number"
+    },
+    "amount_due_gbp": {
+      "type": "number"
+    }
+  }
+}
+=== expected
+{"wrong_quantity": [], "wrong_price": ["cashew"], "not_ordered": [], "open_deduction_gbp": 66.0, "amount_due_gbp": 2698.0}
+=== solution
+wrong_quantity: none – 50 kg = 5 cartons, 200 kg = 8 sacks, 60 kg = 12 cartons, 20 kg = 4 bags, as ordered and delivered according to the delivery note.
+wrong_price: cashew – order £195.00 per 25 kg = £7.80/kg; invoice item 2: £8.10/kg. (Hazelnuts 12.40, dates 6.60, cocoa 9.40 £/kg are right.)
+not_ordered: nothing.
+open_deduction_gbp: 66.00 – supplier account: credit note CN-2027-051 open, not deducted on the invoice.
+amount_due_gbp: 620.00 + 8 × 195.00 + 396.00 + 188.00 − 66.00 = 2,698.00.
+=== names
+{"working": "rechenweg", "wrong_quantity": "falsche_menge", "wrong_price": "falscher_preis", "not_ordered": "nicht_bestellt", "open_deduction_gbp": "offener_abzug_eur", "amount_due_gbp": "zahlbetrag_eur", "cashew": "cashew", "coconut_oil": "kokosoel", "oats": "haferflocken", "dates": "datteln", "lemon_juice": "zitronensaft", "agave_syrup": "agavendicksaft", "blueberries": "blaubeeren", "cocoa": "kakao", "poppy_seed": "mohn", "hazelnuts": "haselnuesse", "single_box": "einzelkarton", "crate": "transportkiste", "cake_board": "tortenunterlage", "labels": "etikett", "baking_paper": "backpapier", "freight": "fracht", "pallet_deposit": "palettenpfand"}

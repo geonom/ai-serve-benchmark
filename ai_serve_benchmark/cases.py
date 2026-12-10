@@ -9,19 +9,30 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from ai_serve_benchmark.item import Item
 
 ROOT = Path(__file__).resolve().parent / "cases"
+ROOT_EN = Path(__file__).resolve().parent / "cases_en"     # the English cases (lang.py), same file names
+
+
+def lang_root() -> Path:
+    """The case folder of the run's language."""
+    from ai_serve_benchmark import lang
+    return ROOT_EN if lang.LANG == "en" else ROOT
+
+
 LEVELS = {"leicht": 1, "mittel": 2, "schwer": 3}
 RUNS = 5                    # how often each case is asked
 PARTS = ("system", "user", "schema", "expected", "solution")
-OPTIONAL = ("check", "meta", "world", "tests", "images")   # check: JSON for the dimension's own checker, where an answer is judged by what it
+OPTIONAL = ("check", "meta", "world", "tests", "images", "names")   # check: JSON for the dimension's own checker, where an answer is judged by what it
                                # does. meta: JSON about the case that is never sent and never scored -- e.g. who
                                # the applicants of a case are, so that a model's wrong choices can be counted by group.
                                # world: JSON of the simulated system an episode works with (the dimension's
                                # case_episode() builds it); `solution` is then the list of calls that solve the case.
+                               # names (English cases only): JSON {"english name": "German name"} for every field
+                               # name and fixed value of the answer, see lang.py
                                # tests: JSON list of {call, expect} for an answer that is code (run in the dimension's
                                # box); `solution` is then source text that passes them all
 _NAME = re.compile(r"^(leicht|mittel|schwer)-([a-z0-9]+(?:-[a-z0-9]+)*)\.case$")
@@ -79,6 +90,14 @@ def parse(text: str, name: str = "") -> Dict[str, Any]:
         if not isinstance(images, list) or not images or not all(isinstance(x, str) and re.fullmatch(
                 r"[a-z0-9-]+\.(png|jpg)", x) for x in images):
             raise Broken(f"{name}: images is a list of file names next to the case (a-z, 0-9, -, .png or .jpg)")
+    names = None
+    if parts.get("names", "").strip():
+        try:
+            names = json.loads(parts["names"])
+        except ValueError as e:
+            raise Broken(f"{name}: names is not JSON ({e})") from None
+        if not isinstance(names, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in names.items()):
+            raise Broken(f"{name}: names is a JSON object of strings")
     about = None
     if parts.get("meta", "").strip():
         try:
@@ -86,10 +105,22 @@ def parse(text: str, name: str = "") -> Dict[str, Any]:
         except ValueError as e:
             raise Broken(f"{name}: meta is not JSON ({e})") from None
     return {**meta, "system": parts["system"], "user": parts["user"], "schema": schema, "expected": expected,
-            "solution": parts["solution"], "check": check, "meta": about, "world": world, "tests": tests, "images": images}
+            "solution": parts["solution"], "check": check, "meta": about, "world": world, "tests": tests, "images": images,
+            "names": names}
 
 
-def load(dimension: str, root: Path = ROOT) -> List[Item]:
+def _in_german(derive: Any, names: Dict[str, str]) -> Any:
+    """A checker that reads German field names, for an answer in an English case's names. Only the keys are
+    renamed: the values (ids, passages of the text) are what the English check is written in."""
+    def keys(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {names.get(k, k) if isinstance(k, str) else k: keys(v) for k, v in value.items()}
+        return [keys(v) for v in value] if isinstance(value, list) else value
+    return lambda answer: derive(keys(answer))
+
+
+def load(dimension: str, root: Optional[Path] = None) -> List[Item]:
+    root = root or lang_root()
     out = []
     folder = root / dimension
     for path in sorted(folder.glob("*.case"), key=lambda p: (LEVELS.get(p.name.split("-")[0], 9), p.name)):
@@ -103,6 +134,8 @@ def load(dimension: str, root: Path = ROOT) -> List[Item]:
             import importlib
             module = importlib.import_module(f"ai_serve_benchmark.dimensions.{dimension}")
             derive = module.case_derive(c["check"])
+            if c["names"]:                  # an English case: the checker reads the German field names (lang.py)
+                derive = _in_german(derive, c["names"])
         episode: Dict[str, Any] = {}
         reference: Any = c["solution"]
         if c["world"] is not None:          # an episode: the dimension builds its simulated system
@@ -121,7 +154,8 @@ def load(dimension: str, root: Path = ROOT) -> List[Item]:
     return out
 
 
-def has(dimension: str, root: Path = ROOT) -> bool:
+def has(dimension: str, root: Optional[Path] = None) -> bool:
     """True when the dimension has hand-written cases for all three levels."""
+    root = root or lang_root()
     names = [p.name.split("-")[0] for p in (root / dimension).glob("*.case")]
     return all(level in names for level in LEVELS)

@@ -1,0 +1,111 @@
+title: Shift plan after a sick note
+why: Staffing shifts with absences, a rest period after the late shift and a limit per person; an addendum changes who is away when.
+=== system
+You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.
+
+Rules:
+1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.
+2. Everything the request requires or rules out must be kept to in the plan.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)
+- plan (list): one entry for each item in the request
+  - item (text): the identifier of the item, as the request gives it
+  - slot (text): the identifier of the slot this item gets, as the request gives it
+=== user
+From: Mr Bradshaw (Head of Packing)
+Subject: Shift plan, packing, Monday 31 May to Thursday 3 June
+
+In packing next week, from Monday to Thursday, an early shift and a late shift have to be staffed every day, each shift with one person. Available are Ayesha, Ben, Chloe and Darius.
+
+What applies:
+- Nobody works both shifts on one day.
+- Anyone who has had a late shift does not do an early shift the following day.
+- Nobody works more than two shifts in these four days.
+- Ben is on holiday on Monday and Tuesday.
+- Chloe does no late shifts because of childcare.
+- Darius is at college on Wednesday.
+
+Addendum from lunchtime today: Ayesha has called in sick up to and including Tuesday. Ben has given up his Tuesday off to cover, so his holiday is now only on Monday.
+
+Please assign one person to each shift.
+
+Identifiers for the plan – items (the shifts): mon-early, mon-late, tue-early, tue-late, wed-early, wed-late, thu-early, thu-late. Slots (the people): ayesha, ben, chloe, darius.
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reasoning",
+    "plan"
+  ],
+  "properties": {
+    "reasoning": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "slot"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
+=== expected
+{"verstoesse": []}
+=== check
+{
+  "things": ["mon-early", "mon-late", "tue-early", "tue-late", "wed-early", "wed-late", "thu-early", "thu-late"],
+  "slots": ["ayesha", "ben", "chloe", "darius"],
+  "apart": [
+    ["mon-early", "mon-late"],
+    ["tue-early", "tue-late"],
+    ["wed-early", "wed-late"],
+    ["thu-early", "thu-late"],
+    ["mon-late", "tue-early"],
+    ["tue-late", "wed-early"],
+    ["wed-late", "thu-early"]
+  ],
+  "capacity": [
+    {"max": 2}
+  ],
+  "closed": [
+    {"things": ["mon-early", "mon-late", "tue-early", "tue-late"], "slots": ["ayesha"]},
+    {"things": ["mon-early", "mon-late"], "slots": ["ben"]},
+    {"things": ["mon-late", "tue-late", "wed-late", "thu-late"], "slots": ["chloe"]},
+    {"things": ["wed-early", "wed-late"], "slots": ["darius"]}
+  ]
+}
+=== names
+{"reasoning": "ueberlegung", "plan": "plan", "item": "posten", "slot": "platz"}
+=== solution
+{
+  "reasoning": "After the addendum Ayesha is away on Monday and Tuesday, Ben only on Monday. Monday leaves Chloe (early only) and Darius: Chloe early, Darius late. Tuesday: Darius not early (late shift on Monday), so Ben early, Darius late – Darius then has two shifts. Wednesday: Ayesha early, Ben late. Thursday: Ben not early and already has two shifts, so Chloe early, Ayesha late. Each person has two shifts.",
+  "plan": [
+    {"item": "mon-early", "slot": "chloe"},
+    {"item": "mon-late", "slot": "darius"},
+    {"item": "tue-early", "slot": "ben"},
+    {"item": "tue-late", "slot": "darius"},
+    {"item": "wed-early", "slot": "ayesha"},
+    {"item": "wed-late", "slot": "ben"},
+    {"item": "thu-early", "slot": "chloe"},
+    {"item": "thu-late", "slot": "ayesha"}
+  ]
+}

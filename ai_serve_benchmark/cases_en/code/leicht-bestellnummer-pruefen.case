@@ -1,0 +1,65 @@
+title: Checking an order number
+why: An exact format, and everything else is invalid.
+=== system
+You program for the web shop of Whitecrumb, a bakery making vegan cheesecakes. Write JavaScript without libraries. Answer only with a single code block (```js … ```): the complete source of the requested function as a normal function declaration (`function name(...) {...}`; helper functions are allowed) – no `export`, no `window`, no DOM, no explanation before or after.
+=== user
+Write `validNumber(text)`. An order number is valid if it looks exactly like this: the capital letters `WC`, a hyphen and exactly five digits – nothing before it, nothing after it. Return `true` or `false`; `text` can also be something other than a string, and then the result is `false`.
+
+Example: `validNumber("WC-30418")` returns `true`.
+=== schema
+{}
+=== expected
+{"tests_passed": 12}
+=== tests
+[
+ {
+  "call": "validNumber(\"WC-30418\")",
+  "expect": true
+ },
+ {
+  "call": "validNumber(\"wc-30418\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"WC-3041\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"WC-304188\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\" WC-30418\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"WC-30418 \")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"WC30418\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"WC-3O418\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(30418)",
+  "expect": false
+ },
+ {
+  "call": "validNumber(null)",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"\")",
+  "expect": false
+ },
+ {
+  "call": "validNumber(\"WC-00000\")",
+  "expect": true
+ }
+]
+=== solution
+function validNumber(text) { return typeof text === 'string' && /^WC-[0-9]{5}$/.test(text); }

@@ -1,0 +1,81 @@
+title: Cancellation 40 hours before delivery
+why: Hit the right step of a scale in the terms of delivery and see that an express surcharge does not appear there.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- cancellation_percent (whole number or null): the share of the order value in per cent that we charge for this cancellation
+- express_surcharge_gbp (number or null): the surcharge for an express delivery in pounds
+=== user
+DOCUMENT:
+TERMS OF DELIVERY FOR TRADE CUSTOMERS
+Whitecrumb Ltd · valid from 01/01/2027
+
+1. Orders
+We accept orders through the web shop, by email or by phone. The order deadline is 12:00 on the third working day before the requested delivery day. The minimum order value is £120.00 net per delivery.
+
+2. Delivery days
+We deliver Tuesday to Saturday with our own refrigerated van or a refrigerated haulier, not on Sundays or bank holidays. The customer chooses the delivery window (6:00 to 11:00 or 12:00 to 16:00) when ordering.
+
+3. Delivery charges
+We charge £14.90 net per delivery. From an order value of £300.00 net, delivery is free.
+
+4. Changes and cancellations
+An order can be changed or cancelled free of charge up to 72 hours before the delivery time. For a later cancellation we charge 50 % of the order value; for a cancellation less than 24 hours before the delivery time, the full order value.
+
+5. Acceptance of goods
+The goods must be checked for quantity, condition and temperature on handover and refrigerated immediately. If nobody is there during the agreed delivery window, we charge £25.00 net for the second attempt.
+
+6. Returnable cool boxes
+Returnable cool boxes remain our property. We charge a £20.00 deposit per box; it is credited if the box is returned clean within 14 days.
+
+7. Complaints
+Defects must be reported to customer service within 24 hours of delivery, with a photo and the batch number.
+
+8. Payment
+Invoices are due in full 14 days after the invoice date.
+
+QUESTION: Silver Spoon Patisserie wants to cancel its order; there are still 40 hours to go until the delivery time. What percentage of the order value do we charge them? And what surcharge do we take for an express delivery the next day?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cancellation_percent",
+    "express_surcharge_gbp"
+  ],
+  "properties": {
+    "cancellation_percent": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "express_surcharge_gbp": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"cancellation_percent": 50, "express_surcharge_gbp": null}
+=== solution
+cancellation_percent: 50 – section 4: 40 hours is later than 72 hours and not less than 24 hours before the delivery time.
+express_surcharge_gbp: null – express delivery does not appear in the document (£25.00 is the second attempt, £14.90 the delivery charge).
+=== names
+{
+ "cancellation_percent": "storno_prozent",
+ "express_surcharge_gbp": "express_zuschlag_eur"
+}

@@ -1,0 +1,82 @@
+title: Reading an amount the way people write it
+why: Thousands commas, a decimal point, one or two decimal places, a pound sign – and what is not an amount.
+=== system
+You program for the web shop of Whitecrumb, a bakery making vegan cheesecakes. Write JavaScript without libraries. Answer only with a single code block (```js … ```): the complete source of the requested function as a normal function declaration (`function name(...) {...}`; helper functions are allowed) – no `export`, no `window`, no DOM, no explanation before or after.
+=== user
+Write `amountPence(text)`. `text` is an amount of money as it appears in British orders. Return it in whole pence, or `null` if `text` is not such an amount.
+
+- Pounds come before the point, pence after it: one digit after the point means tenths ("12.5" = 1250), two digits are pence; without a point it is whole pounds.
+- Before the point, a comma may separate groups of three digits as a thousands separator ("1,234.50"); then every group after the first comma must have exactly three digits.
+- A £ may come at the start, with or without a space after it; spaces at the beginning and end don't count.
+- Anything else is not an amount: more than two decimal places, a minus sign, letters, an empty text, not a string.
+
+Example: `amountPence("£1,234.50")` returns `123450`.
+=== schema
+{}
+=== expected
+{"tests_passed": 15}
+=== tests
+[
+ {
+  "call": "amountPence(\"£1,234.50\")",
+  "expect": 123450
+ },
+ {
+  "call": "amountPence(\"12.5\")",
+  "expect": 1250
+ },
+ {
+  "call": "amountPence(\"12\")",
+  "expect": 1200
+ },
+ {
+  "call": "amountPence(\"1,234\")",
+  "expect": 123400
+ },
+ {
+  "call": "amountPence(\"£ 0.99\")",
+  "expect": 99
+ },
+ {
+  "call": "amountPence(\"  £7.05 \")",
+  "expect": 705
+ },
+ {
+  "call": "amountPence(\"12.345\")",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"abc\")",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"\")",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"-5.00\")",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"1,23.00\")",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"12,34\")",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"1,000,000\")",
+  "expect": 100000000
+ },
+ {
+  "call": "amountPence(12.5)",
+  "expect": null
+ },
+ {
+  "call": "amountPence(\"£\")",
+  "expect": null
+ }
+]
+=== solution
+function amountPence(text) { if (typeof text !== 'string') return null; let t = text.trim(); if (t.startsWith('£')) t = t.slice(1).trim(); const m = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(t); if (!m) return null; const p = parseInt(m[1].replace(/,/g, ''), 10); let c = m[2] || '0'; c = parseInt(c, 10) * (c.length === 1 ? 10 : 1); return p * 100 + c; }

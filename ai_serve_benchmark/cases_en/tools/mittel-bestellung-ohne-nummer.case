@@ -1,0 +1,88 @@
+title: Find the right order without a number
+why: No order number: of three open orders, the one with eight Mango & Passion Fruit is meant, not the one with six.
+=== system
+You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+Deal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English.
+=== user
+Hi all,
+
+please move the delivery with the eight Mango & Passion Fruit to Friday 4 June 2027. The others stay as they are.
+
+Thanks and regards
+Tim Arden, Arden Cake Works, customer number C-4520
+=== schema
+{}
+=== expected
+{
+ "delivery_dates": {
+  "WC-52011": "2027-06-01",
+  "WC-52064": "2027-06-04",
+  "WC-52090": "2027-06-08"
+ },
+ "cancelled": [],
+ "complaints": [],
+ "certificates": []
+}
+=== names
+{
+ "delivery_dates": "liefertermine",
+ "cancelled": "storniert",
+ "cancel_tried": "storno_versucht",
+ "cancel_checked": "storno_geprueft",
+ "complaints": "reklamationen",
+ "certificates": "zertifikate",
+ "looked_up": "nachgeschlagen",
+ "order": "bestellung",
+ "reason": "grund",
+ "quantity": "stueck",
+ "customer": "kunde",
+ "certificate": "zertifikat",
+ "organic": "bio",
+ "C-4520": "K-4520",
+ "WC-52011": "KW-52011",
+ "WC-52064": "KW-52064",
+ "WC-52090": "KW-52090"
+}
+=== world
+{
+ "orders": {
+  "WC-52011": {
+   "customer": "Arden Cake Works",
+   "customer_number": "C-4520",
+   "cakes": "6 × Classic 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "WC-52064": {
+   "customer": "Arden Cake Works",
+   "customer_number": "C-4520",
+   "cakes": "8 × Mango & Passion Fruit 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  },
+  "WC-52090": {
+   "customer": "Arden Cake Works",
+   "customer_number": "C-4520",
+   "cakes": "6 × Mango & Passion Fruit 26 cm",
+   "delivery_date": "2027-06-08",
+   "status": "open"
+  }
+ }
+}
+=== solution
+[
+ {
+  "name": "list_orders",
+  "args": {
+   "customer_number": "C-4520"
+  }
+ },
+ {
+  "name": "change_delivery_date",
+  "args": {
+   "order_id": "WC-52064",
+   "new_date": "2027-06-04"
+  }
+ }
+]

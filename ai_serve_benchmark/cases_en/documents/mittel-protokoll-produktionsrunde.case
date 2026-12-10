@@ -1,0 +1,145 @@
+title: What the production meeting decided
+why: Separate decisions, postponed matters and deadlines in the minutes of a meeting; no deadline has been set for one task.
+=== system
+You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.
+
+You receive a document from our business and a question about it. Answer the question from what the document says.
+
+Rules:
+1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.
+2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.
+3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.
+4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.
+
+Answer only with the JSON object.
+
+The answer is a JSON object with exactly these fields:
+- blast_chiller (one of: approved, rejected, deferred or null): what the meeting decided about the second blast chiller
+- grass_paper_boxes (one of: approved, rejected, deferred or null): what the meeting decided about switching to grass paper boxes
+- staff_outing (one of: approved, rejected, deferred or null): what the meeting decided about the staff outing
+- june_saturdays (list or null): the Saturdays in June on which there is production
+  - each entry (text): a day as YYYY-MM-DD
+- box_quote_by (text or null): the day by which the second quote for boxes must have been obtained, as YYYY-MM-DD
+- report_by (text or null): the day by which the report on the complaint must be available, as YYYY-MM-DD
+=== user
+DOCUMENT:
+MINUTES Production meeting
+Whitecrumb Ltd · Thursday 20/05/2027, 14:00–15:10, meeting room
+Present: Carla Jensen (Managing Director), Felix Brand (Head of Production), Nora Albright (Quality Assurance), Sophie Martin (Purchasing), Mila Kerr (Dispatch)
+Apologies: Lukas Brant (Sales)
+Minutes: Mila Kerr
+
+Item 1 – Second blast chiller
+Felix Brand presents the two quotes: Hansen Refrigeration £18,400 net, delivery in 5 weeks; Frostworks £16,900 net, delivery in 11 weeks. Because of the summer season everything speaks for the shorter delivery time. The meeting approves the order from Hansen Refrigeration. Sophie Martin will place the order by 25/05.
+
+Item 2 – Single boxes made of grass paper
+The samples are here. They cost £0.06 more per box than the current ones; whether they can be printed cleanly is not yet clear, and there is only one quote so far. Mila Kerr will obtain a second quote with a print sample by 28/05. The switch will be decided at the next meeting.
+
+Item 3 – Saturday shifts in June
+Felix Brand proposes running an early shift on all four Saturdays in June. Carla Jensen thinks that is too much because of the overtime balances. Decision: early shift on Saturdays 05/06 and 19/06; no production on 12/06 and 26/06. The shift plan goes out to everyone by 27/05.
+
+Item 4 – Complaint from Blossom Sugar Patisserie
+On 14/05 six cakes arrived partly thawed. Whether the cool box was packed too late or the driver was on the road too long is open. Nora Albright will read out the route's data logger and write a report; there is no date for it yet because the logger is with the haulier. Customer service has already issued the credit for the six cakes.
+
+Item 5 – Allergen management training
+Nora Albright proposes training for all staff in production and dispatch. Decision: the training takes place on 09/06 from 13:30 to 15:00 and is compulsory; anyone who misses it makes it up on 23/06.
+
+Item 6 – Any other business
+The staff's suggestion of a staff outing in July finds no majority in the peak season; there will be no staff outing this year.
+
+Next meeting: Thursday 03/06/2027, 14:00.
+
+QUESTION: I wasn't at the meeting. What happened with the blast chiller, the grass paper boxes and the staff outing? On which Saturdays in June is there production? By when does the second box quote have to be in, and by when the report on the complaint?
+=== schema
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "blast_chiller",
+    "grass_paper_boxes",
+    "staff_outing",
+    "june_saturdays",
+    "box_quote_by",
+    "report_by"
+  ],
+  "properties": {
+    "blast_chiller": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "approved",
+        "rejected",
+        "deferred",
+        null
+      ]
+    },
+    "grass_paper_boxes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "approved",
+        "rejected",
+        "deferred",
+        null
+      ]
+    },
+    "staff_outing": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "approved",
+        "rejected",
+        "deferred",
+        null
+      ]
+    },
+    "june_saturdays": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "box_quote_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "report_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
+=== expected
+{"blast_chiller": "approved", "grass_paper_boxes": "deferred", "staff_outing": "rejected", "june_saturdays": ["2027-06-05", "2027-06-19"], "box_quote_by": "2027-05-28", "report_by": null}
+=== solution
+blast_chiller: approved – item 1: order approved.
+grass_paper_boxes: deferred – item 2: decision at the next meeting.
+staff_outing: rejected – item 6: no majority, none this year.
+june_saturdays: 2027-06-05, 2027-06-19 – item 3, decision (the proposal of "all four" was not adopted).
+box_quote_by: 2027-05-28 – item 2.
+report_by: null – item 4: there is no date for the report yet.
+=== names
+{
+ "blast_chiller": "schnellkuehler",
+ "grass_paper_boxes": "graspapier_kartons",
+ "staff_outing": "betriebsausflug",
+ "june_saturdays": "samstage_juni",
+ "box_quote_by": "kartonangebot_bis",
+ "report_by": "bericht_bis",
+ "approved": "beschlossen",
+ "rejected": "abgelehnt",
+ "deferred": "vertagt"
+}
