@@ -41,12 +41,16 @@ sh setup.sh                                                                     
 - **English** (`--lang en`): every case translated for Whitecrumb, an invented British bakery for vegan cheesecakes:
   the same situations and numbers, pounds instead of euros, the scans and pictures redone in English
   (`cases_en/`). Answers are judged by the same rules; the front page shows each model in both languages.
+- **What made small models do more, and what didn't** -- thinking, tools, language, fewer runs, a relay of fresh
+  sessions, quantization, each measured on the same cases: [docs/OPTIMISING.md](docs/OPTIMISING.md).
 - **The relay** (`relay --model <model>`): each quick-test case of documents, tables, matching and planning asked
   directly and handed through three fresh sessions -- the task to `handover.md`, that alone to `plan.md` and
   `data.csv`, those alone (with the task's rules and answer form) to the answer, scored like a direct one. Does a
   relay of fresh sessions solve more than one session? Nobody talks the task through here: the model writes the
-  handover alone. First look (Qwen4-35B-A3B, the three table cases, one run each): solved both ways, the relay wrote
-  6 to 11 times the tokens. Results in `results/relay/`.
+  handover alone; `--variant check` adds a fresh session that completes the handover against the documents,
+  `--case` limits a run to the cases a model does not already solve, `--no-direct` skips the direct answers already
+  measured. On those cases the relay with the second look solved Qwen3.8 27B 100 % (directly 64 %), Gemma 4 12B 75 %
+  (43 %), Gemma 4 E4B 26 % (39 %), at 8 to 12 times the tokens -- details in docs/OPTIMISING.md. Results in `results/relay/`.
 - **The full run**: every case (nine per task, the scans twelve, the game three), five runs each, `--thinking both`.
   Measured: gpt-oss-20b 36 minutes without thinking and 233 with; Granite 4.2 8B 309 minutes without. Over 12 models
   the quick test ranked them as the full run did (Spearman 0.97; per model and task 0.91, a typical difference of
