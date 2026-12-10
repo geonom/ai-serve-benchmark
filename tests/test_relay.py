@@ -82,3 +82,62 @@ def test_english_stages_are_asked_in_english():
     finally:
         lang.use("de")
     assert relay.text("handover_system").startswith("Du gibst")
+
+
+def test_notes_are_written_without_thinking_and_a_cut_stage_is_named(tmp_path):
+    # found 2026-12-10: with thinking on (documents, tables) Qwen3.8 thought through the 8192 tokens while writing
+    # the handover in 4 of 5 runs -- the note stayed empty. Notes are written without thinking; the work is asked
+    # like a direct answer; a stage cut off by the limit is named in the run
+    srv = Server()
+
+    def cut(url, body, headers, timeout):
+        status, answer = srv(url, body, headers, timeout)
+        if body["messages"][0]["content"].startswith(relay.text("plan_system")[:40]):
+            answer["choices"][0]["finish_reason"] = "length"
+        return status, answer
+    r = relay.run("http://x", "m.gguf", cases_by_dim={"tables": [_case()]}, runs=1, out_dir=tmp_path, transport=cut)
+    think = {}
+    for b in srv.bodies:
+        s = b["messages"][0]["content"]
+        stage = ("handover" if s.startswith(relay.text("handover_system")[:40]) else
+                 "plan" if s.startswith(relay.text("plan_system")[:40]) else
+                 "work" if "HANDOVER-MARK" in json.dumps(b) else "direct")
+        think[stage] = b["chat_template_kwargs"]["enable_thinking"]
+    assert think == {"direct": True, "handover": False, "plan": False, "work": True}     # tables thinks
+    assert r["cases"][CASE]["runs"][0]["relay"]["cut"] == ["plan"]
+
+
+def test_the_check_variant_has_a_fresh_session_complete_the_handover_against_the_documents(tmp_path):
+    # variant 2 (owner 2026-12-10): a general second look, no hint at what matters -- a fresh session gets the
+    # documents and the draft, goes through the documents section by section and returns the completed handover
+    srv = Server()
+
+    def with_check(url, body, headers, timeout):
+        if body["messages"][0]["content"].startswith(relay.text("check_system")[:40]):
+            srv.bodies.append(body)
+            return 200, {"choices": [{"message": {"role": "assistant", "content": "CHECKED HANDOVER-MARK plus"},
+                                      "finish_reason": "stop"}], "usage": {"completion_tokens": 9}}
+        return srv(url, body, headers, timeout)
+    it = _case()
+    r = relay.run("http://x", "m.gguf", cases_by_dim={"tables": [it]}, runs=1, out_dir=tmp_path, transport=with_check,
+                  variant="check")
+    check = next(b for b in srv.bodies if b["messages"][0]["content"].startswith(relay.text("check_system")[:40]))
+    plan = next(b for b in srv.bodies if b["messages"][0]["content"].startswith(relay.text("plan_system")[:40]))
+    assert it.user[:200] in check["messages"][1]["content"] and "HANDOVER-MARK" in check["messages"][1]["content"]
+    assert check["chat_template_kwargs"]["enable_thinking"] is False
+    assert "CHECKED" in plan["messages"][1]["content"]            # the plan works from the completed handover
+    run = r["cases"][CASE]["runs"][0]["relay"]
+    assert run["files"]["handover.md"].startswith("CHECKED") and "draft.md" in run["files"]
+    assert r["variant"] == "check" and list(tmp_path.glob("*-relay-check-de.json"))
+
+
+def test_without_direct_only_the_relay_is_asked(tmp_path):
+    # owner 2026-12-10: the direct answers of these cases are measured already (quick test, earlier relay runs) --
+    # a further variant asks only the relay
+    srv = Server()
+    r = relay.run("http://x", "m.gguf", cases_by_dim={"tables": [_case()]}, runs=1, out_dir=tmp_path, transport=srv,
+                  direct=False)
+    assert len(srv.bodies) == 3 and not any(b["messages"][0]["content"] == _case().system and "HANDOVER-MARK" not in
+                                            json.dumps(b) for b in srv.bodies)
+    run = r["cases"][CASE]["runs"][0]
+    assert run["direct"] is None and run["relay"]["passed"] and r["summary"]["tables"]["direct"] == [0, 0]

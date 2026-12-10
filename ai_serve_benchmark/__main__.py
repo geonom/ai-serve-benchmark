@@ -193,6 +193,12 @@ def parser() -> argparse.ArgumentParser:
     rl.add_argument("--model", action="append", required=True)
     rl.add_argument("--base-url", default=os.environ.get("AI_SERVE_URL", "http://127.0.0.1:8030"))
     rl.add_argument("--only", action="append", default=[], help="a task (default: documents, tables, matching, planning)")
+    rl.add_argument("--case", action="append", default=[],
+                    help="only this case, as <task>/<case> (repeatable) -- e.g. where a model does not already solve it")
+    rl.add_argument("--variant", choices=("plain", "check"), default="plain",
+                    help="check: a fresh session completes the handover against the documents before the plan")
+    rl.add_argument("--no-direct", action="store_true",
+                    help="ask only the relay: the direct answers of these cases are measured already")
     rl.add_argument("--runs", type=int, default=5)
     rl.add_argument("--lang", choices=("de", "en"), default="de")
     rl.add_argument("--gpu", default=None)
@@ -259,8 +265,11 @@ def main(argv=None) -> int:
         for model in a.model:
             from ai_serve_benchmark import lang as L
             L.use(a.lang)
-            chosen = relay.quick(tuple(a.only) or relay.TASKS)
-            r = relay.run(a.base_url, model, chosen, a.runs, Path(a.out), api_key=key, language=a.lang, gpu=a.gpu,
+            chosen = relay.quick(tuple(a.only) or tuple(sorted({c.split("/")[0] for c in a.case})) or relay.TASKS)
+            if a.case:          # only where it could improve something
+                chosen = {d: [it for it in items if it.id in a.case] for d, items in chosen.items()}
+                chosen = {d: items for d, items in chosen.items() if items}
+            r = relay.run(a.base_url, model, chosen, a.runs, Path(a.out), api_key=key, language=a.lang, gpu=a.gpu, variant=a.variant, direct=not a.no_direct,
                           progress=lambda line: print("  " + line, flush=True))
             print(relay.report(r) + f"\n  -> {r['file']}\n", flush=True)
         return 0

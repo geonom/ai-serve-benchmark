@@ -178,3 +178,15 @@ model that heard best could come out worst. What made them comparable:
 
 What is left after that is what a model can actually have misheard -- and that is what a reader of the transcript
 pays for.
+
+## The relay's handover asked for everything but the request (2026-12-10)
+
+The relay (`relay.py`) has its first session write `handover.md` for a fresh one. The first version asked for "what
+the task is, every fact, figure, date, name, rule and condition ... and every later change". On the first run Gemma 4
+12B solved the hard framework-contract case directly 5 of 5, by relay 2 of 5. Reading the files of the failed runs: the
+amendment reached every handover (new price, new payment term), but in two of three failures the request itself -- the
+call-off of 1,200 kg for 15 June whose value was asked -- was in neither the handover nor the plan, so the last
+session answered null. The note summarised the contract thoroughly and left out the question. A handover of any task
+starts with the request, so the prompt now asks for it first, word for word and complete; nothing in it names a case.
+The results of the first version are kept apart (`results/relay/prompt-v1/`). Found by reading the stage files, not by
+scoring text.
