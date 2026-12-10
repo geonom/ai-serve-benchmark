@@ -4,8 +4,12 @@ Short everyday tasks for local language models, all set in one invented company.
 data, and each field is compared exactly with the expected value; no free text is judged, and no model judges
 another. A run records how often each task was solved, how fast, and on which machine.
 
-Early alpha. Part of [ai-serve](https://github.com/geonom/ai-serve) (installable there by a click under Compute &
-models → Plugins), but it talks only to the OpenAI-compatible API (`/v1/chat/completions`), so it also runs against
+<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating: sixteen local models ranked by the share of runs solved, with severe mistakes taken off, tokens per answer and the memory each needs"><br>
+<sub>The front page (<code>report</code> writes it, <code>serve</code> shows it): the quick test's overall rating, weighted by what you need
+the model for and filtered by your graphics card. Every task has a page of its own with every case, run and fault.</sub></p>
+
+Early alpha. Part of [ai-serve](https://github.com/geonom/ai-serve) (installable there by a click under Apps &
+Services → Plugins), but it talks only to the OpenAI-compatible API (`/v1/chat/completions`), so it also runs against
 Ollama, LM Studio or any other such server. Python 3.9+. **Run only on Linux so far** (Ubuntu, llama.cpp through
 ai-serve); nothing in it is meant for Linux only except the Java task, but no one has tried macOS or Windows.
 

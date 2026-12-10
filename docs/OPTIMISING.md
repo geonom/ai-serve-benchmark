@@ -80,6 +80,11 @@ Every case was translated for an English twin company (`--lang en`): the same si
 tasks measured in both languages most models solved more in English -- gpt-oss 20B +12 points, Granite 8B +11,
 MiniCPM5 2B +9, Qwen4 +6, the strongest models +2 to +3. Gemma 4 12B was the exception, 4 points lower.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/languages-dark.svg">
+  <img src="images/languages-light.svg" alt="Runs solved in German and in English per model: most models solve more in English, gpt-oss 20B +12 points, Granite 8B +11, Gemma 4 12B 4 points fewer" width="720">
+</picture>
+
 *Lesson:* the language of the task is a setting worth measuring; for some models it matters more than a model size.
 
 ## 6. Fewer runs: the mini test
@@ -98,6 +103,15 @@ A comment on YouTube reported that a task went much better in three fresh sessio
 write a handover note, one to plan with a spreadsheet, one to do the work from those files -- than in one. The relay
 (`relay`) does this without a person: the model writes the handover alone.
 
+```mermaid
+flowchart LR
+    T["task + documents"] --> H["session 1<br/>writes handover.md"]
+    H -. "second look (--variant check):<br/>a fresh session completes it<br/>against the documents" .-> H
+    H --> P["session 2<br/>handover.md only<br/>writes plan.md + data.csv"]
+    P --> W["session 3<br/>the task's rules + the three files<br/>writes the answer"]
+    W --> S["scored like a direct answer"]
+```
+
 **The first two results were the test's fault, not the idea's** -- and only reading the files showed it:
 
 1. Qwen3.8 solved an easy document case directly 5 of 5, by relay 1 of 5. Its handovers were empty: with thinking on,
@@ -115,6 +129,11 @@ there were (up to 15):
 | Qwen3.8 27B | 64 % | 73 % | **100 %** |
 | Gemma 4 12B | 43 % | 63 % | **75 %** |
 | Gemma 4 E4B | 39 % | 31 % | 26 % |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/relay-dark.svg">
+  <img src="images/relay-light.svg" alt="Share of cases solved directly, by relay and by relay with a second look: Qwen3.8 27B 64, 73 and 100 percent, Gemma 4 12B 43, 63 and 75 percent, Gemma 4 E4B 39, 31 and 26 percent" width="720">
+</picture>
 
 The "second look" (`--variant check`) is one more fresh session that goes through the documents section by section
 and completes the handover -- general, no hint at what matters. A first idea, "keep every condition about payments,
