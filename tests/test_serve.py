@@ -127,4 +127,6 @@ def test_the_manifest_is_what_ai_serve_expects():
     assert set(manifest) <= {"$schema", "id", "name", "description", "command", "env", "port", "bind", "match",
                              "open_path", "health_path", "category", "icon", "identity", "maturity", "ui"}
     run = Path(__file__).parent.parent / "run.sh"
-    assert run.exists() and run.stat().st_mode & 0o111 and "ai_serve_benchmark" in run.read_text(encoding="utf-8")
+    assert run.exists() and "ai_serve_benchmark" in run.read_text(encoding="utf-8")
+    if sys.platform != "win32":     # Windows keeps no execute bit (git's own records it: git ls-files -s run.sh)
+        assert run.stat().st_mode & 0o111
