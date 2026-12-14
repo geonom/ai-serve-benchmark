@@ -212,8 +212,25 @@ card with a Core i7 ran it -- why is not known yet.
 
 ## 3, 4 or 8 bits?
 
-**Short answer:** **3 bits** -- the quick test found no measurable loss from 8 down to 3 bits for either model, and
-fewer bits are faster: more of the model fits the card. 8 bits cost 37 to 50 % of the writing speed against 4 bits.
+**Short answer:** the quick test **could not tell 3, 4 and 8 bits apart** -- for either model. Solved overall:
+Gemma 4 26B 82 to 84 %, Qwen4 88 to 91 %, each give or take about 5 points. A loss of a few points is not ruled out by
+this; more runs are under way. Fewer bits are faster, since more of the model fits the card: 8 bits cost 37 to 50 % of
+the writing speed against 4 bits.
+
+Each pair of sizes was asked the same cases with the same sampling seeds, 215 runs each (English quick test, 15 tasks,
+llama.cpp at home on an RTX 3090 and RTX 4060 Ti). "Runs that came out differently": solved by the first size and not
+the second / the other way round; p is the exact McNemar test on them -- a difference counts from p < 0.05. The last row
+is the noise floor: the same file on two machines.
+
+| Model | Compared | Solved, first | Solved, second | Runs that came out differently | p |
+|---|---|---:|---:|---:|---:|
+| Gemma 4 26B | 3 against 8 bits | 84 % (79–88) | 82 % (76–86) | 10 / 5 of 215 | 0.30 |
+| Gemma 4 26B | 3 against 4 bits | 84 % (79–88) | 81 % (75–86) | 13 / 6 of 215 | 0.17 |
+| Gemma 4 26B | 8 against 4 bits | 82 % (76–86) | 81 % (75–86) | 7 / 5 of 215 | 0.77 |
+| Qwen4-35B-A3B | 3 against 8 bits | 89 % (84–93) | 91 % (87–94) | 13 / 17 of 215 | 0.58 |
+| Qwen4-35B-A3B | 3 against 4 bits | 89 % (84–93) | 88 % (83–92) | 15 / 12 of 215 | 0.70 |
+| Qwen4-35B-A3B | 8 against 4 bits | 91 % (87–94) | 88 % (83–92) | 16 / 9 of 215 | 0.23 |
+| Gemma 4 26B Q4 | the same file twice (two machines) | 80 % (74–84) | 81 % (75–86) | 5 / 8 of 215 | 0.58 |
 
 Writing at 8,000 tokens:
 
@@ -230,9 +247,10 @@ Writing at 8,000 tokens:
 
 Writing at 8,000 tokens, context 131,072. With Gemma, llama.cpp has its MTP draft head. PolyStrata does not offer Gemma in 8 bits.
 
-Runs solved of 15 per task (the game: of 5), English quick test, llama.cpp at home on an RTX 3090 and RTX 4060 Ti. Gemma
-4 26B Q4_K_M ran three more times with other seeds in five tasks: the range is shown. 15 runs tell "always" from
-"often", not 80 % from 90 %:
+<details>
+<summary>Runs solved per task -- single tasks differ by chance</summary>
+
+Runs solved of 15 per task (the game: of 5). Gemma 4 26B Q4_K_M ran three more times with other seeds in five tasks: the range is shown. Within one task, differences of several runs are chance -- Gemma's redaction with tools went from 1 to 7 between runs of the very same file:
 
 | Task | Gemma Q3_K_M | Gemma Q4_K_M | Gemma Q8_0 | Qwen4 Q3_K_XL | Qwen4 Q4_K_XL | Qwen4 Q8_K_XL |
 |---|---:|---:|---:|---:|---:|---:|
@@ -252,7 +270,7 @@ Runs solved of 15 per task (the game: of 5), English quick test, llama.cpp at ho
 | Java | 15 | 15 | 15 | 15 | 15 | 15 |
 | Game (5 runs) | 0 | 0 | 0 | 1 | 2 | 4 |
 
-Redaction with tools stays Gemma's weak task in every size; the game is hard for both.
+</details>
 
 <details>
 <summary>Speed of every size with every program</summary>

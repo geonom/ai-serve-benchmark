@@ -125,8 +125,8 @@ From the quick tests of 16 local models, and one more from a full run (all resul
   Tables for all three: [docs/RESULTS.md](docs/RESULTS.md#how-robust-the-answers-are).
 - **Programs on small cards** (speed): with Qwen4-35B-A3B, which does not fit an 8 to 16 GB card, PolyStrata wrote 63
   to 104 tokens per second and llama.cpp 4.6 to 47, depending on card and processor; the same RTX 3060 wrote 4.6 with
-  llama.cpp on a 2014 Xeon and 34.8 on a Ryzen 5 3600X. Gemma 4 26B and Qwen4 lost nothing measurable in the quick test
-  from 8 down to 3 bits, and 3 bits were faster. Whether the programs give answers of the same quality is not measured
+  llama.cpp on a 2014 Xeon and 34.8 on a Ryzen 5 3600X. The quick test could not tell 3, 4 and 8 bits of Gemma 4 26B and
+  Qwen4 apart (each within about 5 points; more runs under way), and fewer bits were faster. Whether the programs give answers of the same quality is not measured
   yet: [docs/ENGINES.md](docs/ENGINES.md).
 - **English:** 9 of the 10 models run in both languages solved more in English (up to 12 points more); Gemma 4 12B
   solved 4 points fewer.
