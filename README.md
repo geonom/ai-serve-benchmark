@@ -123,6 +123,10 @@ From the quick tests of 16 local models, and one more from a full run (all resul
 - **Coding tools** (Qwen3.8 27B, the three hard Java cases, 6 runs each): asked directly it solved 3, through aider 5
   (28 s a run), opencode 5 (46 s, 14 requests, 93,000 prompt tokens) and kilo 3 (30 s, 174,000 prompt tokens).
   Tables for all three: [docs/RESULTS.md](docs/RESULTS.md#how-robust-the-answers-are).
+- **Programs on small cards** (first figures, speed only): with Qwen4-35B-A3B, which does not fit an 8 to 16 GB card,
+  PolyStrata wrote 77 to 93 tokens per second and llama.cpp 4.6 to 35, depending on card and processor; the same
+  RTX 3060 wrote 4.6 with llama.cpp on a 2014 Xeon and 34.8 on a Ryzen 5 3600X. Whether the answers stay as good is not
+  measured yet: [docs/ENGINES.md](docs/ENGINES.md).
 - **English:** 9 of the 10 models run in both languages solved more in English (up to 12 points more); Gemma 4 12B
   solved 4 points fewer.
 
@@ -173,6 +177,7 @@ option: [docs/RUNNING.md](docs/RUNNING.md).
 | [How a run works](docs/METHOD.md) | scoring, severity of mistakes, sampling, statistics, the sandbox |
 | [Results](docs/RESULTS.md) | every model's quick test, what the numbers can say, what is not measured yet |
 | [Making small models do more](docs/OPTIMISING.md) | eight experiments and what they say about testing |
+| [Engines and hardware](docs/ENGINES.md) | the same model file through llama.cpp, Ollama, LM Studio, PolyStrata and Strata on 8 to 16 GB cards, in long conversations (first figures) |
 | [Prompt fixes](PROMPTS.md) | what we found wrong in our own prompts, and how |
 
 ## License
