@@ -266,10 +266,11 @@ def ranking(rows: Sequence[Tuple[str, float, float, float, str]], width: int = 7
 def dumbbell(rows: Sequence[Tuple[str, Optional[float], Optional[float]]], top: float = 3.0, width: int = 460,
              before: str = "without", after: str = "with") -> str:
     """rows: (label, value before, value after). A hollow dot is before, a filled one after; the line between
-    them is green when after is higher, orange when lower -- and the difference stands at the right as a figure."""
+    them is green when after is higher, orange when lower. Each value stands beside its own dot -- the left one to
+    its left, the right one to its right -- and the difference at the far right."""
     if not rows:
         return ""
-    left, right, rh, t0 = 210, 50, 22, 6
+    left, right, rh, t0 = 240, 86, 22, 6
     height = t0 + rh * len(rows) + 22
     x = lambda v: left + (width - left - right) * max(0.0, min(top, v)) / top       # noqa: E731
     out = [f'<svg class="chart" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" '
@@ -279,7 +280,7 @@ def dumbbell(rows: Sequence[Tuple[str, Optional[float], Optional[float]]], top: 
                    f'<text x="{_f(x(i))}" y="{height - 6}" text-anchor="middle">{i}</text>')
     for r, (label, a, b) in enumerate(rows):
         y = t0 + r * rh + rh / 2
-        out.append(f'<text class="name" x="{left - 10}" y="{_f(y + 4)}" text-anchor="end">{_e(label)}</text>')
+        out.append(f'<text class="name" x="{left - 40}" y="{_f(y + 4)}" text-anchor="end">{_e(label)}</text>')
         if a is None or b is None:
             out.append(f'<text x="{_f(x(0) + 4)}" y="{_f(y + 4)}">not run</text>')
             continue
@@ -291,7 +292,11 @@ def dumbbell(rows: Sequence[Tuple[str, Optional[float], Optional[float]]], top: 
                    f'<circle class="hollow" cx="{_f(x(a))}" cy="{_f(y)}" r="4.5"><title>{_e(label)}, {_e(before)}: '
                    f'{a:.1f}</title></circle><circle class="solid" cx="{_f(x(b))}" cy="{_f(y)}" r="4.5"><title>'
                    f'{_e(label)}, {_e(after)}: {b:.1f}</title></circle>'
-                   f'<text class="name" x="{width - right + 8}" y="{_f(y + 4)}">{sign}{abs(d):.1f}</text>')
+                   f'<text class="name" x="{width - right + 44}" y="{_f(y + 4)}">{sign}{abs(d):.1f}</text>')
+        lo, hi = min(a, b), max(a, b)                # each figure beside its own dot: the left one left of it
+        if f"{lo:.1f}" != f"{hi:.1f}":
+            out.append(f'<text class="value" x="{_f(x(lo) - 8)}" y="{_f(y + 4)}" text-anchor="end">{lo:.1f}</text>')
+        out.append(f'<text class="value" x="{_f(x(hi) + 8)}" y="{_f(y + 4)}">{hi:.1f}</text>')
     out.append("</svg>")
     return "".join(out)
 

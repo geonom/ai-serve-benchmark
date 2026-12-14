@@ -36,12 +36,12 @@ very long conversations. **LM Studio**, choosing its offload itself, slows down 
 | RTX 5060, 8 GB (EPYC 7K62) | 19 → 16 | 15 → 17 | 11 → 9.1 | 93 → 69 | 75 → 72 |
 | RTX 5060, 8 GB, 32 GB RAM (Xeon E5-2690 v4) | 17 → 16 |  |  | 63 → 45 |  |
 | RTX 3060, 12 GB (Ryzen 5 3600X) | 35 → 33 |  | 13 → 2.9 | 88 → 67 | 71 → 64 |
-| RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 33 → 32 | 26 → 32 | 16 → 4.4 | 90 → 76 |  |
+| RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 33 → 32 | 26 → 32 | 16 → 4.4 | 90 → 76 | 73 → 69 |
 | RTX 5060 Ti, 16 GB (Xeon E5-2690 v4) | 47 → 42 |  |  | 104 → 100 |  |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/engines-g26-dark.svg">
-  <img src="images/engines-g26-light.svg" alt="Writing speed of Gemma 4 26B-A4B by program and card: PolyStrata 70 to 89 tokens per second at 8,000 tokens, but 30 to 46 at 120,000; llama.cpp with its MTP head 28 to 45 and 23 to 34" width="720">
+  <img src="images/engines-g26-light.svg" alt="Writing speed of Gemma 4 26B-A4B by program and card: PolyStrata 54 to 89 tokens per second at 8,000 tokens, but 21 to 46 at 120,000; llama.cpp with its MTP head 18 to 45 and 16 to 34" width="720">
 </picture>
 
 **Gemma 4 26B-A4B** (17 GB file), writing 8,000 → 120,000 tokens:
@@ -50,6 +50,7 @@ very long conversations. **LM Studio**, choosing its offload itself, slows down 
 |---|---:|---:|---:|---:|---:|
 | RTX 3060 Ti, 8 GB (Core i7-12700) | 29 → 24 | 25 → 22 | 10 → 3.1 | 70 → 30 |  |
 | RTX 5060, 8 GB (EPYC 7K62) | 28 → 23 | 24 → 17 | 11 → 3.7 | 89 → 37 |  |
+| RTX 5060, 8 GB, 32 GB RAM (Xeon E5-2690 v4) | 18 → 16 |  |  | 54 → 21 |  |
 | RTX 3060, 12 GB (Ryzen 5 3600X) | 36 → 30 | 34 → 28 | 14 → 2.9 | 82 → 31 |  |
 | RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 45 → 34 | 36 → 21 | 13 → 4.4 | 85 → 46 |  |
 | RTX 5060 Ti, 16 GB (Xeon E5-2690 v4) | 62 → 40 |  |  | 108 → 52 |  |
@@ -130,11 +131,13 @@ Xeon E5-2696 v3 / E5-2695 v3 against Ryzen 5 3600X / Core i7-12700; Qwen4, writi
 | Processor | Program | Model | 8,000 tokens | 120,000 tokens |
 |---|---|---|---:|---:|
 | AMD EPYC 7K62 | llama.cpp, MTP draft head | Gemma 4 26B-A4B UD-Q4_K_M | 28.4 / 547 | 23.3 / 470 |
+| Intel Xeon E5-2690 v4 | llama.cpp, MTP draft head | Gemma 4 26B-A4B UD-Q4_K_M | 17.9 / 313 | 15.7 / 291 |
 | AMD EPYC 7K62 | llama.cpp | Gemma 4 26B-A4B UD-Q4_K_M | 18.7 / 546 | 14.6 / 460 |
 | AMD EPYC 7K62 | Ollama | Gemma 4 26B-A4B UD-Q4_K_M | 23.6 / 481 | 17.4 / 428 |
 | AMD EPYC 7K62 | Ollama, its own MTP build | Gemma 4 26B-A4B UD-Q4_K_M | 17.9 / 309 | 5.3 / 279 |
 | AMD EPYC 7K62 | LM Studio | Gemma 4 26B-A4B UD-Q4_K_M | 11.2 / 509 | 3.7 / 419 |
 | AMD EPYC 7K62 | PolyStrata | Gemma 4 26B-A4B UD-Q4_K_M | 88.8 / 1,987 | 36.6 / 1,344 |
+| Intel Xeon E5-2690 v4 | PolyStrata | Gemma 4 26B-A4B UD-Q4_K_M | 53.6 / 1,587 | 21.1 / 1,353 |
 | AMD EPYC 7K62 | llama.cpp | Qwen4-35B-A3B UD-Q4_K_XL | 19.2 / 364 | 16.4 / 367 |
 | Intel Xeon E5-2690 v4 | llama.cpp | Qwen4-35B-A3B UD-Q4_K_XL | 17.2 / 210 | 15.9 / 213 |
 | AMD EPYC 7K62 | Ollama | Qwen4-35B-A3B UD-Q4_K_XL | 14.6 / 316 | 17.3 / 323 |
@@ -159,7 +162,7 @@ Writing with 250,000 tokens in a context of 262,144, Qwen4:
 | RTX 3060 Ti, 8 GB (Core i7-12700) | 10 | no room on the card | 61 |
 | RTX 5060, 8 GB (EPYC 7K62) | 6.7 | no room on the card | 66 |
 | RTX 3060, 12 GB (Ryzen 5 3600X) | 26 | 53 | 64 |
-| RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 25 | 63 |  |
+| RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 25 | 63 | 67 |
 | RTX 5060 Ti, 16 GB (Xeon E5-2690 v4) | 34 | 76 |  |
 
 <details>
@@ -182,6 +185,8 @@ Writing with 250,000 tokens in a context of 262,144, Qwen4:
 | RTX 5060 8 GB | AMD EPYC 7K62 | LM Studio | 10.6 / 283 | 9.3 / 276 | over 10 min ² |
 | RTX 5060 8 GB | AMD EPYC 7K62 | **PolyStrata** | 85.0 / 1,134 | 88.6 / 1,197 | answered without a token ³ |
 | RTX 5060 8 GB | AMD EPYC 7K62 | **Strata** | 71.2 / 2,592 | 69.0 / 2,366 | 65.9 / 2,065 |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | llama.cpp | 6.9 / 176 | 6.1 / 174 | 5.5 / 164 |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **PolyStrata** | 59.8 / 1,094 | 47.0 / 1,146 | answered without a token ³ |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | llama.cpp | 29.6 / 408 | 28.3 / 409 | 26.1 / 392 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | Ollama | 32.2 / 381 | 30.7 / 405 | over 10 min ² |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | LM Studio | 10.5 / 321 | 9.2 / 312 | over 10 min ² |
@@ -196,7 +201,7 @@ Writing with 250,000 tokens in a context of 262,144, Qwen4:
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | Ollama | 30.2 / 263 | 28.9 / 281 | over 10 min ² |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | LM Studio | 9.8 / 215 | 8.6 / 209 | over 10 min ² |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **PolyStrata** | 92.5 / 1,910 | 80.4 / 2,022 | 63.0 / 1,965 |
-| RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | not measured yet ¹ |  |  |
+| RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | 72.8 / 2,423 | 68.1 / 2,238 | 66.5 / 1,956 |
 | RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | llama.cpp | 39.8 / 283 | 36.6 / 285 | 33.9 / 276 |
 | RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **PolyStrata** | 96.0 / 2,123 | 112 / 2,257 | 76.2 / 2,186 |
 
@@ -243,7 +248,7 @@ Writing at 8,000 tokens:
 | Qwen4-35B-A3B | llama.cpp | RTX 4060 Ti, 16 GB | – | 33 | 19 |
 | Qwen4-35B-A3B | llama.cpp | RTX 5060, 8 GB | 17 | 19 | 9.6 |
 | Qwen4-35B-A3B | PolyStrata | RTX 4060 Ti, 16 GB | 98 | 90 | 45 |
-| Qwen4-35B-A3B | PolyStrata | RTX 5060, 8 GB | 120 | 93 | – |
+| Qwen4-35B-A3B | PolyStrata | RTX 5060, 8 GB | 120 | 93 | 50 |
 
 Writing at 8,000 tokens, context 131,072. With Gemma, llama.cpp has its MTP draft head. PolyStrata does not offer Gemma in 8 bits.
 
@@ -310,6 +315,8 @@ Runs solved of 15 per task (the game: of 5). Gemma 4 26B Q4_K_M ran three more t
 | RTX 5060 8 GB | AMD EPYC 7K62 | Ollama, its own MTP build | 17.9 / 309 | 13.0 / 307 | 5.3 / 279 |
 | RTX 5060 8 GB | AMD EPYC 7K62 | LM Studio | 11.2 / 509 | 7.6 / 501 | 3.7 / 419 |
 | RTX 5060 8 GB | AMD EPYC 7K62 | **PolyStrata** | 88.8 / 1,987 | 70.7 / 2,138 | 36.6 / 1,344 |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | llama.cpp, MTP draft head | 17.9 / 313 | 18.2 / 317 | 15.7 / 291 |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **PolyStrata** | 53.6 / 1,587 | 44.0 / 2,012 | 21.1 / 1,353 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | llama.cpp, MTP draft head | 36.3 / 773 | 36.6 / 743 | 29.8 / 584 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | llama.cpp | 33.7 / 776 | 32.6 / 749 | 27.6 / 584 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | Ollama | 34.5 / 741 | 33.3 / 727 | 28.2 / 572 |
@@ -390,7 +397,7 @@ Runs solved of 15 per task (the game: of 5). Gemma 4 26B Q4_K_M ran three more t
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | Ollama | 25.9 / 290 | 33.7 / 345 | 32.5 / 346 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | LM Studio | 16.0 / 564 | 10.3 / 549 | 4.4 / 432 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **PolyStrata** | 90.1 / 1,403 | 76.9 / 1,808 | 76.5 / 1,956 |
-| RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | not measured yet ¹ |  |  |
+| RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | 73.5 / 2,354 | 73.5 / 2,477 | 69.2 / 2,248 |
 | RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | llama.cpp | 46.8 / 353 | 45.4 / 355 | 42.2 / 349 |
 | RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **PolyStrata** | 104 / 1,556 | 113 / 2,098 | 99.9 / 2,218 |
 
@@ -400,6 +407,8 @@ Runs solved of 15 per task (the game: of 5). Gemma 4 26B Q4_K_M ran three more t
 |---|---|---|---:|---:|---:|
 | RTX 5060 8 GB | AMD EPYC 7K62 | llama.cpp | 9.6 / 214 | 9.0 / 218 | 8.0 / 214 |
 | RTX 5060 8 GB | AMD EPYC 7K62 | Ollama | 10.2 / 158 | 9.9 / 157 | over 10 min ² |
+| RTX 5060 8 GB | AMD EPYC 7K62 | LM Studio | 7.8 / 182 | 7.4 / 185 | over 10 min ² |
+| RTX 5060 8 GB | AMD EPYC 7K62 | **PolyStrata** | 50.0 / 905 | 44.8 / 1,301 | answered without a token ³ |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | llama.cpp | 19.3 / 165 | 20.1 / 171 | 19.3 / 169 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | Ollama | not measured yet ¹ |  |  |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | LM Studio | 6.1 / 118 | 5.8 / 120 | over 10 min ² |
@@ -416,8 +425,10 @@ file as for the others, and their quality is not measured yet. It runs only on N
 | Pack | Card | 8,000 tokens | 120,000 tokens | 250,000 tokens |
 |---|---|---:|---:|---:|
 | Qwen4, STQ pack for 16 GB (3 bits) | RTX 5060 Ti, 16 GB | 135 / 4,716 | 107 / 6,063 | 90 / 5,878 |
+| Qwen4, NVFP4 pack | RTX 5060 Ti, 16 GB | 127 / 5,845 | 96 / 7,713 | 75 / 7,285 |
 | Gemma 4 26B, NVFP4 pack | RTX 5060 Ti, 16 GB | 109 / 3,000 | 41 / 1,515 | – |
-| Qwen4, STQ pack for 8 GB (2.5 bits) | RTX 5060, 8 GB, 32 GB RAM | 44 / 3,771 | 43 / 4,119 | – |
+| Qwen4, STQ pack for 8 GB (2.5 bits) | RTX 5060, 8 GB, 32 GB RAM | 44 / 3,771 | 43 / 4,119 | 29 / 3,090 |
+| Qwen4, NVFP4 pack | RTX 5060, 8 GB, 32 GB RAM | 59 / 3,338 | 52 / 480 | – |
 
 Writing / reading in tokens per second; 8,000 and 120,000 tokens in a context of 131,072, 250,000 in one of 262,144. For comparison on the same RTX 5060 Ti with Unsloth's Qwen4 file: PolyStrata 104 → 100, llama.cpp 47 → 42.
 
@@ -445,17 +456,25 @@ expert tier"); its documentation names Gemma 4 26B for cards from 16 GB.
 |---|---|---|---:|---:|---:|
 | RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **Basalt** | 44.4 / 3,771 | 44.0 / 4,335 | 42.7 / 4,119 |
 
+**Qwen4-35B-A3B, STQ pack for 8 GB (2.5 bits), context 262,144**
+
+| Card | Processor | Program | 32,000 tokens | 120,000 tokens | 250,000 tokens |
+|---|---|---|---:|---:|---:|
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **Basalt** | 33.2 / 4,346 | 34.2 / 4,114 | 28.9 / 3,090 |
+
 **Qwen4-35B-A3B, Basalt's NVFP4 pack, context 131,072**
 
 | Card | Processor | Program | 8,000 tokens | 32,000 tokens | 120,000 tokens |
 |---|---|---|---:|---:|---:|
-| RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **Basalt** | not measured yet ¹ |  |  |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **Basalt** | 59.4 / 3,338 | 60.2 / 3,846 | 51.5 / 480 |
+| RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **Basalt** | 127 / 5,845 | 99.2 / 8,565 | 96.0 / 7,713 |
 
 **Qwen4-35B-A3B, Basalt's NVFP4 pack, context 262,144**
 
 | Card | Processor | Program | 32,000 tokens | 120,000 tokens | 250,000 tokens |
 |---|---|---|---:|---:|---:|
-| RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **Basalt** | not measured yet ¹ |  |  |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **Basalt** | 56.9 / 3,898 | 49.1 / 633 | answered without a token ³ |
+| RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **Basalt** | 106 / 8,888 | 73.2 / 7,789 | 74.8 / 7,285 |
 
 **Gemma 4 26B-A4B, Basalt's NVFP4 pack, context 131,072**
 
@@ -529,7 +548,7 @@ the same bits. The quick test through PolyStrata, against llama.cpp on the same 
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | Ollama | 25.9 / 290 | 33.7 / 345 | 32.5 / 346 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | LM Studio | 16.0 / 564 | 10.3 / 549 | 4.4 / 432 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **PolyStrata** | 90.1 / 1,403 | 76.9 / 1,808 | 76.5 / 1,956 |
-| RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | not measured yet ¹ |  |  |
+| RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | 73.5 / 2,354 | 73.5 / 2,477 | 69.2 / 2,248 |
 | RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | llama.cpp | 46.8 / 353 | 45.4 / 355 | 42.2 / 349 |
 | RTX 5060 Ti 16 GB | Intel Xeon E5-2690 v4 | **PolyStrata** | 104 / 1,556 | 113 / 2,098 | 99.9 / 2,218 |
 
@@ -566,6 +585,8 @@ card with a Core i7 ran it -- why is not known yet.
 | RTX 5060 8 GB | AMD EPYC 7K62 | Ollama, its own MTP build | 17.9 / 309 | 13.0 / 307 | 5.3 / 279 |
 | RTX 5060 8 GB | AMD EPYC 7K62 | LM Studio | 11.2 / 509 | 7.6 / 501 | 3.7 / 419 |
 | RTX 5060 8 GB | AMD EPYC 7K62 | **PolyStrata** | 88.8 / 1,987 | 70.7 / 2,138 | 36.6 / 1,344 |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | llama.cpp, MTP draft head | 17.9 / 313 | 18.2 / 317 | 15.7 / 291 |
+| RTX 5060 8 GB, 32 GB RAM | Intel Xeon E5-2690 v4 | **PolyStrata** | 53.6 / 1,587 | 44.0 / 2,012 | 21.1 / 1,353 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | llama.cpp, MTP draft head | 36.3 / 773 | 36.6 / 743 | 29.8 / 584 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | llama.cpp | 33.7 / 776 | 32.6 / 749 | 27.6 / 584 |
 | RTX 3060 12 GB | AMD Ryzen 5 3600X | Ollama | 34.5 / 741 | 33.3 / 727 | 28.2 / 572 |
@@ -607,8 +628,8 @@ the processor's memory controller), not measured; the disk was measured (4 GiB r
 | RTX 3060 Ti 8 GB | 448 GB/s | PCIe 4.0 x16: 31.5 GB/s | Intel Core i7-12700 | 64 GB | 2 x DDR4-3200 or DDR5-4800: 51 or 77 GB/s (which one is not known) | 6.73 GB/s |
 | RTX 3060 Ti 8 GB | 448 GB/s | PCIe 3.0 x16: 15.8 GB/s | Intel Xeon E5-2695 v3 | 64 GB | 4 x DDR4-2133: 68 GB/s | 2.42 GB/s |
 | RTX 5060 8 GB | 448 GB/s | PCIe 4.0 x8: 15.8 GB/s | AMD EPYC 7K62 | 64 GB | 8 x DDR4-3200: 205 GB/s | 6.72 GB/s |
-| RTX 5060 8 GB | 448 GB/s | PCIe 3.0 x8: 7.9 GB/s | Intel Xeon E5-2690 v4 | 32 GB | 4 x DDR4-2400: 77 GB/s | – |
+| RTX 5060 8 GB | 448 GB/s | PCIe 3.0 x8: 7.9 GB/s | Intel Xeon E5-2690 v4 | 32 GB | 4 x DDR4-2400: 77 GB/s | 3.51 GB/s |
 | RTX 3060 12 GB | 360 GB/s | PCIe 4.0 x16: 31.5 GB/s | AMD Ryzen 5 3600X | 48 GB | 2 x DDR4-3200: 51 GB/s | 2.96 GB/s |
 | RTX 3060 12 GB | 360 GB/s | PCIe 3.0 x16: 15.8 GB/s | Intel Xeon E5-2696 v3 | 96 GB | 4 x DDR4-2133: 68 GB/s | 1.25 GB/s |
 | RTX 4060 Ti 16 GB | 288 GB/s | PCIe 3.0 x8: 7.9 GB/s | AMD Ryzen 5 3600XT | 64 GB | 2 x DDR4-3200: 51 GB/s | 3.62 GB/s |
-| RTX 5060 Ti 16 GB | 448 GB/s | PCIe 3.0 x8: 7.9 GB/s | Intel Xeon E5-2690 v4 | 64 GB | 4 x DDR4-2400: 77 GB/s | – |
+| RTX 5060 Ti 16 GB | 448 GB/s | PCIe 3.0 x8: 7.9 GB/s | Intel Xeon E5-2690 v4 | 64 GB | 4 x DDR4-2400: 77 GB/s | 3.58 GB/s |

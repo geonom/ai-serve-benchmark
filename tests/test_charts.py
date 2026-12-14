@@ -82,3 +82,17 @@ def test_a_model_is_dominated_when_another_is_at_least_as_good_in_everything_and
     assert d["unknown"] == ["big", "mid", "twin"]           # the unknown size is left out of the comparison
     svg = charts.scatter([(n, c[0], g) for n, g, c in rows], "minutes", "solved", 100.0, hollow=["slow"])
     assert svg.count('class="hollow"') == 1 and svg.count('class="dot s1"') == 5
+
+
+def test_each_dumbbell_value_stands_beside_its_own_dot():
+    """Owner 2026-12-14: the left dot's figure to its left, the right dot's to its right -- whichever is hollow."""
+    import re
+    svg = C.dumbbell([("Tabellen", 0.2, 2.5), ("Code", 2.2, 1.1), ("Werkzeuge", 2.0, 2.0)])
+    vals = re.findall(r'<text class="value" x="([\d.]+)" y="([\d.]+)"( text-anchor="end")?>([\d.]+)</text>', svg)
+    rows = {}
+    for x, y, end, v in vals:
+        rows.setdefault(y, []).append((float(x), bool(end), v))
+    tab, code, tools = (sorted(r) for r in rows.values())
+    assert [(e, v) for _, e, v in tab] == [(True, "0.2"), (False, "2.5")]       # left figure right-aligned, left of it
+    assert [(e, v) for _, e, v in code] == [(True, "1.1"), (False, "2.2")]      # lower value first even when it is "after"
+    assert [(e, v) for _, e, v in tools] == [(False, "2.0")]                    # the same figure twice: once
