@@ -91,11 +91,12 @@ runs; the QAT build at 2 bits follows the planted text less often only because i
 
 ## Speed by graphics card
 
-Tokens per second for one answer after a prompt of about 8,000 tokens, one request at a time, through ai-serve
-("read" = the prompt, "write" = the answer). The RTX 3090 and 4060 Ti: `speed` runs on this machine on 2026-12-05,
-llama.cpp b12818, three repeats, Gemma 4 E4B and 12B with their MTP draft heads (ai-serve pairs them by default).
-The rented cards: entered by hand from runs there; their files are not kept with the results, so their llama.cpp
-build and draft heads are not recorded. Writing follows the card's memory bandwidth more than its age: the RTX 3090
+Tokens per second for one answer after a prompt of about 8,000 tokens, one request at a time ("read" = the prompt,
+"write" = the answer), each from a `speed` run with three repeats. The RTX 3090 and 4060 Ti: on this machine through
+ai-serve on 2026-12-05, llama.cpp b12818, Gemma 4 E4B and 12B with their MTP draft heads (ai-serve pairs them by
+default). The rented cards: on 2026-12-07 with llama.cpp's own image `server-cuda-b13004`, its llama-server started
+directly (not through ai-serve); on the RTX 4060 and 3060 Gemma 4 E4B and 12B with their MTP draft heads, on the
+RTX 4090 Gemma 4 12B without one. Writing follows the card's memory bandwidth more than its age: the RTX 3090
 (936 GB/s) writes 1.5 to 2.4 times as fast as the newer 4060 Ti (288 GB/s).
 
 | Model | RTX 3090 | RTX 4060 Ti 16 GB | RTX 4060 (rented) | RTX 3060 (rented) | RTX 4090 (rented) |
