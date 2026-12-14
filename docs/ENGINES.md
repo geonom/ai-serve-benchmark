@@ -7,6 +7,60 @@ per program has not been measured yet.
 
 Each cell: **writing / reading** in tokens per second, with that many tokens already in the conversation.
 
+## At a glance
+
+Tokens per second **written**, with 8,000 → 120,000 tokens already in the conversation, context of 131,072 tokens. One
+computer per card, the one with the newer processor (the older ones are in the full tables below). An empty cell: not
+measured yet, or the program does not run that model (Strata does not run Gemma 4).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/engines-q4-dark.svg">
+  <img src="images/engines-q4-light.svg" alt="Writing speed of Qwen4-35B-A3B by program and card: PolyStrata 80 to 93 tokens per second at 8,000 tokens and 54 to 76 at 120,000; llama.cpp 19 to 35; Strata 75 and 72 on the RTX 5060; LM Studio falls from 16 to 4.4 on the RTX 4060 Ti" width="720">
+</picture>
+
+**Qwen4-35B-A3B UD-Q4_K_XL**
+
+| Card (processor) | llama.cpp | Ollama | LM Studio | PolyStrata | Strata |
+|---|---:|---:|---:|---:|---:|
+| RTX 3060 Ti, 8 GB (Core i7-12700) | 28 → 26 |  |  | 80 → 54 |  |
+| RTX 5060, 8 GB (EPYC 7K62) | 19 → 16 | 15 → 17 | 11 → 9.1 | 93 → 69 | 75 → 72 |
+| RTX 3060, 12 GB (Ryzen 5 3600X) | 35 → 33 |  |  | 88 → 67 |  |
+| RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 33 → 32 | 26 → 32 | 16 → 4.4 | 90 → 76 |  |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/engines-g26-dark.svg">
+  <img src="images/engines-g26-light.svg" alt="Writing speed of Gemma 4 26B-A4B by program and card: PolyStrata 70 to 89 tokens per second at 8,000 tokens, but 30 to 46 at 120,000; llama.cpp with its MTP head 28 to 45 and 23 to 34" width="720">
+</picture>
+
+**Gemma 4 26B-A4B UD-Q4_K_M**
+
+| Card (processor) | llama.cpp | Ollama | LM Studio | PolyStrata | Strata |
+|---|---:|---:|---:|---:|---:|
+| RTX 3060 Ti, 8 GB (Core i7-12700) | 29 → 24 | 25 → 22 |  | 70 → 30 |  |
+| RTX 5060, 8 GB (EPYC 7K62) | 28 → 23 | 24 → 17 | 11 → 3.7 | 89 → 37 |  |
+| RTX 3060, 12 GB (Ryzen 5 3600X) | 36 → 30 | 34 → 28 |  | 82 → 31 |  |
+| RTX 4060 Ti, 16 GB (Ryzen 5 3600XT) | 45 → 34 | 36 → 21 | 13 → 4.4 | 85 → 46 |  |
+
+
+## What it shows so far
+
+- **PolyStrata** wrote Qwen4 at 77 to 93 tokens per second with 8,000 tokens in the conversation on every machine it ran
+  on, with 8, 12 or 16 GB, and still at 53 to 77 with 120,000. llama.cpp wrote 4.6 to 35, depending on card and
+  processor.
+- **The processor** decides much of llama.cpp's speed: the same RTX 3060 wrote Qwen4 at 4.6 tokens per second with a
+  2014 Xeon and at 34.8 with a Ryzen 5 3600X. PolyStrata on the same two machines: 76.8 and 88.0.
+- **The Strata project's own engine** read Qwen4 fastest (2,000 to 2,600 tokens per second on the RTX 5060) and kept its
+  writing speed over the whole context (75 at 8,000, 66 at 250,000 tokens).
+- **Gemma 4 26B** gains less: PolyStrata wrote 61 to 89 tokens per second at 8,000 tokens, but 18 to 46 at 120,000.
+  On the four machines with a newer processor that is 1.0 to 1.6 times llama.cpp with its MTP head at 120,000 tokens.
+- **LM Studio**, left to choose the offload itself, got slower the longer the conversation (Gemma on the RTX 4060 Ti:
+  12.6 tokens per second at 8,000, 4.4 at 120,000). Whether other settings do better was not tried.
+- **Ollama**, on the same file, wrote within about a quarter of llama.cpp without a draft head -- slower on the Xeon,
+  faster on the RTX 5060.
+
+Not measured yet: whether the programs give answers of the same quality (PolyStrata's documentation says its long-context
+cache computes the same bits; we have not checked), and Basalt on a Blackwell card.
+
 ## How it was measured
 
 - Rented machines with RTX 3060 Ti and 5060 (8 GB), RTX 3060 (12 GB) and RTX 4060 Ti (16 GB), standing in for a PC at
@@ -24,7 +78,9 @@ Each cell: **writing / reading** in tokens per second, with that many tokens alr
   200 tokens written, timed at the client; two repeats (one at 262,144), the median. Reading includes the wait for the
   first token, so it comes out a little lower than a server's own count.
 
-## Qwen4-35B-A3B UD-Q4_K_XL, context 131,072
+## All figures
+
+### Qwen4-35B-A3B UD-Q4_K_XL, context 131,072
 
 | Card | Processor | Program | 8,000 tokens | 32,000 tokens | 120,000 tokens |
 |---|---|---|---:|---:|---:|
@@ -55,7 +111,7 @@ Each cell: **writing / reading** in tokens per second, with that many tokens alr
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **PolyStrata** | 90.1 / 1,403 | 76.9 / 1,808 | 76.5 / 1,956 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | not measured yet ¹ |  |  |
 
-## Qwen4-35B-A3B UD-Q4_K_XL, context 262,144
+### Qwen4-35B-A3B UD-Q4_K_XL, context 262,144
 
 | Card | Processor | Program | 32,000 tokens | 120,000 tokens | 250,000 tokens |
 |---|---|---|---:|---:|---:|
@@ -82,7 +138,7 @@ Each cell: **writing / reading** in tokens per second, with that many tokens alr
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **PolyStrata** | 92.5 / 1,910 | 80.4 / 2,022 | 63.0 / 1,965 |
 | RTX 4060 Ti 16 GB | AMD Ryzen 5 3600XT | **Strata** | not measured yet ¹ |  |  |
 
-## Gemma 4 26B-A4B UD-Q4_K_M, context 131,072
+### Gemma 4 26B-A4B UD-Q4_K_M, context 131,072
 
 | Card | Processor | Program | 8,000 tokens | 32,000 tokens | 120,000 tokens |
 |---|---|---|---:|---:|---:|
@@ -184,23 +240,3 @@ cache); it matters once a model no longer fits in RAM.
 | RTX 3060 12 GB | 360 GB/s | PCIe 4.0 x16: 31.5 GB/s | AMD Ryzen 5 3600X | 48 GB | 2 x DDR4-3200: 51 GB/s | 2.96 GB/s |
 | RTX 3060 12 GB | 360 GB/s | PCIe 3.0 x16: 15.8 GB/s | Intel Xeon E5-2696 v3 | 96 GB | 4 x DDR4-2133: 68 GB/s | 1.25 GB/s |
 | RTX 4060 Ti 16 GB | 288 GB/s | PCIe 3.0 x8: 7.9 GB/s | AMD Ryzen 5 3600XT | 64 GB | 2 x DDR4-3200: 51 GB/s | 3.62 GB/s |
-
-
-## What it shows so far
-
-- **PolyStrata** wrote Qwen4 at 77 to 93 tokens per second with 8,000 tokens in the conversation on every machine it ran
-  on, with 8, 12 or 16 GB, and still at 53 to 77 with 120,000. llama.cpp wrote 4.6 to 35, depending on card and
-  processor.
-- **The processor** decides much of llama.cpp's speed: the same RTX 3060 wrote Qwen4 at 4.6 tokens per second with a
-  2014 Xeon and at 34.8 with a Ryzen 5 3600X. PolyStrata on the same two machines: 76.8 and 88.0.
-- **The Strata project's own engine** read Qwen4 fastest (2,000 to 2,600 tokens per second on the RTX 5060) and kept its
-  writing speed over the whole context (75 at 8,000, 66 at 250,000 tokens).
-- **Gemma 4 26B** gains less: PolyStrata wrote 61 to 89 tokens per second at 8,000 tokens, but 18 to 46 at 120,000.
-  On the four machines with a newer processor that is 1.0 to 1.6 times llama.cpp with its MTP head at 120,000 tokens.
-- **LM Studio**, left to choose the offload itself, got slower the longer the conversation (Gemma on the RTX 4060 Ti:
-  12.6 tokens per second at 8,000, 4.4 at 120,000). Whether other settings do better was not tried.
-- **Ollama**, on the same file, wrote within about a quarter of llama.cpp without a draft head -- slower on the Xeon,
-  faster on the RTX 5060.
-
-Not measured yet: whether the programs give answers of the same quality (PolyStrata's documentation says its long-context
-cache computes the same bits; we have not checked), and Basalt on a Blackwell card.
