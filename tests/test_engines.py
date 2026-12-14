@@ -85,3 +85,12 @@ def test_the_computers_table_names_the_bandwidths_the_parts_allow(tmp_path):
         "ram_gb": 64, "vram_bw_gbs": 448, "pcie": "4.0 x8", "pcie_gbs": 15.8, "ram_max": "8 x DDR4-3200: 205 GB/s", "disk_read_gbs": 3.62}}))
     html = engines.page(engines.load(tmp_path))
     assert "448 GB/s" in html and "PCIe 4.0 x8: 15.8 GB/s" in html and "205 GB/s" in html and "64 GB" in html and "3.62 GB/s" in html
+
+
+def test_basalt_runs_its_own_packs_and_gets_tables_of_its_own(tmp_path):
+    _box(tmp_path, "bb16", "RTX 5060 Ti", 16, "Xeon", {("basalt", "g26", 131072): [(8000, 3000.0, 108.9)],
+                                                     ("llamacpp", "g26", 131072): [(8000, 800.0, 40.0)]})
+    runs = engines.load(tmp_path)
+    assert {r["model"] for r in runs} == {"basalt-g26", "g26"}
+    html = engines.page(runs)
+    assert "Basalt&#x27;s NVFP4 pack" in html or "Basalt's NVFP4 pack" in html

@@ -26,7 +26,11 @@ ENGINES = {"llamacpp": "llama.cpp", "llamacpp-nomtp": "llama.cpp", "ollama": "Ol
            "strata": "Strata", "basalt": "Basalt"}
 MODELS = {"g26": "Gemma 4 26B-A4B UD-Q4_K_M", "q4": "Qwen4-35B-A3B UD-Q4_K_XL", "ink": "Inkling 2 Mini UD-Q4_K_XL",
           "g26-UD-Q3_K_M": "Gemma 4 26B-A4B UD-Q3_K_M", "g26-Q8_0": "Gemma 4 26B-A4B Q8_0",
-          "q4-UD-Q3_K_XL": "Qwen4-35B-A3B UD-Q3_K_XL", "q4-UD-Q8_K_XL": "Qwen4-35B-A3B UD-Q8_K_XL"}
+          "q4-UD-Q3_K_XL": "Qwen4-35B-A3B UD-Q3_K_XL", "q4-UD-Q8_K_XL": "Qwen4-35B-A3B UD-Q8_K_XL",
+          # Basalt runs its own packs, not Unsloth's files: their own tables
+          "basalt-g26": "Gemma 4 26B-A4B, Basalt's NVFP4 pack", "basalt-q4": "Qwen4-35B-A3B, Basalt's NVFP4 pack",
+          "basalt-stq8": "Qwen4-35B-A3B, STQ pack for 8 GB (2.5 bits)",
+          "basalt-stq16": "Qwen4-35B-A3B, STQ pack for 16 GB (3 bits)"}
 WHY = {"create": "Ollama did not take the file", "load": "did not load", "setup": "setup failed",
        "no start": "did not start", "pull": "download failed"}
 FILLS = (2000, 8000, 32000, 64000, 120000, 250000)
@@ -70,6 +74,8 @@ def load(folder: Path) -> List[Dict[str, Any]]:
             if not engine or not ctx.isdigit():
                 continue
             model, ctx_n = head[len(engine) + 1:], int(ctx)
+            if engine == "basalt":           # its own packs: kept apart from the runs of Unsloth's files
+                model = "basalt-" + model
             sp = _speed(rdir)
             if sp is None:
                 continue
