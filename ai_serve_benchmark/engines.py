@@ -65,7 +65,8 @@ def load(folder: Path) -> List[Dict[str, Any]]:
         for line in log.splitlines():
             parts = line.split()
             if len(parts) >= 4 and parts[0] in ("DONE", "FAIL") and parts[3].rstrip(":").isdigit():
-                key = (parts[1], parts[2], int(parts[3].rstrip(":")))
+                model = ("basalt-" + parts[2]) if parts[1] == "basalt" else parts[2]    # Basalt's packs: apart
+                key = (parts[1], model, int(parts[3].rstrip(":")))
                 state[key] = "" if parts[0] == "DONE" else line.split(":", 1)[-1].strip() if ":" in line else "failed"
         seen = set()
         for rdir in sorted(p for p in bdir.iterdir() if p.is_dir()):

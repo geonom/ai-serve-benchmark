@@ -94,3 +94,10 @@ def test_basalt_runs_its_own_packs_and_gets_tables_of_its_own(tmp_path):
     assert {r["model"] for r in runs} == {"basalt-g26", "g26"}
     html = engines.page(runs)
     assert "Basalt&#x27;s NVFP4 pack" in html or "Basalt's NVFP4 pack" in html
+
+
+def test_a_failed_basalt_run_stays_with_basalt_s_packs(tmp_path):
+    _box(tmp_path, "bb16", "RTX 5060 Ti", 16, "Xeon", {("llamacpp", "q4", 131072): [(8000, 280.0, 46.8)]},
+         full_log="FAIL basalt q4 131072: no start\n")
+    runs = engines.load(tmp_path)
+    assert {(r["engine"], r["model"]) for r in runs} == {("llamacpp", "q4"), ("basalt", "basalt-q4")}
