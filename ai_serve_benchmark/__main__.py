@@ -169,6 +169,8 @@ def parser() -> argparse.ArgumentParser:
                     help="prompt tokens to aim at (repeatable; default 500, 2000, 8000, 16000, 30000, 64000, 92000, 128000)")
     sp.add_argument("--repeats", type=int, default=3)
     sp.add_argument("--out", default="results/speed")
+    sp.add_argument("--client-timing", action="store_true",
+                    help="time the streamed answer here (servers without llama.cpp's timings: Ollama, LM Studio, ...)")
     nd = sub.add_parser("needle", help="does a model find one line in 32 000 tokens: at the start, in the middle, "
                                        "at the end, and all three at once")
     nd.add_argument("--tools", action="store_true", help="offer a search in the text (find a string, read lines)")
@@ -229,7 +231,7 @@ def main(argv=None) -> int:
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
         for model in a.model:
             r = speed.measure(a.base_url, model, Path(a.out), a.fill or speed.FILLS, a.repeats, a.gpu, api_key=key,
-                              progress=lambda line: print("  " + line, flush=True))
+                              progress=lambda line: print("  " + line, flush=True), client_timing=a.client_timing)
             print(f"  -> {r['file']}\n", flush=True)
         return 0
     if a.cmd == "needle":
@@ -285,9 +287,9 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "site":
         from ai_serve_benchmark import report, site
-        from ai_serve_benchmark import needle, speed
+        from ai_serve_benchmark import engines, needle, speed
         print(site.build(report.load(Path(a.folder).glob("*.json")), Path(a.out or Path(a.folder) / "site"),
-                         speed.load(Path(a.folder)), needle.load(Path(a.folder)))
+                         speed.load(Path(a.folder)), needle.load(Path(a.folder)), engines.load(Path(a.folder) / "engines"))
               / "index.html")
         return 0
     if a.cmd == "serve":

@@ -95,3 +95,64 @@ def test_the_memory_the_model_takes_is_kept_per_size(tmp_path):
     other = lambda url, body, headers, timeout: (404, {}) if body is None else _server([])(url, body, headers, timeout)
     r = speed.measure("http://x", "m.gguf", tmp_path, fills=(500,), repeats=1, transport=other)
     assert "vram_mb" not in r["points"][0] and r["points"][0]["read_tps"] == 2000.0     # another server: no memory
+
+
+def test_client_timing_streams_and_times_the_answer_here(tmp_path):
+    """Ollama and LM Studio send no timings: the answer is streamed and timed here. A llama-server's own figures
+    are kept beside them."""
+    sent = []
+    base = _server([])
+
+    def transport(url, body, headers, timeout):
+        if "/v1/chat/completions" not in url:
+            return base(url, body, headers, timeout)
+        sent.append(body)
+        tokens = len(body["messages"][0]["content"]) // 4
+        # 2 s until the first token, 4 s more for the other 199
+        return 200, {"stream": {"first_s": 2.0, "total_s": 6.0, "chunks": 200},
+                     "usage": {"prompt_tokens": tokens, "completion_tokens": 200},
+                     "timings": {"prompt_n": tokens, "prompt_per_second": 2100.0, "predicted_per_second": 51.0}}
+    r = speed.measure("http://x", "m.gguf", tmp_path, fills=(2000,), repeats=1, transport=transport,
+                      client_timing=True)
+    assert sent[0]["stream"] is True and sent[0]["stream_options"] == {"include_usage": True}
+    run = r["points"][0]["runs"][0]
+    assert r["timed"] == "client" and run["timed"] == "client"
+    assert run["read_tps"] == round(run["prompt_tokens"] / 2.0, 2) and run["wait_s"] == 2.0
+    assert run["write_tps"] == round(199 / 4.0, 2)
+    assert run["server_read_tps"] == 2100.0 and run["server_write_tps"] == 51.0
+
+
+def test_client_timing_without_usage_counts_the_chunks():
+    run = speed.reading({"stream": {"first_s": 1.0, "total_s": 3.0, "chunks": 101}, "usage": {}, "timings": {}}, True)
+    assert run["written"] == 101 and run["write_tps"] == 50.0 and run["read_tps"] is None
+
+
+def test_stream_http_reads_a_real_stream():
+    """A real loopback server sending OpenAI-style events, a reasoning chunk first."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for ev in ({"choices": [{"delta": {"role": "assistant"}}]},
+                       {"choices": [{"delta": {"reasoning_content": "hm"}}]},
+                       {"choices": [{"delta": {"content": "Hallo"}}]},
+                       {"choices": [], "usage": {"prompt_tokens": 12, "completion_tokens": 2}}):
+                self.wfile.write(b"data: " + json.dumps(ev).encode() + b"\n\n")
+            self.wfile.write(b"data: [DONE]\n\n")
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        status, a = speed.stream_http(f"http://127.0.0.1:{srv.server_port}/v1/chat/completions", {"x": 1}, {}, 10)
+    finally:
+        srv.shutdown()
+    assert status == 200 and a["stream"]["chunks"] == 2 and a["stream"]["first_s"] is not None
+    assert a["usage"]["prompt_tokens"] == 12

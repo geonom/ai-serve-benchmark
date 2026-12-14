@@ -227,7 +227,7 @@ def _label(r: Dict[str, Any], default: Tuple[bool, str]) -> str:
 
 
 def build(results: List[Dict[str, Any]], out: Path, speeds: Sequence[Dict[str, Any]] = (),
-          needles: Sequence[Dict[str, Any]] = ()) -> Path:
+          needles: Sequence[Dict[str, Any]] = (), engine_runs: Sequence[Dict[str, Any]] = ()) -> Path:
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.html"):          # pages of results that are gone must not stay
@@ -249,6 +249,9 @@ def build(results: List[Dict[str, Any]], out: Path, speeds: Sequence[Dict[str, A
         if speeds:
             body.append('<p><a href="speed.html">Speed by filled context</a>: how fast each model reads and writes, '
                         "by card.</p>")
+        if engine_runs:
+            body.append('<p><a href="engines.html">Engines and hardware</a>: the same model file through llama.cpp, '
+                        "Ollama, LM Studio, PolyStrata and Strata on small graphics cards, in a long context.</p>")
         if costs.pairs(results):
             body.append('<p><a href="costs.html">Points and what they cost</a>: each model without and with thinking, '
                         "with the tokens and seconds an answer took and the answers cut off at the token limit.</p>")
@@ -554,6 +557,10 @@ def build(results: List[Dict[str, Any]], out: Path, speeds: Sequence[Dict[str, A
     if speeds:
         (out / "speed.html").write_text(_page("Speed by filled context", home + [("Speed", "")],
                                               _speed_page(speeds)), encoding="utf-8")
+    if engine_runs:
+        from ai_serve_benchmark import engines
+        (out / "engines.html").write_text(_page("Engines and hardware", home + [("Engines and hardware", "")],
+                                                engines.page(engine_runs)), encoding="utf-8")
     if needles:
         (out / "needle.html").write_text(_page("One row in a long text", home + [("One row in a long text", "")],
                                                _needle_page(needles)), encoding="utf-8")

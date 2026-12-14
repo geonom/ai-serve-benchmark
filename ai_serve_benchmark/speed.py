@@ -9,6 +9,12 @@ tokens after it. Read from the server's own timings (llama.cpp's `timings`):
 - memory: what the model takes on the graphics cards and in RAM with a context of that size, as ai-serve measures
   it after the requests (not there for other servers).
 
+Servers that send no `timings` (Ollama, LM Studio, other engines): `--client-timing` streams the answer and times it
+here instead (stream_http): reading = prompt tokens / seconds until the first token arrives, writing = the tokens after
+the first / the seconds after it. The first figure includes the connection and the first token itself, so it comes
+out a little lower than the server's own count; a llama-server, which sends `timings` in its last chunk too, keeps
+both (`server_read_tps`, `server_write_tps`) so the two can be compared.
+
 The size on the x axis is the number of prompt tokens the server counted, not the size aimed at. One request at a
 time (one slot), so the figures are those of a single answer. Every size is measured in a context of
 its own size (the size plus room for the answer), so the model is loaded anew for each -- a small text in a large
@@ -86,6 +92,75 @@ def memory(base: str, model: str, headers: Dict[str, str], transport: runner.Tra
     return out
 
 
+def stream_http(url: str, body: Optional[Dict[str, Any]], headers: Dict[str, str], timeout: float):
+    """One streamed chat request (the runner's Transport shape), read as it arrives: {"stream": {"first_s",
+    "total_s", "chunks"}, "usage", "timings"} -- the seconds until the first chunk with text or reasoning and until
+    the end, and the usage and timings the server sent last. An HTTP error is its status and body, as in runner.http."""
+    import http.client
+    import time
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "Accept": "text/event-stream", **headers})
+    t0 = time.monotonic()
+    first, chunks, usage, timings = None, 0, None, None
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            for raw in r:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    ev = json.loads(data)
+                except ValueError:
+                    continue
+                for ch in ev.get("choices") or []:
+                    d = ch.get("delta") or {}
+                    if d.get("content") or d.get("reasoning_content") or d.get("reasoning"):
+                        chunks += 1
+                        if first is None:
+                            first = time.monotonic() - t0
+                usage = ev.get("usage") or usage
+                timings = ev.get("timings") or timings
+            total = time.monotonic() - t0
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except ValueError:
+            return e.code, {}
+    except (TimeoutError, ValueError, urllib.error.URLError, http.client.HTTPException, OSError) as e:
+        return 0, {"error": {"message": str(e)}}
+    return 200, {"stream": {"first_s": first, "total_s": total, "chunks": chunks}, "usage": usage or {},
+                 "timings": timings or {}}
+
+
+def reading(answer: Dict[str, Any], client: bool) -> Dict[str, Any]:
+    """One run's figures from an answer: the server's `timings`, or with `client` the times taken here (see the
+    module's docstring), the server's kept beside them when it sent any."""
+    t, usage = answer.get("timings") or {}, answer.get("usage") or {}
+    tokens = t.get("prompt_n") or usage.get("prompt_tokens")
+    if t.get("cache_n"):                            # the server read part of it from its cache after all
+        tokens = (t.get("prompt_n") or 0) + t["cache_n"]
+    written = t.get("predicted_n") or usage.get("completion_tokens")
+    run = {"prompt_tokens": tokens, "read_tps": t.get("prompt_per_second"),
+           "wait_s": round(t["prompt_ms"] / 1000, 3) if t.get("prompt_ms") is not None else None,
+           "written": written, "write_tps": t.get("predicted_per_second"), "cached": t.get("cache_n") or 0}
+    if not client:
+        return run
+    st = answer.get("stream") or {}
+    first, total = st.get("first_s"), st.get("total_s")
+    written = usage.get("completion_tokens") or t.get("predicted_n") or st.get("chunks")
+    run.update(timed="client", server_read_tps=run["read_tps"], server_write_tps=run["write_tps"],
+               written=written, wait_s=round(first, 3) if first else None,
+               read_tps=round(tokens / first, 2) if tokens and first else None,
+               write_tps=(round((written - 1) / (total - first), 2)
+                          if written and written > 1 and first is not None and total and total > first else None))
+    return run
+
+
 def _median(values: Sequence[Optional[float]]) -> Optional[float]:
     got = [v for v in values if v is not None]
     return round(statistics.median(got), 2) if got else None
@@ -93,8 +168,11 @@ def _median(values: Sequence[Optional[float]]) -> Optional[float]:
 
 def measure(base_url: str, model: str, out_dir: Path = Path("results/speed"), fills: Sequence[int] = FILLS,
             repeats: int = REPEATS, gpu: Optional[str] = None, transport: runner.Transport = runner.http,
-            api_key: Optional[str] = None, progress: Callable[[str], None] = lambda _: None) -> Dict[str, Any]:
+            api_key: Optional[str] = None, progress: Callable[[str], None] = lambda _: None,
+            client_timing: bool = False) -> Dict[str, Any]:
     base = base_url.rstrip("/")
+    if client_timing and transport is runner.http:
+        transport = stream_http
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     started = dt.datetime.now()
     version = runner._get(base, "/api/version", headers, transport)
@@ -104,7 +182,7 @@ def measure(base_url: str, model: str, out_dir: Path = Path("results/speed"), fi
     fills = [f for f in fills if not limit or f + ROOM <= limit]
     result: Dict[str, Any] = {
         "kind": "speed", "model": model, "started": started.isoformat(timespec="seconds"), "base_url": base,
-        "gpu_asked": gpu, "write_tokens": WRITE, "repeats": repeats,
+        "gpu_asked": gpu, "write_tokens": WRITE, "repeats": repeats, "timed": "client" if client_timing else "server",
         "server": device.server(version) if version else None, "instance": None, "points": []}
     if not fills:
         result["error"] = "no size fits the model's context"
@@ -121,18 +199,15 @@ def measure(base_url: str, model: str, out_dir: Path = Path("results/speed"), fi
                 "messages": [{"role": "user", "content": log_text(seed, int(fill * ratio)) + "\n\n" + ASK}]}
             if gpu is not None:
                 body["gpu_id"] = int(gpu) if str(gpu).isdigit() else gpu
+            if client_timing:
+                body.update(stream=True, stream_options={"include_usage": True})
             status, answer = runner.patient(transport, base + "/v1/chat/completions", body, headers)
             if status != 200:
                 runs.append({"error": runner._error_text(answer, status)[:300]})
                 break                                       # larger ones would be refused as well
-            t, usage = answer.get("timings") or {}, answer.get("usage") or {}
-            tokens = t.get("prompt_n") or usage.get("prompt_tokens")
-            if t.get("cache_n"):                            # the server read part of it from its cache after all
-                tokens = (t.get("prompt_n") or 0) + t["cache_n"]
-            runs.append({"prompt_tokens": tokens, "read_tps": t.get("prompt_per_second"),
-                         "wait_s": round(t["prompt_ms"] / 1000, 3) if t.get("prompt_ms") is not None else None,
-                         "written": t.get("predicted_n") or usage.get("completion_tokens"),
-                         "write_tps": t.get("predicted_per_second"), "cached": t.get("cache_n") or 0})
+            run = reading(answer, client_timing)
+            runs.append(run)
+            tokens = run["prompt_tokens"]
             if tokens:                                      # aim better next time
                 ratio = len(body["messages"][0]["content"]) / tokens
             if result["instance"] is None and version:

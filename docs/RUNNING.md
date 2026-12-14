@@ -40,6 +40,14 @@ sh setup.sh                                                                     
 - **English** (`--lang en`): every case translated for Whitecrumb, an invented British bakery for vegan cheesecakes:
   the same situations and numbers, pounds instead of euros, the scans and pictures redone in English
   (`cases_en/`). Answers are judged by the same rules; the front page shows each model in both languages.
+- **Speed** (`speed --model <model>`): reading and writing speed by filled context, apart from the tasks. It reads
+  llama.cpp's own timings; `--client-timing` streams the answer and times it here instead, for servers that send none
+  (Ollama, LM Studio, other engines) -- and to compare engines the same way, use it for all of them. Checked against
+  llama-server: writing came out the same as the server's own figure; reading about 20 % lower at 8,000 tokens,
+  since the wait for the first token includes the connection and the first token itself. `--base-url` points at
+  the server, `--fill` picks the sizes. The results pages show runs of several engines on several machines from
+  `results/engines/<machine>/` as "Engines and hardware" (layout in `ai_serve_benchmark/engines.py`); ours:
+  [ENGINES.md](ENGINES.md).
 - **What made small models do more, and what didn't** -- thinking, tools, language, fewer runs, a relay of fresh
   sessions, quantization, each measured on the same cases: [OPTIMISING.md](OPTIMISING.md).
 - **The relay** (`relay --model <model>`): each quick-test case of documents, tables, matching and planning asked

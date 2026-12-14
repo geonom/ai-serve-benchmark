@@ -57,7 +57,9 @@ class Site:
 
     def _signature(self) -> Tuple:
         try:
-            return tuple(sorted((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in self.results.glob("*.json")))
+            files = [*self.results.glob("*.json"), *self.results.glob("engines/*/full.log"),
+                     *self.results.glob("engines/*/*/speed-*.json")]
+            return tuple(sorted((str(p), p.stat().st_mtime_ns, p.stat().st_size) for p in files))
         except OSError:
             return ()
 
@@ -66,9 +68,9 @@ class Site:
         with self._lock:
             now = self._signature()
             if now != self._seen:
-                from ai_serve_benchmark import needle, overview, report, site, speed
+                from ai_serve_benchmark import engines, needle, overview, report, site, speed
                 site.build(report.load(self.results.glob("*.json")), self.out, speed.load(self.results),
-                           needle.load(self.results))
+                           needle.load(self.results), engines.load(self.results / "engines"))
                 overview.write(self.results, self.out / FRONT, detail_href="index.html")
                 self._files = {p.name: p for p in self.out.iterdir() if p.is_file() and p.suffix in TYPES}
                 self._seen = now
