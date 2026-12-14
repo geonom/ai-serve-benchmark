@@ -34,6 +34,7 @@ class Recommendation:
 _QWEN3 = "https://huggingface.co/Qwen/Qwen3-0.6B#best-practices"
 _QWEN35 = "https://huggingface.co/Qwen/Qwen3.5-4B"
 _QWEN4 = "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+_GEMMA4 = "https://huggingface.co/google/gemma-4-26B-A4B-it#1-sampling-parameters"
 TABLE = (
     # Qwen3 (the card of every size carries the same two sets)
     Entry(r"(?:^|[_/])qwen3[-:]", False, ("general", "coding", "reasoning"),
@@ -59,6 +60,12 @@ TABLE = (
     Entry(r"(?:^|[_/])qwen4[-:]", True, ("general", "coding", "reasoning"),
           {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0}, _QWEN4,
           "2026-12-05"),
+    # Gemma 4: one set "across all use cases", both modes (card: Best Practices, 1. Sampling Parameters). The same
+    # values stand in the GGUF files (general.sampling.*), so llama.cpp used them before this entry; servers that
+    # read nothing from the file (PolyStrata decodes greedily when a request names no temperature) did not
+    # (2026-12-14: Gemma there fell into loops like "1. 1. 1." until the token limit).
+    Entry(r"(?:^|[_/])gemma-?4[-:]", None, ("general", "coding", "reasoning"),
+          {"temperature": 1.0, "top_p": 0.95, "top_k": 64}, _GEMMA4, "2026-12-14"),
 )
 
 

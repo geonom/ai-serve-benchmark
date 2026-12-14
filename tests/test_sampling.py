@@ -31,7 +31,7 @@ def test_names_are_matched_as_families_not_as_substrings():
 
 
 def test_a_model_without_an_entry_gets_nothing_and_says_so():
-    r = S.recommended("gemma-4-12b-it-qat-q4_0.gguf", thinking=False, task="general")
+    r = S.recommended("granite-4.2-8b-q4_k_m.gguf", thinking=False, task="general")
     assert r.params == {} and "server default" in r.source
     assert S.recommended("some-new-model.gguf", False, "general").params == {}
 
@@ -48,3 +48,12 @@ def test_names_with_a_prefix_or_an_ollama_tag_are_recognised():
     assert "presence_penalty" in S.recommended("qwen3.5:4b", False, "general").params
     assert "presence_penalty" not in S.recommended("qwen3:8b", False, "general").params
     assert S.recommended("myqwen3-clone.gguf", False, "general").params == {}
+
+
+def test_gemma_4_gets_googles_one_set_in_both_modes_also_by_other_names():
+    """2026-12-14: without it PolyStrata decoded Gemma greedily (llama.cpp read the same values from the file)."""
+    for name in ("gemma-4-12b-it-qat-q4_0.gguf", "/models/gemma-4-26B-A4B-it-UD-Q4_K_M.gguf",
+                 "gemma4:26b-a4b-it-mtp-q4_K_M", "gemma-4-26b-a4b-ud-q4_k_m"):
+        for thinking in (False, True):
+            assert S.recommended(name, thinking, "coding").params == {"temperature": 1.0, "top_p": 0.95, "top_k": 64}
+    assert S.recommended("gemma-3-12b-it.gguf", False, "general").params == {}
