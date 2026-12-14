@@ -10,6 +10,7 @@ python -m ai_serve_benchmark pagecompare [results/pages.json]     compared blind
 python -m ai_serve_benchmark serve                      serve those pages on this machine (what ai-serve starts)
 python -m ai_serve_benchmark texts --model <id> --model <id> ... [--out results/texts.json]     models write texts
 python -m ai_serve_benchmark compare [results/texts.json]      a page to compare them blind, and its key file
+python -m ai_serve_benchmark paired <A> <B> [--label-a X --label-b Y]    two result sets run by run (McNemar)
 python -m ai_serve_benchmark votes <key.json> <votes.json>     count the votes saved from that page
 python -m ai_serve_benchmark pictures --model <picture model> ... [--out results/pictures]     models draw pictures
 python -m ai_serve_benchmark sheet [results/pictures]          a page to tick each picture's list blind, and its key
@@ -142,6 +143,11 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("compare", help="a page that shows the texts in blind pairs")
     c.add_argument("texts", nargs="?", default="results/texts.json")
     c.add_argument("--seed", type=int, default=1, help="draws sides and order")
+    pd = sub.add_parser("paired", help="two result sets A and B: the same runs (task, case, seed) compared pair by pair")
+    pd.add_argument("paths", nargs="+", metavar="A B",
+                    help="two result sets, each a folder, a file or a quoted glob (\"results/q3/*.json\")")
+    pd.add_argument("--label-a", default="A")
+    pd.add_argument("--label-b", default="B")
     v = sub.add_parser("votes", help="count the votes saved from the comparison page")
     v.add_argument("key")
     v.add_argument("votes")
@@ -331,6 +337,14 @@ def main(argv=None) -> int:
             print(f"-> {folder / 'gallery.html'}")
         return 0
 
+    if a.cmd == "paired":
+        if len(a.paths) != 2:
+            print("paired takes two result sets; quote a glob (\"results/q3/*.json\") or give a folder",
+                  file=sys.stderr)
+            return 2
+        from ai_serve_benchmark import paired
+        print(paired.text(paired.compare([a.paths[0]], [a.paths[1]], a.label_a, a.label_b)))
+        return 0
     if a.cmd in ("texts", "compare", "votes"):
         from ai_serve_benchmark import texts
         from ai_serve_benchmark.world import World

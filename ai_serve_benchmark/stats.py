@@ -7,6 +7,8 @@ count as different only when their difference is larger than what the runs' own 
 - difference(a, b): the same for the difference of two models on the same runs (paired: both saw the same cases).
 - pull(attempts, field, values): for a choice among places (which application to invite), how often each place was
   chosen against how often it was right -- a tendency towards a place shows there.
+- mcnemar(b, c), paired(a, b): two result sets run by run (same task, case and seed); only the pairs that came out
+  differently count, and the exact McNemar test says whether their split is more than chance.
 
 Everything is drawn from a fixed seed: the same result file gives the same ranges on every machine."""
 from __future__ import annotations
@@ -26,6 +28,33 @@ def wilson(k: int, n: int, z: float = Z) -> Tuple[float, float]:
     mid, half = (p + z * z / (2 * n)) / d, z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
     # at the edges the bound is the observed share itself (rounding must not push it past)
     return (0.0 if k == 0 else max(0.0, mid - half)), (1.0 if k == n else min(1.0, mid + half))
+
+
+def mcnemar(b: int, c: int) -> float:
+    """Exact two-sided McNemar p-value: b pairs solved only by one side, c only by the other. Under "no difference"
+    each such pair is a coin toss, so the smaller count is binomial(b + c, 1/2)."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n)
+
+
+def paired(a: Dict[Any, bool], b: Dict[Any, bool]) -> Dict[str, Any]:
+    """a, b: (task, case, seed) -> solved. Compares the keys both have; by_task per task (the key's first part)."""
+    keys = sorted(set(a) & set(b), key=repr)
+    only_a = [k for k in keys if a[k] and not b[k]]
+    only_b = [k for k in keys if b[k] and not a[k]]
+    by_task: Dict[Any, Dict[str, int]] = {}
+    for k in keys:
+        t = by_task.setdefault(k[0], {"only_a": 0, "only_b": 0, "pairs": 0})
+        t["pairs"] += 1
+        t["only_a"] += a[k] and not b[k]
+        t["only_b"] += b[k] and not a[k]
+    n, solved_a, solved_b = len(keys), sum(a[k] for k in keys), sum(b[k] for k in keys)
+    return {"pairs": n, "solved_a": solved_a, "solved_b": solved_b,
+            "ci_a": wilson(solved_a, n), "ci_b": wilson(solved_b, n),
+            "only_a": len(only_a), "only_b": len(only_b), "p": mcnemar(len(only_a), len(only_b)),
+            "unpaired_a": len(a) - n, "unpaired_b": len(b) - n, "by_task": by_task}
 
 
 def by_seed(levels: Sequence[Sequence[Dict[str, Any]]]) -> Dict[int, List[bool]]:

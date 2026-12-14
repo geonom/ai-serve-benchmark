@@ -71,6 +71,16 @@ sh setup.sh                                                                     
   per model (`models`), which the result files mostly don't hold -- without a size a model counts as fitting every
   graphics card. Every answer in detail stays one link away
   (the site's `index.html`, or `report.html`).
+- **Two result sets run by run** (`paired <A> <B>`): each side a folder, a file or a quoted glob; files of one
+  side are merged.
+
+  ```bash
+  .venv/bin/python -m ai_serve_benchmark paired "results/q3/*.json" "results/q8/*.json" --label-a Q3 --label-b Q8
+  ```
+
+  It pairs the runs with the same task, case and seed and prints each side's share solved with its 95 % range, the
+  pairs only one side solved (in total and per task), the McNemar p-value on them and how many runs had no partner
+  (see [METHOD.md](METHOD.md)).
 - `--base-url` points at another server (default: ai-serve on this machine, `http://127.0.0.1:8030`); a key comes
   from `AI_SERVE_API_KEY` or `OPENAI_API_KEY`.
 - `--thinking off|on|both|targeted` (default off; targeted: on only for inbox, documents, tables, tables with a
