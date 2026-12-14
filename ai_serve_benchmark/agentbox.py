@@ -90,8 +90,11 @@ def available() -> str:
     return ""
 
 
-class _UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
-    daemon_threads = True
+if hasattr(socketserver, "UnixStreamServer"):
+    class _UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+        daemon_threads = True
+else:                            # pragma: no cover -- Windows has no Unix sockets; the box runs on Linux alone
+    _UnixServer = None           # (available() says so before anything would use it)
 
 
 def tokens_in(data: bytes) -> Dict[str, int]:
