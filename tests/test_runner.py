@@ -560,6 +560,9 @@ def test_an_answer_that_is_a_page_or_a_program_has_room_for_thinking(tmp_path):
     thoughts left no room for the page. The dimensions whose answer is a whole page or program get 16384 -- with
     and without thinking alike, so the two runs still differ only in the thinking -- and each slot's context holds
     the prompt besides. The result file says each dimension's limit."""
+    from ai_serve_benchmark import sandbox
+    if sandbox.available():         # the answers are pages and programs: they run in the sandbox (Playwright)
+        pytest.skip(sandbox.available())
     from ai_serve_benchmark.dimensions import code, java, webpage
     assert webpage.MAX_TOKENS == java.MAX_TOKENS == code.MAX_TOKENS == 16384
     for thinking in (False, True):
@@ -661,6 +664,9 @@ def test_the_quick_test_takes_the_fixed_representative_case_of_each_level():
 
 
 def test_a_task_whose_answers_are_checked_apart_checks_them_side_by_side(tmp_path, monkeypatch):
+    from ai_serve_benchmark import sandbox
+    if sandbox.available():         # the answers are pages and programs: they run in the sandbox (Playwright)
+        pytest.skip(sandbox.available())
     # the game: each answer is played in a process of its own, so the five of a case are played at once
     import threading
     import time as _t

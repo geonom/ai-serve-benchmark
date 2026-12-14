@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import os
 import re
-import resource
 import shutil
 import signal
 import subprocess
@@ -31,6 +30,10 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+try:
+    import resource              # Unix only; the box itself runs on Linux alone (available() says so elsewhere)
+except ImportError:              # pragma: no cover -- Windows
+    resource = None
 from typing import Any, Callable, Dict, List, Optional
 
 MAX_FILES, MAX_SOURCE = 20, 60_000
@@ -68,6 +71,7 @@ def available() -> str:
 
 def _limits() -> None:           # runs in the child before bwrap starts; inherited by everything inside
     os.setsid()
+    assert resource is not None, "the Java box needs Linux"
     resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_LIMIT_MB << 20, FILE_LIMIT_MB << 20))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 

@@ -191,6 +191,9 @@ def test_every_dimension_has_fixed_cases_except_the_named_ones_left():
 
 def test_a_run_asks_fixed_cases_and_leaves_drawn_ones_out_unless_asked(tmp_path, monkeypatch):
     """A dimension without fixed cases (none is left today; a stand-in here) is left out unless --generated."""
+    from ai_serve_benchmark import sandbox
+    if sandbox.available():         # the answers are pages and programs: they run in the sandbox (Playwright)
+        pytest.skip(sandbox.available())
     from test_runner import FakeServer
     from ai_serve_benchmark import runner
     monkeypatch.setattr(runner, "fixed_cases", lambda dim: dim.ID != "code")
