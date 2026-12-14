@@ -120,3 +120,16 @@ def test_more_than_two_sides_means_an_unquoted_glob_and_is_refused(tmp_path, cap
     files = [str(write(tmp_path / f"{i}.json", result({("docs", "d1"): [1]}))) for i in range(3)]
     assert main(["paired", *files]) == 2
     assert "quote" in capsys.readouterr().err
+
+
+def test_passes_with_another_first_seed_add_up_instead_of_overwriting_each_other(tmp_path):
+    """2026-12-14: a --first-seed 101 pass numbers its runs 1..5 again; the seed it sent is in sampling_seed."""
+    from ai_serve_benchmark import paired as P
+    first = result({("tables", "c1"): [True, True, True, True, True]})
+    later = result({("tables", "c1"): [False, False, False, False, False]})
+    for k, a in enumerate(later["dimensions"]["tables"]["items"]["c1"]["attempts"]):
+        a["sampling_seed"] = 101 + k
+    write(tmp_path / "A" / "one.json", first)
+    write(tmp_path / "A" / "two.json", later)
+    runs = P.runs([str(tmp_path / "A")])
+    assert len(runs) == 10 and sum(runs.values()) == 5

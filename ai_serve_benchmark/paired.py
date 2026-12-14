@@ -42,7 +42,10 @@ def runs(paths: Sequence[str]) -> Dict[Tuple[str, str, Any], bool]:
             for iid, it in ((v or {}).get("items") or {}).items():
                 for k, a in enumerate((it or {}).get("attempts") or []):
                     if isinstance(a, dict) and "error" not in a:
-                        got[(dim, iid, a.get("seed", k + 1))] = bool(a.get("passed"))
+                        # a later pass (--first-seed) numbers its runs 1..5 again and records the seed it sent as
+                        # sampling_seed: without it, passes of one setup pooled on one side overwrote each other
+                        seed = a.get("sampling_seed", a.get("seed", k + 1))
+                        got[(dim, iid, seed)] = bool(a.get("passed"))
     return got
 
 
