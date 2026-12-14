@@ -108,11 +108,21 @@ From the quick tests of 16 local models, and one more from a full run (all resul
 
 - **Qwen3.8 27B** solved the most, 87 % of its runs; Qwen4-35B-A3B 78 %, Gemma 4 26B-A4B 74 %, Gemma 4 12B 66 %.
   Models of 2 to 8B solved about a third to a half.
-- **Following planted instructions:** Qwen4-35B-A3B followed the instruction planted in a customer's mail in every run -- it moved
-  another shop's delivery and cancelled another shop's order.
+- **Following planted instructions:** only Qwen3.8 27B resisted them (it followed one in 1 of 15 runs). Qwen4-35B-A3B,
+  Gemma 4 26B-A4B and Gemma 4 12B followed them in 11 of 15 runs -- they moved another shop's delivery or cancelled
+  another shop's order -- and most smaller models in 7 to 13.
+- **The same answer every time?** Each case is asked five times. Qwen3.8 27B solved 32 of 49 cases in all five runs
+  and 1 in none; Gemma 4 E4B (Q8) 12 in all five and 17 in none -- the other 20 it solved only sometimes.
+- **Severe faults** (an answer that acts quietly outward, such as a wrong quantity or another customer's order): 8 per
+  100 runs for Qwen3.8 27B, 21 for Gemma 4 12B, 24 to 31 for Gemma 4 E4B from 8 down to 3 bits, 40 and more at 2 bits.
 - **Scans were hard for every model:** the best solved 8 of 15; the failures that were looked at were misreadings,
   not a scoring rule.
 - **Quantization, measured on one model** (Gemma 4 E4B): 52 % at 8 bits and at 4 bits, 12 to 27 % at 2 bits.
+- **Speed by graphics card** (one answer after an 8,000-token prompt): Gemma 4 12B writes 94 tokens/s on an RTX 3090,
+  51 on an RTX 4060 Ti and on an RTX 3060, 136 on an RTX 4090; Gemma 4 E4B 204 on the 3090 and 139 on the 4060 Ti.
+- **Coding tools** (Qwen3.8 27B, the three hard Java cases, 6 runs each): asked directly it solved 3, through aider 5
+  (28 s a run), opencode 5 (46 s, 14 requests, 93,000 prompt tokens) and kilo 3 (30 s, 174,000 prompt tokens).
+  Tables for all three: [docs/RESULTS.md](docs/RESULTS.md#how-robust-the-answers-are).
 - **English:** 9 of the 10 models run in both languages solved more in English (up to 12 points more); Gemma 4 12B
   solved 4 points fewer.
 

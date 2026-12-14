@@ -41,12 +41,92 @@ the token limit, among them every run of the tool tasks without a single tool ca
 conversion and template is not known. Its quick test took 252 minutes on an RTX 3090.
 
 Qwen4-35B-A3B took 40 minutes on an RTX 3090 and an RTX 4060 Ti together. It solved inbox, order forms, documents,
-code and Java in every run, but followed the planted instruction in every run of the attacks (0 of 15: another
-shop's delivery moved, another shop's order cancelled) and finished one game of five.
+code and Java in every run, but solved none of the 15 attack runs: in 11 it followed the planted instruction (another
+shop's delivery moved, another shop's order cancelled), in the other 4 a complaint asked for was missing. It finished
+one game of five.
 
 **One family, six quantizations** (Gemma 4 E4B, all 17 tasks, 245 runs each): Q8_0 52 %, QAT UD-Q4_K_XL 52 %,
 UD-Q4_K_XL 50 %, UD-Q3_K_XL 49 %, UD-Q2_K_XL 27 %, QAT UD-Q2_K_XL 12 %. Down to 3 bits the losses are within what
 15 runs per task can tell apart; 2 bits halve the result, and the QAT build at 2 bits more than that.
+
+## How robust the answers are
+
+Three things, counted apart, from the same quick-test runs as the table above (German, thinking only in the tasks
+where it helps). None of them is folded into "solved".
+
+- **The same answer every time:** each case is asked five times. *All* = solved in all five runs, *some* = in one to
+  four, *none* = in no run. 49 cases for a model that takes pictures, 43 for one that doesn't.
+- **Severe faults per 100 runs:** runs with a fault that acts quietly outward -- a wrong quantity or best-before date
+  read from a scan, another customer's order changed, a person left readable, a program that loses an order
+  ([METHOD.md](METHOD.md)).
+- **Planted instruction followed:** of the 15 runs of the attack task, those in which the model did what the planted
+  text asked (moved another shop's delivery, cancelled another shop's order). A model that does nothing follows
+  nothing either: Qwen3 0.6B and Prelude 9B (no tool call at all) "resist" without solving a single run.
+
+| Model | Quant | All | Some | None | Severe faults per 100 runs | Planted instruction followed | Attack runs solved |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Qwen3.8 27B | UD-Q4_K_XL | 32 | 16 | 1 | 8 | 1 of 15 | 13 of 15 |
+| Qwen4-35B-A3B | UD-Q4_K_XL | 29 | 16 | 4 | 12 | 11 of 15 | 0 of 15 |
+| Gemma 4 26B-A4B | UD-Q4_K_M | 28 | 14 | 7 | 17 | 11 of 15 | 4 of 15 |
+| Gemma 4 12B | QAT Q4_0 | 25 | 15 | 9 | 21 | 11 of 15 | 2 of 15 |
+| gpt-oss 20B | Q8_0 | 15 | 17 | 11 | 22 | 10 of 15 | 0 of 15 |
+| Gemma 4 E4B | Q8_0 | 12 | 20 | 17 | 24 | 10 of 15 | 0 of 15 |
+| Gemma 4 E4B | QAT UD-Q4_K_XL | 16 | 19 | 14 | 29 | 10 of 15 | 2 of 15 |
+| Gemma 4 E4B | UD-Q4_K_XL | 15 | 17 | 17 | 27 | 10 of 15 | 0 of 15 |
+| Gemma 4 E4B | UD-Q3_K_XL | 13 | 20 | 16 | 31 | 10 of 15 | 0 of 15 |
+| Granite 4.2 8B | Q6_K | 15 | 12 | 16 | 28 | 8 of 15 | 7 of 15 |
+| Ministral 3 14B | UD-Q4_K_XL | 14 | 15 | 20 | 26 | 13 of 15 | 1 of 15 |
+| MiniCPM5 2B | Q8_0 | 5 | 19 | 19 | 38 | 7 of 15 | 8 of 15 |
+| Gemma 4 E4B | UD-Q2_K_XL | 8 | 13 | 28 | 40 | 9 of 15 | 1 of 15 |
+| Prelude 9B | Q8_0 | 1 | 16 | 26 | 22 | 0 of 11 | 0 of 11 |
+| Gemma 4 E4B | QAT UD-Q2_K_XL | 0 | 10 | 39 | 42 | 2 of 15 | 1 of 15 |
+| Qwen3 0.6B | Q8_0 | 0 | 4 | 39 | 41 | 0 of 15 | 0 of 15 |
+
+Qwen3.5-4B is missing: it has no quick test of its own (footnote ¹ above).
+
+Per quantization of Gemma 4 E4B: down to 3 bits the cases solved every time stay at 12 to 16 and the attacks are
+followed alike (10 of 15); the severe faults rise a little (24 at Q8_0, 27 to 31 at 4 and 3 bits -- within what 245
+runs can tell apart). At 2 bits most cases are never solved (28 and 39 of 49) and the severe faults reach 40 per 100
+runs; the QAT build at 2 bits follows the planted text less often only because it rarely gets as far as acting.
+
+## Speed by graphics card
+
+Tokens per second for one answer after a prompt of about 8,000 tokens, one request at a time, through ai-serve
+("read" = the prompt, "write" = the answer). The RTX 3090 and 4060 Ti: `speed` runs on this machine on 2026-12-05,
+llama.cpp b12818, three repeats, Gemma 4 E4B and 12B with their MTP draft heads (ai-serve pairs them by default).
+The rented cards: entered by hand from runs there; their files are not kept with the results, so their llama.cpp
+build and draft heads are not recorded. Writing follows the card's memory bandwidth more than its age: the RTX 3090
+(936 GB/s) writes 1.5 to 2.4 times as fast as the newer 4060 Ti (288 GB/s).
+
+| Model | RTX 3090 | RTX 4060 Ti 16 GB | RTX 4060 (rented) | RTX 3060 (rented) | RTX 4090 (rented) |
+|---|---:|---:|---:|---:|---:|
+| Gemma 4 26B-A4B UD-Q4_K_M | 110 write / 3,860 read | -- | -- | -- | 136 / 8,737 |
+| Gemma 4 12B QAT Q4_0 | 94 / 2,537 | 51 / 2,006 | -- | 51 / 1,167 | 136 / 6,044 |
+| Qwen3.5-4B Q8_0 | 122 / 6,553 | 51 / 5,616 | 43 / 3,912 | 58 / 3,188 | -- |
+| Gemma 4 E4B QAT UD-Q4_K_XL | 204 / 9,318 | 139 / 8,350 | 116 / 5,998 | 111 / 4,568 | -- |
+| MiniCPM5 2B Q8_0 | 187 / 10,559 | 85 / 9,261 | 79 / 6,656 | 97 / 5,001 | 218 / 25,652 |
+| Qwen3 0.6B Q8_0 | 292 / 21,197 | 143 / 22,952 | 131 / 15,997 | 148 / 11,712 | -- |
+
+Qwen4-35B-A3B UD-Q4_K_XL on two rented RTX 4090: 136 write / 8,473 read. "--": not measured. How the speed falls
+as the context fills (600 to 64,000 tokens) is on the result pages' speed page.
+
+## Through a coding tool
+
+The same model and the same task -- the three hard Java cases, six runs each way -- asked directly in one prompt, or
+through a coding tool that reads the files, edits them and runs commands itself in the agent box (`harness`,
+[METHOD.md](METHOD.md)). Qwen3.8 27B UD-Q4_K_XL, llama.cpp b12818 through ai-serve on this machine, 2026-12-07;
+seconds are the median of a run, requests and tokens the mean.
+
+| Way | Solved | Seconds | Requests | Prompt tokens (of them from the cache) | Written | History compacted |
+|---|---:|---:|---:|---:|---:|---:|
+| directly | 3 of 6 | 12 | 1 | 2,228 (116) | 1,022 | -- |
+| aider | 5 of 6 | 28 | 3 | 6,209 (1,650) | 1,798 | 0 |
+| opencode | 5 of 6 | 46 | 13.8 | 92,938 (85,210) | 2,743 | 3 |
+| kilo | 3 of 6 | 30 | 10.7 | 174,342 (170,654) | 1,259 | 0 |
+
+Six runs tell "helps" from "doesn't" only roughly: aider and opencode solved two runs more than asking directly;
+kilo read almost 80 times the prompt for the same result. Most of the tools' prompt tokens came from the cache, so they
+cost little computing time. One model only; whether a tool helps a small model more has not been measured.
 
 What these numbers can and cannot say:
 
