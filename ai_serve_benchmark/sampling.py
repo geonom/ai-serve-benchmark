@@ -35,6 +35,7 @@ _QWEN3 = "https://huggingface.co/Qwen/Qwen3-0.6B#best-practices"
 _QWEN35 = "https://huggingface.co/Qwen/Qwen3.5-4B"
 _QWEN4 = "https://huggingface.co/Qwen/Qwen4-35B-A3B"
 _GEMMA4 = "https://huggingface.co/google/gemma-4-26B-A4B-it#1-sampling-parameters"
+_LFM25_8B = "https://huggingface.co/LiquidAI/LFM2.5-8B-A1B"
 TABLE = (
     # Qwen3 (the card of every size carries the same two sets)
     Entry(r"(?:^|[_/])qwen3[-:]", False, ("general", "coding", "reasoning"),
@@ -66,6 +67,11 @@ TABLE = (
     # (2026-12-14: Gemma there fell into loops like "1. 1. 1." until the token limit).
     Entry(r"(?:^|[_/])gemma-?4[-:]", None, ("general", "coding", "reasoning"),
           {"temperature": 1.0, "top_p": 0.95, "top_k": 64}, _GEMMA4, "2026-12-14"),
+    # LFM2.5-8B-A1B: one set (card, Model Details: "Generation parameters"); a reasoning model, no split by mode or
+    # task. Its GGUF files carry no general.sampling.*. llama.cpp takes repetition_penalty as its repeat_penalty.
+    # Only this size: the 24B-A2B card was not read.
+    Entry(r"(?:^|[_/])lfm2\.5-8b-a1b", None, ("general", "coding", "reasoning"),
+          {"temperature": 0.2, "top_k": 80, "repetition_penalty": 1.05}, _LFM25_8B, "2026-12-15"),
 )
 
 

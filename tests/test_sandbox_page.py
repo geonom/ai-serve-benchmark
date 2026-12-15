@@ -94,3 +94,11 @@ def test_a_page_that_kills_the_renderer_fails_and_the_next_one_works(box):
             page.locator("body").inner_text()
     with box.page("<p>da</p>") as (page, sent):
         assert page.locator("p").inner_text() == "da"
+
+
+def test_an_error_without_text_still_gives_a_page_error_line():
+    """2026-12-14: an empty message ended a run with IndexError instead of failing that one page."""
+    assert sandbox.first_line(RuntimeError("")) == "RuntimeError"
+    assert sandbox.first_line(RuntimeError("\n")) == "RuntimeError"
+    assert sandbox.first_line(TimeoutError("Timeout 3000ms\ncall log")) == "Timeout 3000ms"
+    assert len(sandbox.first_line(ValueError("x" * 1000), sandbox.MAX_ERROR)) == sandbox.MAX_ERROR

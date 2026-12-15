@@ -57,3 +57,11 @@ def test_gemma_4_gets_googles_one_set_in_both_modes_also_by_other_names():
         for thinking in (False, True):
             assert S.recommended(name, thinking, "coding").params == {"temperature": 1.0, "top_p": 0.95, "top_k": 64}
     assert S.recommended("gemma-3-12b-it.gguf", False, "general").params == {}
+
+
+def test_lfm25_8b_gets_liquids_set_and_other_lfm_sizes_nothing():
+    for thinking in (False, True):
+        r = S.recommended("LFM2.5-8B-A1B-Q4_K_M.gguf", thinking, "coding")
+        assert r.params == {"temperature": 0.2, "top_k": 80, "repetition_penalty": 1.05}
+        assert "LiquidAI/LFM2.5-8B-A1B" in r.source
+    assert S.recommended("LFM2.5-24B-A2B-QAD-Q4_0.gguf", False, "general").params == {}

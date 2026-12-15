@@ -157,7 +157,7 @@ def test_sampling_is_the_makers_recommendation_and_never_greedy(tmp_path):
     assert all(b["temperature"] == 0.7 and b["top_k"] == 20 and b["presence_penalty"] == 1.5 for b in chats(srv))
     assert "huggingface.co/Qwen" in result["sampling"]["general"]["source"]
     srv = FakeServer()
-    result = runner.run("http://x", "gemma-4-12b-it-qat-q4_0.gguf", quick=True, out_dir=tmp_path, transport=srv)
+    result = runner.run("http://x", "granite-4.2-8b-Q6_K.gguf", quick=True, out_dir=tmp_path, transport=srv)
     assert all("temperature" not in b and "top_k" not in b for b in chats(srv))     # the server's defaults apply
     assert "server default" in result["sampling"]["general"]["source"]
 

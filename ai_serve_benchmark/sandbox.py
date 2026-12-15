@@ -72,6 +72,13 @@ MAX_SENT, MAX_SENT_CHARS = 20, 4000
 STEP_TIMEOUT_MS = 2500
 
 
+def first_line(e: BaseException, limit: int = 300) -> str:
+    """The first line of an error's text, or its kind when the text is empty (2026-12-14: an empty Playwright error
+    made `splitlines()[0]` raise IndexError and ended a whole run in the web page check)."""
+    lines = str(e).splitlines()
+    return (lines[0] if lines and lines[0].strip() else type(e).__name__)[:limit]
+
+
 class PageError(Exception):
     """The model's page could not be opened or stopped answering."""
 
@@ -176,7 +183,7 @@ def available() -> str:
         except ImportError:
             _available = "Playwright is not installed (pip install playwright && playwright install chromium)"
         except Exception as e:      # no browser, or Chromium can't start with its sandbox on this machine
-            _available = f"Chromium could not start sandboxed: {str(e).splitlines()[0][:160]}"
+            _available = f"Chromium could not start sandboxed: {first_line(e, 160)}"
     return _available
 
 
@@ -267,7 +274,7 @@ class Sandbox:
         except AssertionError:
             raise
         except Exception as e:          # Playwright's timeouts and closed pages: this page's failure
-            raise PageError(str(e).splitlines()[0][:MAX_ERROR]) from None
+            raise PageError(first_line(e, MAX_ERROR)) from None
         finally:
             self._drop(page)
 
@@ -321,7 +328,7 @@ class Sandbox:
         except AssertionError:
             raise
         except Exception as e:          # Playwright's timeouts and closed pages: this game's failure
-            raise PageError(str(e).splitlines()[0][:MAX_ERROR]) from None
+            raise PageError(first_line(e, MAX_ERROR)) from None
         finally:
             try:
                 if context is not None:
@@ -366,12 +373,12 @@ class Sandbox:
                 out = self._page.evaluate(_PAGE_JS, [source, expected, timeout_ms, MAX_ERROR])
                 break
             except Exception as e:
-                why = f"the page failed: {str(e).splitlines()[0][:MAX_ERROR - 20]}"
+                why = f"the page failed: {first_line(e, MAX_ERROR - 20)}"
                 try:
                     self._recover()
                 except Exception as again:
                     return {"results": failed, "error": (why + f" (and could not be restarted: "
-                                                         f"{str(again).splitlines()[0][:80]})")[:MAX_ERROR]}
+                                                         f"{first_line(again, 80)})")[:MAX_ERROR]}
                 if attempt == 2:    # it died again with this code: the code's doing
                     return {"results": failed, "error": why[:MAX_ERROR]}
         results = [r is True for r in out.get("results", [])][:len(tests)]
