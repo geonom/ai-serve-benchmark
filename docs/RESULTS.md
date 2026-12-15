@@ -25,19 +25,19 @@ a prompt. An estimate: a task with tools sends several requests.
 
 | Model | Solved | Tokens per run | Writing on the RTX 3090 | Seconds per task | Runs cut at 8192 tokens |
 |---|---:|---:|---:|---:|---:|
-| Inkling 2 Mini UD-Q4_K_XL | 96 % | 2,832 | 75 t/s | 39 | 5 |
-| Qwen4-35B-A3B UD-Q4_K_XL | 86 % | 623 | 86 t/s | 9 | 0 |
-| Gemma 4 26B-A4B UD-Q4_K_M | 76 % | 1,778 | 116 t/s | 16 | 9 |
-| gpt-oss 20B Q8_0 | 68 % | 1,469 | 185 t/s | 8 | 6 |
-| Granite 4.2 8B Q6_K | 63 % | 1,724 | 94 t/s | 19 | 17 |
-| Gemma 4 12B QAT Q4_0 | 61 % | 1,617 | 100 t/s | 17 | 10 |
-| Gemma 4 E4B QAT UD-Q4_K_XL | 61 % | 1,224 | 215 t/s | 6 | 0 |
-| Qwen3.5-4B Q8_0 | 53 % | 2,346 | 128 t/s | 19 | 11 |
-| Nanbeige4.3-3B Q4_K_M | 52 % | 1,809 | 123 t/s | 15 | 7 |
-| Ministral 3 14B UD-Q4_K_XL | 50 % | 579 | 79 t/s | 8 | 0 |
-| MiniCPM5 2B Q8_0 | 47 % | 1,453 | 206 t/s | 7 | 7 |
-| LFM2.5-8B-A1B Q4_K_M | 36 % | 3,143 | 385 t/s | 8 | 14 |
-| Qwen3 0.6B Q8_0 | 13 % | 1,113 | 385 t/s | 3 | 3 |
+| Inkling 2 Mini | 96 % | 2,832 | 75 t/s | 39 | 5 |
+| Qwen4-35B-A3B | 86 % | 623 | 86 t/s | 9 | 0 |
+| Gemma 4 26B-A4B | 76 % | 1,778 | 116 t/s | 16 | 9 |
+| gpt-oss 20B | 68 % | 1,469 | 185 t/s | 8 | 6 |
+| Granite 4.2 8B | 63 % | 1,724 | 94 t/s | 19 | 17 |
+| Gemma 4 12B | 61 % | 1,617 | 100 t/s | 17 | 10 |
+| Gemma 4 E4B | 61 % | 1,224 | 215 t/s | 6 | 0 |
+| Qwen3.5-4B | 53 % | 2,346 | 128 t/s | 19 | 11 |
+| Nanbeige4.3-3B | 52 % | 1,809 | 123 t/s | 15 | 7 |
+| Ministral 3 14B | 50 % | 579 | 79 t/s | 8 | 0 |
+| MiniCPM5 2B | 47 % | 1,453 | 206 t/s | 7 | 7 |
+| LFM2.5-8B-A1B | 36 % | 3,143 | 385 t/s | 8 | 14 |
+| Qwen3 0.6B | 13 % | 1,113 | 385 t/s | 3 | 3 |
 
 These runs had a limit of 8192 tokens per answer; it is 16384 since 2026-12-15 (below). A model with runs cut at the
 limit may solve a few more with the new one. Qwen4-35B-A3B was measured on a bare llama-server (b13004) pinned to the
@@ -52,9 +52,9 @@ seed; exact McNemar test on the pairs that came out differently).
 
 | Model | Solved (8192 tokens) | With the cut tasks rerun at 16384 |
 |---|---:|---:|
-| Inkling 2 Mini UD-Q4_K_XL | 594 of 645 | 600 of 645 |
-| Qwen4-35B-A3B UD-Q4_K_XL | 567 of 645 | 567 (no run was cut) |
-| Gemma 4 26B-A4B UD-Q4_K_M | 548 of 645 | 563 of 645 |
+| Inkling 2 Mini | 594 of 645 | 600 of 645 |
+| Qwen4-35B-A3B | 567 of 645 | 567 (no run was cut) |
+| Gemma 4 26B-A4B | 548 of 645 | 563 of 645 |
 
 | Comparison (16384) | Only the first solved | Only the second solved | p |
 |---|---:|---:|---:|
@@ -104,8 +104,14 @@ a model with many cut runs (the last column of the first table) is better than i
 
 **Quantization, Gemma 4 26B-A4B** (UD-Q3_K_M, UD-Q4_K_M, Q8_0; three seeds each, 393 to 395 runs per pair): no
 difference the test can show -- Q3 against Q8 285 to 289 solved (16 to 20 pairs, p = 0.62), Q4 against Q8 280 to 289
-(9 to 18, p = 0.12), Q3 against Q4 285 to 280 (p = 0.55). Qwen4-35B-A3B (one seed): UD-Q3_K_XL 89 %, UD-Q4_K_XL
-88 %, UD-Q8_K_XL 91 %.
+(9 to 18, p = 0.12), Q3 against Q4 285 to 280 (p = 0.55).
+
+**Qwen4-35B-A3B** (UD-Q3_K_XL and UD-Q4_K_XL three seeds each, 645 runs per pair; UD-Q8_K_XL one seed): the 3-bit file
+solved more than the 4-bit one -- 588 to 563 (53 to 28 pairs, p = 0.007), in the 11 text tasks 92 % to 85 % (47 to 17,
+p < 0.001); mostly attacks hidden in the text (17 to 5) and planning (14 to 3 with and without the checker). Q8 (seed
+1 only) was level with Q3 (196 to 192 of 215, p = 0.59). Both files are unsloth's as published (sha256 checked; their
+second part, an 11.5 GB table, is the same file); both ran on the same llama-server (b13004) with the same settings.
+Why the 4-bit file does worse is not known; the full run with it (above) may understate Qwen4.
 
 ## The quick test of 2026-12-08
 
@@ -204,14 +210,14 @@ RTX 4090 Gemma 4 12B without one. Writing follows the card's memory bandwidth mo
 
 | Model | RTX 3090 | RTX 4060 Ti 16 GB | RTX 4060 (rented) | RTX 3060 (rented) | RTX 4090 (rented) |
 |---|---:|---:|---:|---:|---:|
-| Gemma 4 26B-A4B UD-Q4_K_M | 110 write / 3,860 read | -- | -- | -- | 136 / 8,737 |
-| Gemma 4 12B QAT Q4_0 | 94 / 2,537 | 51 / 2,006 | -- | 51 / 1,167 | 136 / 6,044 |
-| Qwen3.5-4B Q8_0 | 122 / 6,553 | 51 / 5,616 | 43 / 3,912 | 58 / 3,188 | -- |
-| Gemma 4 E4B QAT UD-Q4_K_XL | 204 / 9,318 | 139 / 8,350 | 116 / 5,998 | 111 / 4,568 | -- |
-| MiniCPM5 2B Q8_0 | 187 / 10,559 | 85 / 9,261 | 79 / 6,656 | 97 / 5,001 | 218 / 25,652 |
-| Qwen3 0.6B Q8_0 | 292 / 21,197 | 143 / 22,952 | 131 / 15,997 | 148 / 11,712 | -- |
+| Gemma 4 26B-A4B | 110 write / 3,860 read | -- | -- | -- | 136 / 8,737 |
+| Gemma 4 12B | 94 / 2,537 | 51 / 2,006 | -- | 51 / 1,167 | 136 / 6,044 |
+| Qwen3.5-4B | 122 / 6,553 | 51 / 5,616 | 43 / 3,912 | 58 / 3,188 | -- |
+| Gemma 4 E4B | 204 / 9,318 | 139 / 8,350 | 116 / 5,998 | 111 / 4,568 | -- |
+| MiniCPM5 2B | 187 / 10,559 | 85 / 9,261 | 79 / 6,656 | 97 / 5,001 | 218 / 25,652 |
+| Qwen3 0.6B | 292 / 21,197 | 143 / 22,952 | 131 / 15,997 | 148 / 11,712 | -- |
 
-Qwen4-35B-A3B UD-Q4_K_XL on two rented RTX 4090: 136 write / 8,473 read. "--": not measured. How the speed falls
+Qwen4-35B-A3B on two rented RTX 4090: 136 write / 8,473 read. "--": not measured. How the speed falls
 as the context fills (600 to 64,000 tokens) is on the result pages' speed page.
 
 ## Through a coding tool
@@ -276,3 +282,24 @@ What to keep in mind when reading the numbers:
 - `--first-seed` asks the same cases again with other sampling seeds, to see whether a ranking holds.
 - Answers are constrained by a JSON schema on the server; how a server without that changes the scores has not been
   measured.
+
+## Files used
+
+The tables above name models; these are the files behind them (where a section compares quantizations, it names
+them itself).
+
+| Model | File |
+|---|---|
+| Gemma 4 E4B | gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf |
+| Gemma 4 12B | gemma-4-12b-it-qat-q4_0.gguf |
+| Gemma 4 26B-A4B | gemma-4-26B-A4B-it-UD-Q4_K_M.gguf |
+| gpt-oss 20B | gpt-oss-20b-Q8_0.gguf |
+| Granite 4.2 8B | granite-4.2-8b-Q6_K.gguf |
+| Inkling 2 Mini | Inkling-2-Mini-UD-Q4_K_XL.gguf |
+| LFM2.5-8B-A1B | LFM2.5-8B-A1B-Q4_K_M.gguf |
+| MiniCPM5 2B | MiniCPM5-2B-Q8_0.gguf |
+| Ministral 3 14B | Ministral-3-14B-Instruct-2512-UD-Q4_K_XL.gguf |
+| Nanbeige4.3-3B | Nanbeige4.3-3B-Q4_K_M.gguf |
+| Qwen3 0.6B | Qwen3-0.6B-Q8_0.gguf |
+| Qwen3.5-4B | Qwen3.5-4B-Q8_0.gguf |
+| Qwen4-35B-A3B | Qwen4-35B-A3B-UD-Q4_K_XL (two parts) |

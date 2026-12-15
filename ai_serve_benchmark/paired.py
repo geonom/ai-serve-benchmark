@@ -29,7 +29,7 @@ def _files(paths: Sequence[str]) -> List[Path]:
 
 
 def runs(paths: Sequence[str]) -> Dict[Tuple[str, str, Any], bool]:
-    """(task, case, seed) -> solved, over every result file the paths name; files without `dimensions` are skipped."""
+    """(task, case, run) -> solved (a later pass's run: (run, sampling seed)), over every result file the paths name; files without `dimensions` are skipped."""
     got: Dict[Tuple[str, str, Any], bool] = {}
     for f in _files(paths):
         try:
@@ -43,9 +43,11 @@ def runs(paths: Sequence[str]) -> Dict[Tuple[str, str, Any], bool]:
                 for k, a in enumerate((it or {}).get("attempts") or []):
                     if isinstance(a, dict) and "error" not in a:
                         # a later pass (--first-seed) numbers its runs 1..5 again and records the seed it sent as
-                        # sampling_seed: without it, passes of one setup pooled on one side overwrote each other
-                        seed = a.get("sampling_seed", a.get("seed", k + 1))
-                        got[(dim, iid, seed)] = bool(a.get("passed"))
+                        # sampling_seed: the run is (case, sampling seed) -- the sampling seed alone let a pass with
+                        # --first-seed 2 (case k, seed k+1) overwrite the first pass's case k+1
+                        case = a.get("seed", k + 1)
+                        run = (case, a["sampling_seed"]) if "sampling_seed" in a else case
+                        got[(dim, iid, run)] = bool(a.get("passed"))
     return got
 
 

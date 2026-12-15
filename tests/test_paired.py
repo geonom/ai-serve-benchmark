@@ -133,3 +133,19 @@ def test_passes_with_another_first_seed_add_up_instead_of_overwriting_each_other
     write(tmp_path / "A" / "two.json", later)
     runs = P.runs([str(tmp_path / "A")])
     assert len(runs) == 10 and sum(runs.values()) == 5
+
+
+def test_a_pass_with_first_seed_2_overlaps_no_run_of_the_first(tmp_path):
+    """2026-12-15: --first-seed 2 asks case k with sampling seed k+1 -- the seed the first pass used for case k+1.
+    Keyed by the sampling seed alone, the two overwrote each other (Qwen4 Q3/Q4, three passes: 301 pairs of 645)."""
+    from ai_serve_benchmark import paired as P
+    passes = []
+    for first in (1, 2, 3):
+        r = result({("tables", "c1"): [True, False, True, False, True]})
+        for k, a in enumerate(r["dimensions"]["tables"]["items"]["c1"]["attempts"]):
+            a["seed"] = k + 1
+            if first != 1:
+                a["sampling_seed"] = k + first
+        passes.append(write(tmp_path / "A" / f"{first}.json", r))
+    runs = P.runs([str(tmp_path / "A")])
+    assert len(runs) == 15 and sum(runs.values()) == 9
