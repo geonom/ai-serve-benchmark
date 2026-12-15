@@ -115,7 +115,7 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--lenient-tool-calls", action="store_true",
                    help="the harness also reads tool calls the server left in the answer's text (toolread.py)")
     r.add_argument("--max-tokens", type=int, default=None,
-                   help="another limit for one answer than 8192 -- to tell what a limit costs; "
+                   help="another limit for one answer than 16384 -- to tell what a limit costs; "
                         "the result file names it, and results are only comparable for the same limit")
     r.add_argument("--gpu", default=None,
                    help="ai-serve only: the card the model is loaded on (its number, or 'all' for every card). "

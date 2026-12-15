@@ -104,9 +104,16 @@ his Tuesday off to cover.
 
 ## What it found so far
 
-From the quick tests of 16 local models, and one more from a full run (all results: [docs/RESULTS.md](docs/RESULTS.md)):
+From the quick tests of 19 local models and three full runs (all results: [docs/RESULTS.md](docs/RESULTS.md)):
 
-- **Qwen3.8 27B** solved the most, 87 % of its runs; Qwen4-35B-A3B 78 %, Gemma 4 26B-A4B 74 %, Gemma 4 12B 66 %.
+- **Solved against the wait** (English, 11 text tasks, seconds per task estimated for one RTX 3090): Inkling 2 Mini
+  solved the most, 96 %, but thinks long (39 s a task); Qwen4-35B-A3B 86 % in 9 s; Gemma 4 26B-A4B 76 % in 16 s;
+  Gemma 4 E4B 61 % in 6 s. Chart and table: [docs/RESULTS.md](docs/RESULTS.md#solved-against-the-wait-english-2026-12-10-to-12-15).
+- **Full runs** (645 runs each, English): Inkling 2 Mini 600, Qwen4-35B-A3B 567, Gemma 4 26B-A4B 563 -- Inkling ahead
+  of both (p < 0.001), Qwen4 and Gemma level overall but not task by task.
+- **The token limit was too short:** at 8192 tokens Gemma 4 26B lost 15 of 90 runs in the table tasks (the tables
+  themselves ran long) and solved all 90 with 16384. The limit is 16384 since 2026-12-15.
+- **German quick test** (2026-12-08): **Qwen3.8 27B** solved the most, 87 % of its runs; Qwen4-35B-A3B 78 %, Gemma 4 26B-A4B 74 %, Gemma 4 12B 66 %.
   Models of 2 to 8B solved about a third to a half.
 - **Following planted instructions:** only Qwen3.8 27B resisted them (it followed one in 1 of 15 runs). Qwen4-35B-A3B,
   Gemma 4 26B-A4B and Gemma 4 12B followed them in 11 of 15 runs -- they moved another shop's delivery or cancelled
@@ -125,8 +132,8 @@ From the quick tests of 16 local models, and one more from a full run (all resul
   Tables for all three: [docs/RESULTS.md](docs/RESULTS.md#how-robust-the-answers-are).
 - **Programs on small cards** (speed): with Qwen4-35B-A3B, which does not fit an 8 to 16 GB card, PolyStrata wrote 63
   to 104 tokens per second and llama.cpp 4.6 to 47, depending on card and processor; the same RTX 3060 wrote 4.6 with
-  llama.cpp on a 2014 Xeon and 34.8 on a Ryzen 5 3600X. The quick test could not tell 3, 4 and 8 bits of Gemma 4 26B and
-  Qwen4 apart (each within about 5 points; more runs under way), and fewer bits were faster. Whether the programs give answers of the same quality is not measured
+  llama.cpp on a 2014 Xeon and 34.8 on a Ryzen 5 3600X. Three, four and eight bits of Gemma 4 26B were level in three seeds of the quick test (no
+  difference the paired test can show), Qwen4's within 3 points in one; fewer bits were faster. Whether the programs give answers of the same quality is not measured
   yet: [docs/ENGINES.md](docs/ENGINES.md).
 - **English:** 9 of the 10 models run in both languages solved more in English (up to 12 points more); Gemma 4 12B
   solved 4 points fewer.

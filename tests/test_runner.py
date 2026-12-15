@@ -450,7 +450,7 @@ def test_the_example_style_adds_an_invented_answer_and_counts_when_it_is_copied(
 def test_an_answer_gets_the_same_room_with_and_without_thinking_and_the_context_to_hold_it(tmp_path):
     """Thoughts count against max_tokens, and a short limit cuts long answers without thinking too. So the limit
     is the same for both, and the model is asked for a context in which every slot holds a prompt plus it."""
-    assert runner.MAX_TOKENS[False] == runner.MAX_TOKENS[True] >= 8192
+    assert runner.MAX_TOKENS[False] == runner.MAX_TOKENS[True] >= 16384
     for thinking in (False, True):
         srv, bodies = FakeServer(), []
 
@@ -574,7 +574,7 @@ def test_an_answer_that_is_a_page_or_a_program_has_room_for_thinking(tmp_path):
         mail = next(v for k, v in asked.items() if "Webshop" not in k)
         assert page[0] == 16384 and page[1] >= 2 * (16384 + 8000)
         assert mail[0] == runner.MAX_TOKENS[thinking]
-        assert r["dimensions"]["webpage"]["max_tokens"] == 16384 and r["dimensions"]["triage"]["max_tokens"] == 8192
+        assert r["dimensions"]["webpage"]["max_tokens"] == 16384 and r["dimensions"]["triage"]["max_tokens"] == runner.MAX_TOKENS[thinking]
 
 
 def test_a_model_with_levels_instead_of_a_switch_gets_the_level_of_the_run(tmp_path):

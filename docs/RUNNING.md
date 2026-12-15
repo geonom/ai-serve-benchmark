@@ -135,7 +135,7 @@ These apply to `run` (the quick, mini and full runs). `--model` can be given mor
 | `--prompt-style describe\|examples\|both` | default describe, see [METHOD.md](METHOD.md#how-a-question-is-asked) |
 | `--lang de\|en` | the German or the English cases |
 | `--per-level <n>` | the quick test: only the first n hand-written cases of each level |
-| `--max-tokens <n>` | another limit for one answer than 8192; the result file names it, and results are only comparable for the same limit |
+| `--max-tokens <n>` | another limit for one answer than 16384 (8192 until 2026-12-15); the result file names it, and results are only comparable for the same limit |
 | `--gpu <n>\|all` | ai-serve only: the card the model is loaded on. Without it ai-serve picks the card with most room, so speeds of two runs may come from different cards |
 | `--first-seed <n>` | the sampling seed of the first run (default 1); a second pass with other seeds shows how stable a ranking is |
 | `--world-seed <n>` | draws the company's concrete values (default 1); results are only comparable for the same seed |

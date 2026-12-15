@@ -119,3 +119,17 @@ def test_the_run_in_view_says_how_bad_its_fault_is():
     a = {"seed": 1, "passed": False, "answer": "{}",
          "fields": [{"field": "cashew_bruch_eur_je_kg", "ok": False, "expected": 7.9, "got": 7.75}]}
     assert "severe: " in site._answer(a, "scans/mittel-preisnachtrag-scan")
+
+
+def test_with_speeds_measured_on_one_card_the_overview_puts_every_model_on_that_card(tmp_path):
+    from test_wait import speed
+    built(tmp_path, styles=("describe",))
+    out = tmp_path / "site2"
+    site.build(report.load((tmp_path / "r").glob("*.json")), out,
+               speeds=[speed("/m/small<i>.gguf", 0, 100.0), speed("/m/large.gguf", 0, 50.0)])
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "on one card" in page and "seconds per task on an RTX 3090 (estimated)" in page
+    assert "small&lt;i&gt;" in page and "<i>" not in page.split("on one card")[1].split("</svg>")[0]
+    one = tmp_path / "site3"                # a card that only one model was measured on: no chart of one dot
+    site.build(report.load((tmp_path / "r").glob("*.json")), one, speeds=[speed("/m/large.gguf", 0, 50.0)])
+    assert "on one card" not in (one / "index.html").read_text(encoding="utf-8")

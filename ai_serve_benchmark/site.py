@@ -19,7 +19,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Tuple
 
-from ai_serve_benchmark import costs, charts, report, severity, stats
+from ai_serve_benchmark import wait, costs, charts, report, severity, stats
 from ai_serve_benchmark.dimensions import ALL
 from ai_serve_benchmark.report import _e
 from ai_serve_benchmark.runner import _slug
@@ -326,6 +326,19 @@ def build(results: List[Dict[str, Any]], out: Path, speeds: Sequence[Dict[str, A
                                   "." if len({_cards(r) for r in rows if _cards(r)}) <= 1 else
                                   ", and the models did not all run on the same card, so the minutes compare "
                                   "model and card together.") + "</p>")
+            card = wait.best_card(speeds, rows) if speeds else None
+            waits = wait.points(rows, speeds, card, name=lambda r: _short(r["model"])) if card else []
+            if len(waits) > 1:
+                body.append(f"<h2>How much for how long a wait, on one card</h2>"
+                            + charts.scatter(waits, f"seconds per task on an {card} (estimated)", "solved", 100.0,
+                                             y_unit=" %")
+                            + f"<p class=small>The minutes above compare model and card together when the runs ran on "
+                              f"different cards. Here every model is put on the same card: the tokens it wrote per "
+                              f"run (thoughts, tool calls and answer; the model's own figure, whatever the card) over "
+                              f"its writing speed measured on the {_e(card)} (<a href=\"speed.html\">speed</a>, at "
+                              f"about {wait.PROMPT_TOKENS} prompt tokens), plus reading such a prompt. An estimate: "
+                              f"a task with tools sends several requests. Models without a measurement on this card "
+                              f"are not in it.</p>")
             paces = [(r, _writing_speed(r), _cards(r)) for r in rows]
             if any(tps for _, tps, _ in paces):
                 cards = {c for _, tps, c in paces if tps and c}
@@ -762,8 +775,8 @@ holds. In the second prompt style one example answer with invented values is add
 those values where another was expected is counted.</p>
 <h2>Sampling and thinking</h2>
 <p>Sampling follows the model maker's recommendation where the maker's page gives one; otherwise the server's
-defaults apply. Temperature 0 is never used. Thinking is switched on or off explicitly. An answer may take 8192
-tokens, thoughts included, with and without thinking (the result file names the limit); an answer cut off at the
+defaults apply. Temperature 0 is never used. Thinking is switched on or off explicitly. An answer may take 16384
+tokens (8192 until 2026-12-15), thoughts included, with and without thinking (the result file names the limit); an answer cut off at the
 limit counts as not solved.</p>
 <h2>On the side</h2>
 <p>Speed (the first run of each task goes out alone and is timed), answers that are not valid JSON, answers cut off

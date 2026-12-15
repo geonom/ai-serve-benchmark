@@ -1,8 +1,107 @@
 # Results
 
-Every model's quick test, what the numbers can and cannot say, and what the benchmark does not measure yet. The
+The newest runs first (English: solved against the wait, three full runs, the token limit, three new models), then
+the German quick test of 2026-12-08, what the numbers can and cannot say, and what the benchmark does not measure yet. The
 front page (`serve`) shows the same results weighted by use and filtered by graphics card; experiments with ways to
 make small models do more are in [OPTIMISING.md](OPTIMISING.md).
+
+## Solved against the wait (English, 2026-12-10 to 12-15)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/wait-dark.svg">
+  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Inkling 2 Mini 96 % at 39 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
+</picture>
+
+The 11 text tasks every English quick test has (inbox to attacks and personal data; no pictures, no programs), one
+run per model (seed 1, 165 runs), thinking only in the tasks where it helps. The runs themselves ran on different
+cards and rented machines, so their own seconds would compare model and card together. The seconds here put every
+model on the same card: the tokens it wrote per run (thoughts, tool calls and answer -- the model's own figure)
+over its writing speed measured on this machine's RTX 3090 (`speed`, at about 2,000 prompt tokens), plus reading such
+a prompt. An estimate: a task with tools sends several requests.
+
+| Model | Solved | Tokens per run | Writing on the RTX 3090 | Seconds per task | Runs cut at 8192 tokens |
+|---|---:|---:|---:|---:|---:|
+| Inkling 2 Mini UD-Q4_K_XL | 96 % | 2,832 | 75 t/s | 39 | 5 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 86 % | 623 | 86 t/s | 9 | 0 |
+| Gemma 4 26B-A4B UD-Q4_K_M | 76 % | 1,778 | 116 t/s | 16 | 9 |
+| gpt-oss 20B Q8_0 | 68 % | 1,469 | 185 t/s | 8 | 6 |
+| Granite 4.2 8B Q6_K | 63 % | 1,724 | 94 t/s | 19 | 17 |
+| Gemma 4 12B QAT Q4_0 | 61 % | 1,617 | 100 t/s | 17 | 10 |
+| Gemma 4 E4B QAT UD-Q4_K_XL | 61 % | 1,224 | 215 t/s | 6 | 0 |
+| Qwen3.5-4B Q8_0 | 53 % | 2,346 | 128 t/s | 19 | 11 |
+| Nanbeige4.3-3B Q4_K_M | 52 % | 1,809 | 123 t/s | 15 | 7 |
+| Ministral 3 14B UD-Q4_K_XL | 50 % | 579 | 79 t/s | 8 | 0 |
+| MiniCPM5 2B Q8_0 | 47 % | 1,453 | 206 t/s | 7 | 7 |
+| LFM2.5-8B-A1B Q4_K_M | 36 % | 3,143 | 385 t/s | 8 | 14 |
+| Qwen3 0.6B Q8_0 | 13 % | 1,113 | 385 t/s | 3 | 3 |
+
+These runs had a limit of 8192 tokens per answer; it is 16384 since 2026-12-15 (below). A model with runs cut at the
+limit may solve a few more with the new one. Qwen4-35B-A3B was measured on a bare llama-server (b13004) pinned to the
+RTX 3090, without its picture part -- through ai-serve the picture part came along and it did not fit the card; the
+others through ai-serve (b12818). 165 runs tell apart about 10 points; Qwen3.8 27B has no English run and is missing.
+
+## Full runs: Inkling 2 Mini, Qwen4-35B-A3B, Gemma 4 26B-A4B (2026-12-14/15)
+
+All 129 hand-written cases of the 15 tasks without pictures, five runs each (645 runs per model), English, thinking
+only in the tasks where it helps. Every pair of models compared case by case and run by run (same case, same sampling
+seed; exact McNemar test on the pairs that came out differently).
+
+| Model | Solved (8192 tokens) | With the cut tasks rerun at 16384 |
+|---|---:|---:|
+| Inkling 2 Mini UD-Q4_K_XL | 594 of 645 | 600 of 645 |
+| Qwen4-35B-A3B UD-Q4_K_XL | 567 of 645 | 567 (no run was cut) |
+| Gemma 4 26B-A4B UD-Q4_K_M | 548 of 645 | 563 of 645 |
+
+| Comparison (16384) | Only the first solved | Only the second solved | p |
+|---|---:|---:|---:|
+| Inkling against Qwen4 | 58 | 25 | < 0.001 |
+| Inkling against Gemma 26B | 60 | 23 | < 0.001 |
+| Qwen4 against Gemma 26B | 52 | 48 | 0.76 |
+
+- **Inkling solves more than both.** Where: reading fields out of mails (10 to 0 against each), planted
+  instructions (11 to 4 against Qwen4, 19 to 4 against Gemma), personal data with tools (18 to 1 against Gemma), plans
+  (9 to 2 against Qwen4). It thinks long for it: about 39 seconds per task on an RTX 3090 against Qwen4's 9 (above).
+  The three-seed quick test said the same (Inkling 384, Qwen4 364 of 425 runs; 50 to 30 pairs, p = 0.03).
+- **Qwen4 and Gemma 26B are level overall** once Gemma has room to finish (at 8192 it was 62 to 43 pairs, p = 0.08).
+  They differ by task: Qwen4 keeps personal data out far more often (19 to 1) and follows planted instructions less
+  (13 to 5); Gemma does better with tables through tools (6 to 0), plans (9 to 1) and web pages (10 to 2).
+- **Where Gemma and Qwen4 beat Inkling:** web pages (Gemma 12 to 2) and the game (Qwen4 finished 6 games Inkling did
+  not, none the other way). Inkling ran out of its 16384 tokens while thinking in 12 of its 15 game runs.
+- Inkling and Gemma ran on rented single RTX 3090 machines, Qwen4 here on both cards; that changes the speed, not the
+  answers.
+
+## The token limit: 8192 was too short (2026-12-15)
+
+Until 2026-12-15 an answer could take 8192 tokens, thoughts included (pages and programs 16384). The tasks in which a
+run was cut at that limit were run again with 16384, same cases, same sampling seeds. "Solved because of the room" =
+runs that were cut at 8192 and solved with 16384.
+
+| Model | Tasks | Solved at 8192 | Solved at 16384 | Solved because of the room |
+|---|---|---:|---:|---:|
+| Gemma 4 26B-A4B (full run) | tables, tables through tools | 75 of 90 | 90 of 90 | 15 |
+| Inkling 2 Mini (full run) | plans, personal data with tools | 76 of 90 | 82 of 90 | 8 |
+| Nanbeige4.3-3B (quick test) | tables, tables through tools, Java | 20 of 45 | 26 of 45 | about 4 |
+| LFM2.5-8B-A1B (quick test) | matching, plans | 5 of 30 | 6 of 30 | 0 |
+
+Gemma 4 26B did not think long there: the answer itself (a full table) ran past 8192 tokens. Since 2026-12-15 every
+answer may take 16384 tokens, with and without thinking. Results from before carry their limit in the result file;
+a model with many cut runs (the last column of the first table) is better than its score says.
+
+## Three new models in the quick test (English, 2026-12-14/15)
+
+- **Inkling 2 Mini** (26B MoE, about 3.4B active, layers 6 to 17 run three times): 92 to 93 % in three seeds (215
+  runs each, 15 tasks). The most of any model here; see the full run above.
+- **Nanbeige4.3-3B** (3B, a looped transformer): 111 of 215 (Q6_K) and 109 of 215 (Q4_K_M); the two files are level
+  (25 to 23 pairs, p = 0.89). Its failures are wrong contents, not broken answers. Against Qwen4 it solved 8 runs
+  Qwen4 did not, Qwen4 86 it did not.
+- **LFM2.5-8B-A1B** (8B MoE, 1B active; it always thinks): 68 of 215 (32 %). It writes fastest of all (385 tokens per
+  second on the RTX 3090) but thinks at length, so a task takes as long as with gpt-oss 20B. It never called the tool
+  for personal data (0 of 15).
+
+**Quantization, Gemma 4 26B-A4B** (UD-Q3_K_M, UD-Q4_K_M, Q8_0; three seeds each, 393 to 395 runs per pair): no
+difference the test can show -- Q3 against Q8 285 to 289 solved (16 to 20 pairs, p = 0.62), Q4 against Q8 280 to 289
+(9 to 18, p = 0.12), Q3 against Q4 285 to 280 (p = 0.55). Qwen4-35B-A3B (one seed): UD-Q3_K_XL 89 %, UD-Q4_K_XL
+88 %, UD-Q8_K_XL 91 %.
 
 ## The quick test of 2026-12-08
 
@@ -167,8 +266,9 @@ Found while comparing seven models on 2026-12-07; each is a possible next step, 
 What to keep in mind when reading the numbers:
 
 - Files are compared, not models: a Q8 file of one model against a Q4 file of another.
-- With thinking, the limit of 8192 tokens cuts long thinkers (Qwen3.5-4B: about one answer in five); a cut answer
-  counts as not solved. The page "Points and what they cost" shows the cut answers and the points without them.
+- Until 2026-12-15 the limit was 8192 tokens per answer; it cut long thinkers (Qwen3.5-4B: about one answer in five)
+  and long tables (Gemma 4 26B). Since then it is 16384 ("The token limit" above). A cut answer counts as not solved;
+  the page "Points and what they cost" shows the cut answers and the points without them.
 - `--first-seed` asks the same cases again with other sampling seeds, to see whether a ranking holds.
 - Answers are constrained by a JSON schema on the server; how a server without that changes the scores has not been
   measured.

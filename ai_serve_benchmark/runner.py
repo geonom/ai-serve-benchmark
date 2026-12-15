@@ -43,13 +43,15 @@ COMPARED = ("triage", "extraction", "documents", "tables", "tables_tools", "matc
 
 def quick_test_tasks(only):
     return list(only) if only else list(COMPARED)
-MAX_TOKENS = {False: 8192, True: 8192}     # the same room with and without thinking, so the two differ in the
+MAX_TOKENS = {False: 16384, True: 16384}   # the same room with and without thinking, so the two differ in the
                                             # thinking alone. Thinking needs it before the answer (at 4096 two of
                                             # three models were cut off in most answers of some tasks); without
                                             # thinking 1024 cut the small models' plans (16 of 36 answers of one
-                                            # model, measured 2026-12-05) -- a cut plan says nothing about planning
-THINKING_SLOT_CTX = 16000       # each slot gets this much context: prompt + thoughts + answer
-PROMPT_ROOM = 8000              # beside a dimension's own (larger) answer limit: its prompt (a program, a page)
+                                            # model, measured 2026-12-05) -- a cut plan says nothing about planning.
+                                            # 8192 until 2026-12-15: Gemma 4 26B's full run lost 15 of 90 runs in
+                                            # tables/tables_tools to it, and solved all 90 with 16384 (owner: raise it)
+PROMPT_ROOM = 8000              # beside an answer's limit: its prompt (a program, a page)
+THINKING_SLOT_CTX = MAX_TOKENS[True] + PROMPT_ROOM      # each slot gets this much context: prompt + thoughts + answer
 GIVE_UP_AFTER = 3               # server errors in a row at the very start: the model can't be served, stop
 GIVE_UP_AFTER_LATER = 8         # ... and later in the run: the server has gone away
 
