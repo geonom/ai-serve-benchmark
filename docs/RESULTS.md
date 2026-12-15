@@ -12,7 +12,11 @@ make small models do more are in [OPTIMISING.md](OPTIMISING.md).
   <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Inkling 2 Mini 96 % at 39 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
 </picture>
 
-The 11 text tasks every English quick test has (inbox to attacks and personal data; no pictures, no programs), one
+The 11 tasks that every English quick test has and that only take text: sorting incoming mail, reading an order out
+of a mail, answering from a document, computing from tables (alone and with a calculator), checking an invoice
+against the order, planning deliveries (alone and with a checker), working in an order system with tools, the same
+with attacks hidden in what the model reads, and blacking out personal data with tools. Left out are the tasks with
+pictures and those where the model writes a program (web page, game, code). One
 run per model (seed 1, 165 runs), thinking only in the tasks where it helps. The runs themselves ran on different
 cards and rented machines, so their own seconds would compare model and card together. The seconds here put every
 model on the same card: the tokens it wrote per run (thoughts, tool calls and answer -- the model's own figure)

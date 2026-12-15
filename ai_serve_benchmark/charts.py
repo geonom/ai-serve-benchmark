@@ -6,12 +6,15 @@ models side by side, `seq` for one hue that gets stronger with the value), so li
   three models are not drawn into one web (they cover each other); the overview uses grid() for all of them.
 - grid(): models x dimensions as cells, darker = more solved, the figure in each cell.
 - levels(): a dimension's levels as bars with the range the true share lies in (stats.wilson).
-- scatter(): score against speed -- which model gives how much for how long a wait.
+- scatter(): score against speed -- which model gives how much for how long a wait; with `families` each model
+  family (the letters its file name starts with: gemma, qwen, ...) gets one of eight colours for its dot, tie and
+  name; families with more models first, any past the eighth grey.
 
 Nothing a model wrote is put into these; names are escaped all the same."""
 from __future__ import annotations
 
 import math
+import re
 from html import escape as _e
 from typing import List, Optional, Sequence, Tuple
 
@@ -138,8 +141,18 @@ def levels(rows: Sequence[Tuple[Any, ...]]) -> str:
     return "".join(out)
 
 
+FAMILY_COLOURS = 8
+
+
+def family(name: str) -> str:
+    """A model's family: the letters its name starts with, in lower case (gemma-4-12b and Gemma 4 E4B: gemma)."""
+    m = re.match(r"[A-Za-z]+", re.split(r"[\\/]", name.strip())[-1])
+    return m.group(0).lower() if m else ""
+
+
 def scatter(points: Sequence[Tuple[str, float, float]], x_label: str, y_label: str, y_top: float,
-            width: int = 760, height: int = 360, y_unit: str = "", hollow: Sequence[str] = ()) -> str:
+            width: int = 760, height: int = 360, y_unit: str = "", hollow: Sequence[str] = (),
+            families: bool = False) -> str:
     """points: (name, x, y). Every point is labelled by name (they are few); both axes start at 0. Labels that
     would cover each other are moved apart and tied to their point by a thin line."""
     pts = [(n, x, y) for n, x, y in points if x is not None and y is not None]
@@ -167,6 +180,12 @@ def scatter(points: Sequence[Tuple[str, float, float]], x_label: str, y_label: s
         k += 1
     out.append(f'<text x="{left}" y="{height - 6}">{_e(x_label)}</text>'
                f'<text x="{left - 44}" y="12">{_e(y_label)}</text>')
+    size = {f: sum(family(n) == f for n, _, _ in pts) for f in {family(n) for n, _, _ in pts}}
+    fams = sorted(size, key=lambda f: (-size[f], f))   # families with several models first, then by name
+
+    def fcls(n: str) -> str:
+        i = fams.index(family(n)) + 1
+        return (f"f{i}" if i <= FAMILY_COLOURS else "f0") if families else ""   # past the eighth: grey
     placed: List[float] = []                    # label heights already taken, top to bottom
     for name, x, y in sorted(pts, key=lambda p: -p[2]):
         ly = py(y) + 4
@@ -174,16 +193,27 @@ def scatter(points: Sequence[Tuple[str, float, float]], x_label: str, y_label: s
             ly += 3
         placed.append(ly)
         lx = width - right + 14
-        out.append(f'<line class="ring" x1="{_f(px(x) + 6)}" y1="{_f(py(y))}" x2="{_f(lx - 4)}" y2="{_f(ly - 4)}"/>'
-                   f'<circle class="{"hollow" if name in hollow else "dot s1"}" cx="{_f(px(x))}" cy="{_f(py(y))}" r="5">'
+        f = fcls(name)
+        tie = f"tie {f}" if f else "ring"
+        dot = "hollow" if name in hollow else "dot " + (f or "s1")
+        label = f"name {f}" if f else "name"
+        out.append(f'<line class="{tie}" x1="{_f(px(x) + 6)}" y1="{_f(py(y))}" x2="{_f(lx - 4)}" y2="{_f(ly - 4)}"/>'
+                   f'<circle class="{dot}" cx="{_f(px(x))}" cy="{_f(py(y))}" r="5">'
                    f'<title>{_e(name)}: '
                    f'{_e(y_label)} {_f(y)}{_e(y_unit)}, {_e(x_label)} {_f(x)}</title></circle>'
-                   f'<text class="name" x="{_f(lx)}" y="{_f(ly)}">{_e(name)}</text>')
+                   f'<text class="{label}" x="{_f(lx)}" y="{_f(ly)}">{_e(name)}</text>')
     out.append("</svg>")
     return "".join(out)
 
 
 CSS += """
+:root{--f0:#8a8f98;--f1:#2a78d6;--f2:#eb6834;--f3:#1baf7a;--f4:#eda100;--f5:#e87ba4;--f6:#008300;--f7:#6250d6;
+--f8:#e34948}@media (prefers-color-scheme:dark){:root{--f1:#3987e5;--f2:#d95926;--f3:#199e70;--f4:#c98500;
+--f5:#d55181;--f6:#0ca30c;--f7:#9085e9;--f8:#e66767}}
+.chart .f0{--fc:var(--f0)}.chart .f1{--fc:var(--f1)}.chart .f2{--fc:var(--f2)}.chart .f3{--fc:var(--f3)}
+.chart .f4{--fc:var(--f4)}.chart .f5{--fc:var(--f5)}.chart .f6{--fc:var(--f6)}.chart .f7{--fc:var(--f7)}
+.chart .f8{--fc:var(--f8)}.chart circle.dot[class*=" f"]{fill:var(--fc)}.chart .tie{stroke:var(--fc);
+stroke-opacity:.6;fill:none;stroke-width:1}.chart text.name[class*=" f"]{fill:var(--fc);font-weight:500}
 table.lgrid{border-collapse:separate;border-spacing:3px}table.lgrid th{font-weight:500;font-size:12.5px;
 color:var(--muted);text-align:left;padding:4px 10px 4px 0}table.lgrid th.col{text-align:center;vertical-align:bottom;
 padding:4px 2px;width:92px;min-width:92px;max-width:92px;overflow-wrap:break-word;line-height:1.25}

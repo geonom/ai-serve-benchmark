@@ -331,7 +331,7 @@ def build(results: List[Dict[str, Any]], out: Path, speeds: Sequence[Dict[str, A
             if len(waits) > 1:
                 body.append(f"<h2>How much for how long a wait, on one card</h2>"
                             + charts.scatter(waits, f"seconds per task on an {card} (estimated)", "solved", 100.0,
-                                             y_unit=" %")
+                                             y_unit=" %", families=True)
                             + f"<p class=small>The minutes above compare model and card together when the runs ran on "
                               f"different cards. Here every model is put on the same card: the tokens it wrote per "
                               f"run (thoughts, tool calls and answer; the model's own figure, whatever the card) over "

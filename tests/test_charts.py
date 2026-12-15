@@ -96,3 +96,14 @@ def test_each_dumbbell_value_stands_beside_its_own_dot():
     assert [(e, v) for _, e, v in tab] == [(True, "0.2"), (False, "2.5")]       # left figure right-aligned, left of it
     assert [(e, v) for _, e, v in code] == [(True, "1.1"), (False, "2.2")]      # lower value first even when it is "after"
     assert [(e, v) for _, e, v in tools] == [(False, "2.0")]                    # the same figure twice: once
+
+
+def test_a_scatter_by_family_gives_a_family_one_colour_for_its_dot_tie_and_name():
+    svg = C.scatter([("gemma-4-12b", 17.0, 61.0), ("Qwen4-35B", 9.0, 86.0), ("gemma-4-E4B", 6.0, 61.0)],
+                    "seconds", "solved", 100.0, families=True)
+    ET.fromstring(svg)
+    assert C.family("gemma-4-E4B") == C.family("/models/Gemma 4 26B") == "gemma" and C.family("Qwen3.5-4B") == "qwen"
+    assert svg.count('class="dot f1"') == 2 and svg.count('class="dot f2"') == 1   # the family with more models first
+    assert svg.count('class="name f1"') == 2 and svg.count('class="tie f2"') == 1
+    nine = [(f"{chr(97 + i)}x", 1.0 + i, 10.0 * i) for i in range(9)]               # a ninth family: no new hue
+    assert 'class="dot f0"' in C.scatter(nine, "s", "y", 100.0, families=True)
