@@ -747,3 +747,20 @@ def test_a_run_is_saved_after_every_task_and_an_interruption_keeps_what_is_done(
     saved = json.loads(next(tmp_path.glob("*.json")).read_text(encoding="utf-8"))
     assert list(saved["dimensions"]) == ["documents"] and saved["partial"] is True and saved["incomplete"] is True
     assert "stopped" in saved["error"]
+
+
+def test_quick_test_keeps_an_explicit_thinking_choice(monkeypatch, tmp_path):
+    from ai_serve_benchmark import __main__ as cli
+    seen = []
+    def fake_run(base_url, model, thinking, *args, **kw):
+        seen.append((thinking, kw["think_dims"]))
+        return {"file": "x"}
+    monkeypatch.setattr(runner, "run", fake_run)
+    monkeypatch.setattr(cli, "_report", lambda r: "")
+    for flags, want in ((["--thinking", "on"], (True, None)), ([], (False, runner.THINK_HELPS))):
+        seen.clear()
+        cli.main(["run", "--schnelltest", "--model", "m", "--out", str(tmp_path)] + flags)
+        assert seen == [want]
+    seen.clear()
+    cli.main(["run", "--model", "m", "--out", str(tmp_path)])
+    assert seen == [(False, None)]

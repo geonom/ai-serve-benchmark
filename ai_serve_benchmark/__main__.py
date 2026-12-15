@@ -85,8 +85,9 @@ def parser() -> argparse.ArgumentParser:
                    help="an OpenAI-compatible server (default: ai-serve on this machine)")
     r.add_argument("--quick", action="store_true",
                    help=f"{runner.QUICK_RUNS} runs per item instead of {runner.RUNS}")
-    r.add_argument("--thinking", choices=("off", "on", "both", "targeted"), default="off",
-                   help="targeted: thinking only in the tasks where it measurably helps (runner.THINK_HELPS)")
+    r.add_argument("--thinking", choices=("off", "on", "both", "targeted"), default=None,
+                   help="targeted: thinking only in the tasks where it measurably helps (runner.THINK_HELPS); "
+                        "default off, with --schnelltest/--mini targeted -- a value given here wins")
     r.add_argument("--schnelltest", action="store_true",
                    help="the quick test: the 17 compared tasks (runner.COMPARED, unless --only), one hand-written case "
                         "a level (five runs each, as always) and targeted thinking")
@@ -372,9 +373,13 @@ def main(argv=None) -> int:
         import signal       # kill (SIGTERM) ends a run like Ctrl+C: what is done is saved first (runner.run)
         signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
         key = os.environ.get("AI_SERVE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        quick_test = a.schnelltest or a.mini
+        # --schnelltest used to set targeted over an explicit --thinking on without a word (2026-12-15: a "thinking on"
+        # quick test of Nanbeige ran targeted); now only the default depends on it
+        a.thinking = a.thinking or ("targeted" if quick_test else "off")
         for model in a.model:
-            if a.schnelltest or a.mini:
-                a.thinking, a.per_level, a.only = "targeted", a.per_level or 1, runner.quick_test_tasks(a.only)
+            if quick_test:
+                a.per_level, a.only = a.per_level or 1, runner.quick_test_tasks(a.only)
             for thinking in {"off": [False], "on": [True], "both": [False, True], "targeted": [False]}[a.thinking]:
                 for style in (["describe", "examples"] if a.prompt_style == "both" else [a.prompt_style]):
                     result = runner.run(a.base_url, model, thinking, a.quick, Path(a.out), api_key=key, only=a.only,
