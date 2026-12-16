@@ -8,6 +8,7 @@ Studio, PolyStrata and Strata, and Basalt with its own packs, in long conversati
 [Which program is fastest on my card?](#which-program-is-fastest-on-my-card) ·
 [Does my processor matter?](#does-my-processor-matter) ·
 [How long can a conversation get?](#how-long-can-a-conversation-get) ·
+[Inkling and Qwen3.8-Flash-Next on 8 and 12 GB](#inkling-2-mini-and-qwen38-flash-next-on-8-and-12-gb) ·
 [3, 4 or 8 bits?](#3-4-or-8-bits) ·
 [And Basalt?](#and-basalt) ·
 [Do the programs answer equally well?](#do-the-programs-answer-equally-well) ·
@@ -214,6 +215,62 @@ grow the attention cache". On the RTX 3060 Ti with the old Xeon it refused every
 card with a Core i7 ran it -- why is not known yet.
 
 </details>
+
+## Inkling 2 Mini and Qwen3.8-Flash-Next on 8 and 12 GB
+
+**Short answer:** through PolyStrata, **Inkling 2 Mini -- the model that solved most in our tests -- writes 53 to 59
+tokens per second on an 8 or 12 GB card**; llama.cpp on the same machines wrote 4 to 6. **Qwen3.8-Flash-Next** writes
+23 to 25 on 8 GB and 30 to 36 on 12 GB, and keeps that speed up to a full window of 262,144 tokens. Measured
+2026-12-16 on rented machines with old Xeon processors.
+
+Writing, tokens per second, with 2,000 tokens in the conversation / with the window almost full (3,000 tokens short of
+it); the window is the context the server was started with:
+
+**Inkling 2 Mini** (Unsloth's UD-Q3_K_XL, 13.6 GB):
+
+| Window | 8 GB: PolyStrata | 8 GB: llama.cpp | 12 GB: PolyStrata | 12 GB: llama.cpp |
+|---|---:|---:|---:|---:|
+| 16,384 | 53.5 / 49.6 | 5.9 / 4.1 | 58.5 / 53.6 | 4.3 / 4.2 |
+| 32,768 | 54.7 / 43.6 | 6.0 / 3.0 | 58.6 / 48.1 | 4.3 / 3.9 |
+| 65,536 | 56.7 / 32.6 | 6.0 / 1.6 | 58.8 / 39.4 | not measured |
+| 131,072 | 55.6 / 21.2 | does not start | 58.7 / 28.1 | not measured |
+| 262,144 | 55.4 / refused ¹ | not measured | 58.7 / 16.2 ² | not measured |
+
+**Qwen3.8-Flash-Next** (ISTA-DASLab's GSQ-RCO IQ3_S, 84 GB in two files; PolyStrata only):
+
+| Window | 8 GB | 12 GB |
+|---|---:|---:|
+| 16,384 | 23.9 / 23.3 | 35.8 / 33.4 |
+| 32,768 | 22.5 / 22.0 | 32.6 / 31.9 |
+| 65,536 | 25.1 / 24.9 | 34.5 / 32.8 |
+| 131,072 | 25.6 / 23.7 | 31.5 / 30.9 |
+| 262,144 | 25.2 / 22.6 | 31.5 / 29.7 |
+
+Reading: Inkling 570 to 870 tokens per second through PolyStrata, 170 to 240 through llama.cpp; Flash-Next 430 to
+900. PolyStrata kept the card full in every window (7.1 to 7.6 GB of 8, 11.2 of 12).
+
+- **What it solves through PolyStrata** (Inkling, English quick test, 12 GB): as much as through llama.cpp -- paired
+  with the llama.cpp full run on the same cases, 186 to 191 runs solved (10 to 15 pairs, p = 0.42); triage, reading
+  orders, documents, tables, planning, attacks in the text and code 15 of 15 each. **Two faults of PolyStrata's
+  server** cost the tasks with tools: a tool call sometimes came back as text in the answer
+  (`lookup_order<|content_invoke_tool_json|>{"name": ...}`) instead of as a call -- tools 9 of 15 against 15,
+  personal data with tools 8 against 14 -- and with a JSON schema asked for (checking invoices) 8 of 15 answers were
+  no JSON at all. So: fast and as good on text, not yet reliable for agents that call tools or need fixed JSON.
+  What Flash-Next solves is not measured yet.
+- **Limits:** ¹ on 8 GB PolyStrata starts with a window of 262,144 but refuses a conversation of about 233,000 tokens
+  ("not enough VRAM to grow the attention cache"); 131,072 works. ² Measured with 255,056 tokens in the conversation
+  (Inkling's tokenizer counts more than the target the tool aimed at; an aim closer to the end overshot the window). llama.cpp did not start with 131,072 on 8 GB.
+- **Why llama.cpp is so slow here:** it computes the part of the model that does not fit the card on the processor,
+  and these machines have old Xeons ([Does my processor matter?](#does-my-processor-matter)). Two 12 GB machines gave 2.4
+  and 4.3 (the first one's processor was not recorded); with a newer processor it would be faster. PolyStrata keeps the busy parts on the
+  card and depends on the processor much less.
+- **Machines** (vast.ai): Inkling 8 GB -- RTX 3060 Ti, Xeon E5-1680 v3 (about 8 cores for the machine),
+  112 GB RAM; Inkling 12 GB -- RTX 3060, 2x Xeon E5-2680 v4 (about 14 cores), 56 GB RAM; Flash-Next 8 GB -- RTX 3060
+  Ti, 2x Xeon E5-2697 v3 (about 27 cores), 145 GB RAM; Flash-Next 12 GB -- RTX 3060 on PCIe x8, 4x Xeon E7-8890 v4
+  (about 15 cores), 258 GB RAM. PolyStrata v0.2.20-poly.15 (the release with a ready-made engine; the newest commit
+  had none), its own choices and draft models; llama.cpp b13004 with its automatic fit. Timing: `speed` with the
+  servers' own timings, 200 tokens written, three repeats, the median -- so not quite the same as the tables above
+  (client timing, 8,000 and 120,000 tokens).
 
 ## 3, 4 or 8 bits?
 
