@@ -5,11 +5,11 @@ the German quick test of 2026-12-08, what the numbers can and cannot say, and wh
 front page (`serve`) shows the same results weighted by use and filtered by graphics card; experiments with ways to
 make small models do more are in [OPTIMISING.md](OPTIMISING.md).
 
-## Solved against the wait (English, 2026-12-10 to 12-15)
+## Solved against the wait (English, 2026-12-10 to 12-16)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/wait-dark.svg">
-  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Inkling 2 Mini 96 % at 39 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
+  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Inkling 2 Mini 96 % at 39 s, Qwen3.8 27B 94 % at 19 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
 </picture>
 
 The 11 tasks that every English quick test has and that only take text: sorting incoming mail, reading an order out
@@ -26,12 +26,14 @@ a prompt. An estimate: a task with tools sends several requests.
 | Model | Solved | Tokens per run | Writing on the RTX 3090 | Seconds per task | Runs cut at 8192 tokens |
 |---|---:|---:|---:|---:|---:|
 | Inkling 2 Mini | 96 % | 2,832 | 75 t/s | 39 | 5 |
+| Qwen3.8 27B | 94 % | 1,165 | 69 t/s | 19 | 0 ² |
 | Qwen4-35B-A3B | 86 % | 623 | 86 t/s | 9 | 0 |
 | Gemma 4 26B-A4B | 76 % | 1,778 | 116 t/s | 16 | 9 |
 | gpt-oss 20B | 68 % | 1,469 | 185 t/s | 8 | 6 |
 | Granite 4.2 8B | 63 % | 1,724 | 94 t/s | 19 | 17 |
 | Gemma 4 12B | 61 % | 1,617 | 100 t/s | 17 | 10 |
 | Gemma 4 E4B | 61 % | 1,224 | 215 t/s | 6 | 0 |
+| Nemotron 3.5 Bolt E4B | 53 % | 1,434 | 166 t/s | 9 | 1 ² |
 | Qwen3.5-4B | 53 % | 2,346 | 128 t/s | 19 | 11 |
 | Nanbeige4.3-3B | 52 % | 1,809 | 123 t/s | 15 | 7 |
 | Ministral 3 14B | 50 % | 579 | 79 t/s | 8 | 0 |
@@ -42,7 +44,11 @@ a prompt. An estimate: a task with tools sends several requests.
 These runs had a limit of 8192 tokens per answer; it is 16384 since 2026-12-15 (below). A model with runs cut at the
 limit may solve a few more with the new one. Qwen4-35B-A3B was measured on a bare llama-server (b13004) pinned to the
 RTX 3090, without its picture part -- through ai-serve the picture part came along and it did not fit the card; the
-others through ai-serve (b12818). 165 runs tell apart about 10 points; Qwen3.8 27B has no English run and is missing.
+others through ai-serve (b12818). 165 runs tell apart about 10 points.
+
+² Run 2026-12-16 with the limit of 16384 and llama.cpp b13004, through ai-serve, each with the drafter ai-serve
+loads with it: Qwen3.8 27B with its MTP head, Nemotron 3.5 Bolt E4B with NVIDIA's DFlash drafter (both seen
+attached in the server's log); the writing speed above was measured with them.
 
 ## Full runs: Inkling 2 Mini, Qwen4-35B-A3B, Gemma 4 26B-A4B (2026-12-14/15)
 
@@ -304,6 +310,8 @@ them itself).
 | gpt-oss 20B | gpt-oss-20b-Q8_0.gguf |
 | Granite 4.2 8B | granite-4.2-8b-Q6_K.gguf |
 | Inkling 2 Mini | Inkling-2-Mini-UD-Q4_K_XL.gguf |
+| Nemotron 3.5 Bolt E4B | Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf (nvidia), drafter dflash-Nemotron-3.5-Bolt-E4B.gguf |
+| Qwen3.8 27B | Qwen3.8-27B-UD-Q4_K_XL.gguf |
 | LFM2.5-8B-A1B | LFM2.5-8B-A1B-Q4_K_M.gguf |
 | MiniCPM5 2B | MiniCPM5-2B-Q8_0.gguf |
 | Ministral 3 14B | Ministral-3-14B-Instruct-2512-UD-Q4_K_XL.gguf |

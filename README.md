@@ -108,8 +108,8 @@ his Tuesday off to cover.
 From the quick tests of 19 local models and three full runs (all results: [docs/RESULTS.md](docs/RESULTS.md)):
 
 - **Solved against the wait** (English, 11 text tasks, seconds per task estimated for one RTX 3090): Inkling 2 Mini
-  solved the most, 96 %, but thinks long (39 s a task); Qwen4-35B-A3B 86 % in 9 s; Gemma 4 26B-A4B 76 % in 16 s;
-  Gemma 4 E4B 61 % in 6 s. Chart and table: [docs/RESULTS.md](docs/RESULTS.md#solved-against-the-wait-english-2026-12-10-to-12-15).
+  solved the most, 96 %, but thinks long (39 s a task); Qwen3.8 27B 94 % in 19 s; Qwen4-35B-A3B 86 % in 9 s; Gemma 4 26B-A4B 76 % in 16 s;
+  Gemma 4 E4B 61 % in 6 s. Chart and table: [docs/RESULTS.md](docs/RESULTS.md#solved-against-the-wait-english-2026-12-10-to-12-16).
 - **Full runs** (645 runs each, English): Inkling 2 Mini 600, Qwen4-35B-A3B 567, Gemma 4 26B-A4B 563 -- Inkling ahead
   of both (p < 0.001), Qwen4 and Gemma level overall but not task by task.
 - **The token limit was too short:** at 8192 tokens Gemma 4 26B lost 15 of 90 runs in the table tasks (the tables
