@@ -272,6 +272,60 @@ Reading: Inkling 570 to 870 tokens per second through PolyStrata, 170 to 240 thr
   servers' own timings, 200 tokens written, three repeats, the median -- so not quite the same as the tables above
   (client timing, 8,000 and 120,000 tokens).
 
+### On 16 GB (RTX 4060 Ti, here)
+
+Inkling 2 Mini (the same UD-Q3_K_XL) on our RTX 4060 Ti 16 GB (PCIe 4.0 x8, Ryzen 5 5600X, 94 GB RAM), the RTX 3090
+in the same machine idle; writing / reading in tokens per second, with 2,000 tokens / the window almost full:
+
+| Window | PolyStrata: writing | PolyStrata: reading | llama.cpp: writing | llama.cpp: reading |
+|---|---:|---:|---:|---:|
+| 16,384 | 53.2 / 50.0 | 809 / 960 | 49.5 / 46.1 | 1,130 / 1,183 |
+| 32,768 | 72.7 / 47.8 ³ | 1,062 / 779 | 44.4 / 38.1 | 947 / 874 |
+| 65,536 | 48.8 / 47.4 | 851 / 1,007 | 35.1 / 28.3 | 670 / 556 |
+| 131,072 | 59.5 / 36.5 | 889 / 829 | 12.5 / 10.5 | 255 / 234 |
+| 262,144 | does not start ⁴ | | not measured | |
+
+With 16 GB llama.cpp keeps the model on the card up to 65,536 and is as fast as PolyStrata with a short
+conversation (and reads faster); from 131,072 on it computes part of it on the processor and PolyStrata writes three to
+five times as fast. PolyStrata used 15.4 GB of the card, llama.cpp 14.8.
+
+- ³ The first try at 32,768 failed at the first request (`the int8 kernel did not start for tensor type 17 with
+  [2304, 2304]`); the second, with the same setup, ran.
+- ⁴ The engine ends at once with `std::bad_array_new_length` (the card empty but for the desktop's 1.2 GB); on the
+  rented 12 GB machine 262,144 started. The same message came at every window when PolyStrata was started a few
+  seconds after a llama.cpp server on the same card had been stopped -- wait until the card is free.
+- Using the RTX 3090 at the same time slows the 4060 Ti too: llama.cpp wrote 28 instead of 49.5 at 16,384, 26 instead
+  of 44 at 32,768.
+
+### Qwen3.8-Flash-Next and Qwen4 through Strata 0.2.33
+
+Flash-Next over both cards here (Strata, ISTA-DASLab's GSQ-RCO IQ3_S), English quick test, 2026-12-16: 3 of 3 on
+triage, reading orders, documents, planning (with and without tools), tools, code, web page and Java; tables 2.2,
+tables with tools 2.8, matching 2.6, attacks in the text 2.0, personal data with tools 2.4, the game 0.4. Pictures
+(with the model's own picture encoder, which Strata runs on the processor below 24 GB of VRAM): reading pictures 3 of 3;
+scanned documents 0 of 3 with Strata's default of 300 picture tokens, 1.6 of 3 with 1,024 (26 s a request), 1.6 with
+2,048 (65 s) -- the price addendum was wrong in every run (the call-off sum).
+
+Updating Strata from 0.2.29 to 0.2.33 changed little here (writing / reading, tokens per second, 2,000 / 16,000
+tokens in the conversation, through the gateway):
+
+| | Before | After |
+|---|---|---|
+| Flash-Next, both cards | 54.3 / 57.8 -- 649 / 1,394 | 59.4 / 62.2 -- 706 / 1,447 |
+| Qwen4 35B-A3B, Unsloth's UD-Q4_K_XL, RTX 3090 | 168 / 186 -- 761 / 1,861 | 172 / 182 -- 755 / 1,848 |
+
+Flash-Next's gain is within what one run varies (the same old version wrote 59 / 62 two hours earlier). Strata 0.2.32
+moved Qwen4's own builds to its main engine; a Qwen4 set up from your own GGUF files stays on the older `strata-q4-lite`
+engine. ISTA-DASLab's new K-quant build for 16 GB cards runs on the main engine; on the RTX 4060 Ti:
+
+| Qwen4 35B-A3B on the RTX 4060 Ti | Writing | Reading |
+|---|---:|---:|
+| Unsloth's UD-Q4_K_XL (`strata-q4-lite`) | 88.3 / 90.9 | 1,711 / 2,761 |
+| ISTA-DASLab's GSQ-RCO-Q3_K_XXS, 14.5 GB (main engine) | 110.5 / 103.5 | 2,103 / 2,781 |
+
+What the Q3_K_XXS build solves is not measured yet. Its setup also downloads a 21.8 GB word table (from Unsloth's
+UD-Q6_K_XL) and writes about 16 GB of prepared files.
+
 ## 3, 4 or 8 bits?
 
 **Short answer:** the quick test **could not tell 3, 4 and 8 bits apart** -- for either model. Solved overall:
