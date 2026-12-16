@@ -323,7 +323,11 @@ engine. ISTA-DASLab's new K-quant build for 16 GB cards runs on the main engine;
 | Unsloth's UD-Q4_K_XL (`strata-q4-lite`) | 88.3 / 90.9 | 1,711 / 2,761 |
 | ISTA-DASLab's GSQ-RCO-Q3_K_XXS, 14.5 GB (main engine) | 110.5 / 103.5 | 2,103 / 2,781 |
 
-What the Q3_K_XXS build solves is not measured yet. Its setup also downloads a 21.8 GB word table (from Unsloth's
+What the Q3_K_XXS build solves (English quick test, 4060 Ti alone, 2026-12-16): 39.2 of 45 points on the 15 text
+tasks, where Unsloth's UD-Q3_K_XL got 38.4 and UD-Q4_K_XL 37.8 through llama.cpp (2026-12-14) -- one quick test each,
+so no difference that these runs can show; planning 2.0, attacks in the text 2.4, tables with the calculator 2.4,
+personal data with tools 2.4, the game 0.6, everything else 2.8 to 3. Pictures 3 of 3, scanned documents 0 of 3
+(UD-Q4_K_XL through llama.cpp: 0.8). Its setup also downloads a 21.8 GB word table (from Unsloth's
 UD-Q6_K_XL) and writes about 16 GB of prepared files.
 
 ## 3, 4 or 8 bits?
