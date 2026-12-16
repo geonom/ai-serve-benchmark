@@ -24,7 +24,7 @@ function useTasks(t) {
   CTX = (TASKS === "en" ? D.context_en : D.context) || {};
   MODELS = (D.models || []).filter(m => R[m.file]);
 }
-useTasks(store.get("tasks", "de"));
+useTasks(store.get("tasks", "en"));       // English by default: the newer quick tests are English only (owner 2026-12-16)
 const num = (n, digits) => Number(n).toLocaleString(LANG === "de" ? "de-DE" : "en-US", { maximumFractionDigits: digits == null ? 1 : digits });
 
 // --- tasks: id, slug, question, what it is, threshold %, tool variant, its title ------------------------------------

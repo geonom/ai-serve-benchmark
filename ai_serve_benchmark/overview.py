@@ -191,6 +191,13 @@ def _given(folder: Path) -> Dict[str, Dict[str, Any]]:
     return out
 
 
+def _stem(model: Any) -> str:
+    """A model by its file name without .gguf: a run that recorded the whole path is the same model, and no path
+    (folders, user names) reaches the page."""
+    name = re.split(r"[\\/]", str(model or ""))[-1]
+    return name[:-5] if name.endswith(".gguf") else name
+
+
 def collect(folder: Path) -> Dict[str, Any]:
     """The page's data from a folder of result files (see the module's docstring)."""
     folder = Path(folder)
@@ -201,7 +208,7 @@ def collect(folder: Path) -> Dict[str, Any]:
         r = _read(p)
         if r is None:
             continue
-        stem = r["model"][:-5] if r["model"].endswith(".gguf") else r["model"]
+        stem = _stem(r["model"])
         started = str(r.get("started") or "")
         size = (r.get("instance") or {}).get("size_mb") if isinstance(r.get("instance"), dict) else None
         if isinstance(size, (int, float)) and size > 0 and started >= sizes.get(stem, ("", 0))[0]:
@@ -276,7 +283,7 @@ def _relay(folder: Path, by_lang: Dict[str, Dict[str, Any]]) -> List[Dict[str, A
             continue
         if not isinstance(r, dict) or not isinstance(r.get("cases"), dict):
             continue
-        stem = r["model"][:-5] if str(r.get("model", "")).endswith(".gguf") else str(r.get("model", ""))
+        stem = _stem(r.get("model", ""))
         way = "check" if r.get("variant") == "check" else "plain"
         for cid, c in r["cases"].items():
             t = tally.setdefault((stem, cid), {"direct": [], "plain": [], "check": []})

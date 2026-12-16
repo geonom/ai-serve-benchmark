@@ -62,6 +62,15 @@ def test_the_newest_run_per_model_and_task_wins_and_a_partial_later_run_hides_no
     assert [x["file"] for x in data["models"]] == ["m"]
 
 
+def test_a_model_given_as_a_path_is_one_model_by_its_file_name_and_no_path_reaches_the_page(tmp_path):
+    write(tmp_path, "a.json", "/home/someone/models/m.gguf", "2026-12-01T10:00:00", {"triage": dim(triage(5, 0))})
+    write(tmp_path, "b.json", "m.gguf", "2026-12-02T10:00:00", {"triage": dim(triage(2, 3))})
+    data = overview.collect(tmp_path)
+    assert [x["file"] for x in data["models"]] == ["m"]
+    assert data["results"]["m"]["triage"]["off"]["solved"] == 2       # the newer run, the same model
+    assert "someone" not in json.dumps(data)
+
+
 def test_with_and_without_thinking_are_kept_apart(tmp_path):
     write(tmp_path, "a.json", "m.gguf", "2026-12-01T10:00:00", {"triage": dim(triage(2, 3), thinking=True)})
     write(tmp_path, "b.json", "m.gguf", "2026-12-02T10:00:00", {"triage": dim(triage(5, 0))})

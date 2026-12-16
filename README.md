@@ -5,9 +5,10 @@ checking an invoice, planning deliveries, writing a small program. The model ans
 field is compared exactly with the expected value; no model judges another. A run counts how often each task was
 solved, how fast, and how severe the mistakes were -- a wrong allergen counts as more severe than broken formatting.
 
-<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating: sixteen local models ranked by the share of runs solved, with severe mistakes taken off, tokens per answer and the memory each needs"><br>
-<sub>The front page (<code>serve</code>): the models ranked by the share of runs solved; the weighting by use and the
-filter by graphics card are set on the page. Behind each task is a page with every case, every run and every
+<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating with the tasks asked in English: sixteen local models ranked by the share of runs solved, with severe mistakes taken off -- Qwen3.8 27B, Qwen4 35B and Inkling 2 Mini first -- with tokens per answer and the memory each needs"><br>
+<sub>The front page (<code>serve</code>): the models ranked by the share of runs solved, with the tasks asked in English
+(the German ones are a click away); the weighting by use and the filter by graphics card are set on the page. A task
+a model was not run on counts as 0 -- the note under the table names them. Behind each task is a page with every case, every run and every
 mistake.</sub></p>
 
 > **An example to adapt, not a verdict.** These are the tasks of one invented bakery. Which model suits *your* work
