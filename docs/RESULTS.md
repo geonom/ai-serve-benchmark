@@ -62,6 +62,10 @@ seed; exact McNemar test on the pairs that came out differently).
 | Inkling against Gemma 26B | 60 | 23 | < 0.001 |
 | Qwen4 against Gemma 26B | 52 | 48 | 0.76 |
 
+Qwen4 here is UD-Q4_K_XL. A second full run with UD-Q3_K_XL (2026-12-15) solved 562 of 645 -- level with Q4 (below,
+under quantization) -- and compares the same way: Inkling against it 61 to 23 (p < 0.001), Gemma 26B against it 48
+to 47 (p = 1.0).
+
 - **Inkling solves more than both.** Where: reading fields out of mails (10 to 0 against each), planted
   instructions (11 to 4 against Qwen4, 19 to 4 against Gemma), personal data with tools (18 to 1 against Gemma), plans
   (9 to 2 against Qwen4). It thinks long for it: about 39 seconds per task on an RTX 3090 against Qwen4's 9 (above).
@@ -106,12 +110,16 @@ a model with many cut runs (the last column of the first table) is better than i
 difference the test can show -- Q3 against Q8 285 to 289 solved (16 to 20 pairs, p = 0.62), Q4 against Q8 280 to 289
 (9 to 18, p = 0.12), Q3 against Q4 285 to 280 (p = 0.55).
 
-**Qwen4-35B-A3B** (UD-Q3_K_XL and UD-Q4_K_XL three seeds each, 645 runs per pair; UD-Q8_K_XL one seed): the 3-bit file
-solved more than the 4-bit one -- 588 to 563 (53 to 28 pairs, p = 0.007), in the 11 text tasks 92 % to 85 % (47 to 17,
-p < 0.001); mostly attacks hidden in the text (17 to 5) and planning (14 to 3 with and without the checker). Q8 (seed
-1 only) was level with Q3 (196 to 192 of 215, p = 0.59). Both files are unsloth's as published (sha256 checked; their
+**Qwen4-35B-A3B** (UD-Q3_K_XL against UD-Q4_K_XL): **no difference the full run can show** -- 562 to 567 of 645
+(32 to 37 pairs, p = 0.63; per task at most planning 5 to 10 and web pages 5 to 9). The quick test over three seeds
+had pointed the other way: 588 to 563 (53 to 28 pairs, p = 0.007), in the 11 text tasks 92 % to 85 % (47 to 17,
+p < 0.001). That gap came mostly from four of the quick test's 33 cases, each run 15 times (a hidden note in a pasted
+form 12 to 3, gross prices with two tax rates 15 to 8, a loading bay plan with the checker 11 to 5, a note on a
+delivered order 15 to 9); in the full run the two files did about as well on those four (13 to 12 of 20). Repeating
+one case many times measures that case, not the model -- the full run is the one to go by. Q8 (quick test, seed 1
+only) was level with Q3 (196 to 192 of 215, p = 0.59). Both files are unsloth's as published (sha256 checked; their
 second part, an 11.5 GB table, is the same file); both ran on the same llama-server (b13004) with the same settings.
-Why the 4-bit file does worse is not known; the full run with it (above) may understate Qwen4.
+Q3_K_XL fits a 24 GB card (19.4 GB), Q4_K_XL (24.7 GB) does not.
 
 ## The quick test of 2026-12-08
 
@@ -303,3 +311,4 @@ them itself).
 | Qwen3 0.6B | Qwen3-0.6B-Q8_0.gguf |
 | Qwen3.5-4B | Qwen3.5-4B-Q8_0.gguf |
 | Qwen4-35B-A3B | Qwen4-35B-A3B-UD-Q4_K_XL (two parts) |
+| Qwen4-35B-A3B, second full run | Qwen4-35B-A3B-UD-Q3_K_XL (two parts) |
