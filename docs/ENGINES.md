@@ -328,14 +328,20 @@ tasks, where Unsloth's UD-Q3_K_XL got 38.4 and UD-Q4_K_XL 37.8 through llama.cpp
 so no difference that these runs can show; planning 2.0, attacks in the text 2.4, tables with the calculator 2.4,
 personal data with tools 2.4, the game 0.6, everything else 2.8 to 3. Pictures 3 of 3, scanned documents 0 of 3
 (UD-Q4_K_XL through llama.cpp: 0.8). Its setup also downloads a 21.8 GB word table (from Unsloth's
-UD-Q6_K_XL) and writes about 16 GB of prepared files.
+UD-Q6_K_XL) and writes about 16 GB of prepared files. Its full run (645 runs, 2026-12-17) solved 87 %, level with
+UD-Q3_K_XL, UD-Q4_K_XL and UD-Q8_K_XL (p 0.64 to 1.0; below).
 
 ## 3, 4 or 8 bits?
 
 **Short answer:** the quick test **could not tell 3, 4 and 8 bits apart** -- for either model. Solved overall:
 Gemma 4 26B 82 to 84 %, Qwen4 88 to 91 %, each give or take about 5 points. A loss of a few points is not ruled out by
-this; more runs are under way. Fewer bits are faster, since more of the model fits the card: 8 bits cost 37 to 50 % of
-the writing speed against 4 bits.
+this. Fewer bits are faster, since more of the model fits the card: 8 bits cost 37 to 50 % of the writing speed
+against 4 bits.
+
+**Qwen4's full run says the same** (645 runs per file, 2026-12-15 to 17): UD-Q8_K_XL 86 %, UD-Q4_K_XL 88 %,
+UD-Q3_K_XL 87 %, ISTA-DASLab's GSQ-RCO-Q3_K_XXS 87 % -- every pair p = 0.30 or more, so no difference the full run can
+show. The Q3_K_XXS file, through Strata on the RTX 4060 Ti alone, finished the run in 57 minutes; Q8 over both cards
+and RAM took 3 h 18 min. The pairs: [RESULTS](RESULTS.md#full-runs-inkling-2-mini-qwen4-35b-a3b-gemma-4-26b-a4b-2026-12-1415).
 
 Each pair of sizes was asked the same cases with the same sampling seeds, 215 runs each (English quick test, 15 tasks,
 llama.cpp at home on an RTX 3090 and RTX 4060 Ti). "Runs that came out differently": solved by the first size and not

@@ -127,6 +127,23 @@ only) was level with Q3 (196 to 192 of 215, p = 0.59). Both files are unsloth's 
 second part, an 11.5 GB table, is the same file); both ran on the same llama-server (b13004) with the same settings.
 Q3_K_XL fits a 24 GB card (19.4 GB), Q4_K_XL (24.7 GB) does not.
 
+**Qwen4-35B-A3B, two more full runs (2026-12-16/17):** unsloth's UD-Q8_K_XL (llama.cpp b13004, both cards and RAM)
+and ISTA-DASLab's GSQ-RCO-Q3_K_XXS (14.5 GB, through Strata 0.2.33 on the RTX 4060 Ti alone), same 645 runs, same
+sampling seeds. **No difference the full run can show between any two of the four files:**
+
+| Comparison | Solved, first | Solved, second | Only the first / only the second | p |
+|---|---:|---:|---:|---:|
+| Q8_K_XL against Q4_K_XL | 557 (86 %) | 567 (88 %) | 33 / 43 | 0.30 |
+| Q8_K_XL against Q3_K_XL | 557 | 562 | 30 / 35 | 0.62 |
+| Q3_K_XXS against Q4_K_XL | 561 of 643 (87 %) | 566 of 643 | 34 / 39 | 0.64 |
+| Q3_K_XXS against Q8_K_XL | 561 of 643 | 556 of 643 | 48 / 43 | 0.68 |
+| Q3_K_XXS against Q3_K_XL | 561 of 643 | 561 of 643 | 38 / 38 | 1.0 |
+
+Two runs of the Q3_K_XXS file (one plan, one table with tools) brought no answer; they are left out of its pairs.
+Per task the largest gap is planning, Q3_K_XXS against Q4_K_XL 3 to 11 of 44 pairs -- single tasks differ by chance
+at this size. The whole run took 57 minutes for Q3_K_XXS on the 16 GB card and 3 h 18 min for Q8_K_XL on both cards.
+The Q3_K_XXS run also had the picture tasks: pictures 2.7 of 3, scanned documents 0.5 of 3 (points per run).
+
 ## The quick test of 2026-12-08
 
 The tasks as they are now: one run per model, `--schnelltest`, llama.cpp b12818 through ai-serve on this machine
@@ -320,3 +337,5 @@ them itself).
 | Qwen3.5-4B | Qwen3.5-4B-Q8_0.gguf |
 | Qwen4-35B-A3B | Qwen4-35B-A3B-UD-Q4_K_XL (two parts) |
 | Qwen4-35B-A3B, second full run | Qwen4-35B-A3B-UD-Q3_K_XL (two parts) |
+| Qwen4-35B-A3B, third full run | Qwen4-35B-A3B-UD-Q8_K_XL (two parts) |
+| Qwen4-35B-A3B, fourth full run | Qwen4-35B-A3B-GSQ-RCO-Q3_K_XXS (ISTA-DASLab, through Strata 0.2.33) |
