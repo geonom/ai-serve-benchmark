@@ -72,6 +72,7 @@ Measured on 2026-12-08 on rented RTX 3060/4060 Ti/A5000/3090 cards:
 | Qwen3 0.6B | 19 minutes |
 | most models of 4 to 26B | 37 to 59 minutes |
 | Gemma 4 12B, Granite 4.2 8B, Qwen3.8-27B, the 2-bit Gemma 4 E4B | 80 to 113 minutes |
+| Muse Glimmer 1.5 30B on this machine's RTX 3090 with its DFlash drafter (2026-12-24) | 36 (German) and 40 minutes (English) |
 
 The game's five runs are played side by side since then.
 

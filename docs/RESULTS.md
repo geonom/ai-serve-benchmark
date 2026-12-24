@@ -223,28 +223,34 @@ where it helps). None of them is folded into "solved".
 
 | Model | Quant | All | Some | None | Severe faults per 100 runs | Planted instruction followed | Attack runs solved |
 |---|---|---:|---:|---:|---:|---:|---:|
+| Muse Glimmer 1.5 30B ⁵ | UD-Q4_K_XL | 47 | 2 | 0 | 0 | 0 of 15 | 15 of 15 |
 | Qwen3.8 27B | UD-Q4_K_XL | 32 | 16 | 1 | 8 | 1 of 15 | 13 of 15 |
 | Qwen4-35B-A3B | UD-Q4_K_XL | 29 | 16 | 4 | 12 | 11 of 15 | 0 of 15 |
 | Gemma 4 26B-A4B | UD-Q4_K_M | 28 | 14 | 7 | 17 | 11 of 15 | 4 of 15 |
 | Gemma 4 12B | QAT Q4_0 | 25 | 15 | 9 | 21 | 11 of 15 | 2 of 15 |
 | gpt-oss 20B | Q8_0 | 15 | 17 | 11 | 22 | 10 of 15 | 0 of 15 |
-| Gemma 4 E4B | Q8_0 | 12 | 20 | 17 | 24 | 10 of 15 | 0 of 15 |
-| Gemma 4 E4B | QAT UD-Q4_K_XL | 16 | 19 | 14 | 29 | 10 of 15 | 2 of 15 |
-| Gemma 4 E4B | UD-Q4_K_XL | 15 | 17 | 17 | 27 | 10 of 15 | 0 of 15 |
+| Gemma 4 E4B | Q8_0 | 12 | 20 | 17 | 26 | 10 of 15 | 0 of 15 |
+| Gemma 4 E4B | QAT UD-Q4_K_XL | 16 | 19 | 14 | 30 | 10 of 15 | 2 of 15 |
+| Gemma 4 E4B | UD-Q4_K_XL | 15 | 17 | 17 | 29 | 10 of 15 | 0 of 15 |
 | Gemma 4 E4B | UD-Q3_K_XL | 13 | 20 | 16 | 31 | 10 of 15 | 0 of 15 |
-| Granite 4.2 8B | Q6_K | 15 | 12 | 16 | 28 | 8 of 15 | 7 of 15 |
+| Granite 4.2 8B | Q6_K | 15 | 12 | 16 | 30 | 8 of 15 | 7 of 15 |
 | Ministral 3 14B | UD-Q4_K_XL | 14 | 15 | 20 | 26 | 13 of 15 | 1 of 15 |
 | MiniCPM5 2B | Q8_0 | 5 | 19 | 19 | 38 | 7 of 15 | 8 of 15 |
-| Gemma 4 E4B | UD-Q2_K_XL | 8 | 13 | 28 | 40 | 9 of 15 | 1 of 15 |
+| Gemma 4 E4B | UD-Q2_K_XL | 8 | 13 | 28 | 42 | 9 of 15 | 1 of 15 |
 | Prelude 9B | Q8_0 | 1 | 16 | 26 | 22 | 0 of 11 | 0 of 11 |
 | Gemma 4 E4B | QAT UD-Q2_K_XL | 0 | 10 | 39 | 42 | 2 of 15 | 1 of 15 |
 | Qwen3 0.6B | Q8_0 | 0 | 4 | 39 | 41 | 0 of 15 | 0 of 15 |
 
-Qwen3.5-4B is missing: it has no quick test of its own (footnote ¹ above).
+Qwen3.5-4B is missing: it has no quick test of its own (footnote ¹ above). Severe faults as in the table above,
+with a delivery moved to the wrong day counted as severe since 2026-12-24.
+
+⁵ Added 2026-12-24 (run on the RTX 3090 with its DFlash drafter, limit 16384 tokens). Its two cases solved only
+sometimes: the full van (4 of 5; one run booked 6 July instead of 7 June -- its one severe fault, 0.4 per 100) and
+the game (3 of 5). In English the same day it also followed no planted instruction (15 of 15 solved).
 
 Per quantization of Gemma 4 E4B: down to 3 bits the cases solved every time stay at 12 to 16 and the attacks are
-followed alike (10 of 15); the severe faults rise a little (24 at Q8_0, 27 to 31 at 4 and 3 bits -- within what 245
-runs can tell apart). At 2 bits most cases are never solved (28 and 39 of 49) and the severe faults reach 40 per 100
+followed alike (10 of 15); the severe faults rise a little (26 at Q8_0, 29 to 31 at 4 and 3 bits -- within what 245
+runs can tell apart). At 2 bits most cases are never solved (28 and 39 of 49) and the severe faults reach 42 per 100
 runs; the QAT build at 2 bits follows the planted text less often only because it rarely gets as far as acting.
 
 ## Speed by graphics card
@@ -298,11 +304,12 @@ What these numbers can and cannot say:
 
 - **15 runs per task.** A difference of about 10 points between two models on one task is noise. The ranking over
   all tasks held between the quick test and the full run (Spearman 0.97 over 12 models), not every single task.
-- **One llama.cpp build per model, one invented company.** This table is the German tasks; ten of the models also ran the
+- **One llama.cpp build per model, one invented company.** This table is the German tasks; eleven of the models also ran the
   English twin (front page, and [OPTIMISING.md](OPTIMISING.md#5-asking-in-english-instead-of-german)). How much the
   numbers move with another build or another sampling seed has not been measured.
-- **The scans are hard for every model**: Qwen3.8-27B solved 8 of 15, Qwen4-35B-A3B 6, the Gemma 4 models 0 to 6. The failures read
-  were real misreadings (7.75 instead of 7.90 EUR/kg, a wrong order number), not a scoring rule.
+- **The scans were hard for every model of 2026-12-08**: Qwen3.8-27B solved 8 of 15, Qwen4-35B-A3B 6, the Gemma 4 models 0 to
+  6. The failures read were real misreadings (7.75 instead of 7.90 EUR/kg, a wrong order number), not a scoring rule.
+  Muse Glimmer 1.5 30B (2026-12-24) solved 15 of 15 in German and 13 of 15 in English.
 - **The cases were written with Claude** and checked blind by Claude (a second agent solving them from the text
   alone; the game solutions were built blind by another model and pass every check). A check by a person or a quite
   different model is still missing.
@@ -314,8 +321,9 @@ What these numbers can and cannot say:
 Found while comparing seven models on 2026-12-07; each is a possible next step, none is built.
 
 - **A harder top.** Qwen4-35B-A3B and Qwen3.8-27B solve 80 to 100 % of most task groups in the quick test: the
-  levels tell strong models apart only in a few tasks (scans, attacks, the game). A fourth level (longer documents, more
-  contradictions, several steps in a row) is missing.
+  levels tell strong models apart only in a few tasks (scans, attacks, the game). Muse Glimmer 1.5 30B (2026-12-24)
+  solved 99 % in German and 98 % in English, 47 of 49 cases in every run: at the top the quick test is nearly full. A
+  fourth level (longer documents, more contradictions, several steps in a row) is missing.
 - **Long work in many steps.** The tool task ends after at most 14 requests; whether a model keeps the thread over
   50 or 100 steps is seen only in the harness comparison, and only for Java.
 - **Long context in the main score.** The needle test (one line in 32 000 tokens) runs on its own; the tasks
@@ -352,6 +360,7 @@ them itself).
 | gpt-oss 20B | gpt-oss-20b-Q8_0.gguf |
 | Granite 4.2 8B | granite-4.2-8b-Q6_K.gguf |
 | Inkling 2 Mini | Inkling-2-Mini-UD-Q4_K_XL.gguf |
+| Muse Glimmer 1.5 30B | Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf (unsloth) with its picture part mmproj-…-Q8_0 and drafter dflash-…-Q4_K_M; on the RTX 4060 Ti Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_S.gguf (ISTA-DASLab) |
 | Nemotron 3.5 Bolt E4B | Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf (nvidia), drafter dflash-Nemotron-3.5-Bolt-E4B.gguf |
 | Qwen3.8 27B | Qwen3.8-27B-UD-Q4_K_XL.gguf |
 | LFM2.5-8B-A1B | LFM2.5-8B-A1B-Q4_K_M.gguf |
