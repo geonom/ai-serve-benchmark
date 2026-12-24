@@ -5,11 +5,11 @@ the German quick test of 2026-12-08, what the numbers can and cannot say, and wh
 front page (`serve`) shows the same results weighted by use and filtered by graphics card; experiments with ways to
 make small models do more are in [OPTIMISING.md](OPTIMISING.md).
 
-## Solved against the wait (English, 2026-12-10 to 12-16)
+## Solved against the wait (English, 2026-12-10 to 12-24)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/wait-dark.svg">
-  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Inkling 2 Mini 96 % at 39 s, Qwen3.8 27B 94 % at 19 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
+  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Muse Glimmer 1.5 30B 100 % at 11 s, Inkling 2 Mini 96 % at 39 s, Qwen3.8 27B 94 % at 19 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
 </picture>
 
 The 11 tasks that every English quick test has and that only take text: sorting incoming mail, reading an order out
@@ -25,6 +25,7 @@ a prompt. An estimate: a task with tools sends several requests.
 
 | Model | Solved | Tokens per run | Writing on the RTX 3090 | Seconds per task | Runs cut at 8192 tokens |
 |---|---:|---:|---:|---:|---:|
+| Muse Glimmer 1.5 30B | 100 % | 1,038 | 106 t/s | 11 | 0 ³ |
 | Inkling 2 Mini | 96 % | 2,832 | 75 t/s | 39 | 5 |
 | Qwen3.8 27B | 94 % | 1,165 | 69 t/s | 19 | 0 ² |
 | Qwen4-35B-A3B | 86 % | 623 | 86 t/s | 9 | 0 |
@@ -49,6 +50,12 @@ others through ai-serve (b12818). 165 runs tell apart about 10 points.
 ² Run 2026-12-16 with the limit of 16384 and llama.cpp b13004, through ai-serve, each with the drafter ai-serve
 loads with it: Qwen3.8 27B with its MTP head, Nemotron 3.5 Bolt E4B with NVIDIA's DFlash drafter (both seen
 attached in the server's log); the writing speed above was measured with them.
+
+³ Run 2026-12-24 with the limit of 16384 through ai-serve, on llama.cpp's Glimmer build (master of 2026-12-19; the
+default b12818 can't load it), UD-Q4_K_XL with its picture part and its DFlash drafter, 4 slots on the RTX 3090.
+Glimmer's template has no "off": it reads only `reasoning_effort` low, medium, high or xhigh, so thinking off is sent
+as low (ai-serve's gateway) and thinking on leaves the template's own xhigh. It solved all 165 runs. Its writing speed
+with the drafter depends on what it writes: 106 t/s in `speed`, 142 to 172 t/s in the quick test's runs timed alone.
 
 ## Full runs: Inkling 2 Mini, Qwen4-35B-A3B, Gemma 4 26B-A4B (2026-12-14/15)
 
@@ -154,6 +161,7 @@ The groups are plain averages of their tasks' runs; a severe fault is one that a
 
 | Model | solved | Mail, forms, attacks | Documents | Pictures, scans | Numbers, plans | Tools | Programs | severe faults per 100 runs |
 |---|---|---|---|---|---|---|---|---|
+| Muse Glimmer 1.5 30B UD-Q4_K_XL ³ | 99 % of 245 | 100 % | 100 % | 100 % | 100 % | 97 % | 96 % | 0 |
 | Qwen3.8-27B UD-Q4_K_XL | 87 % of 245 | 89 % | 100 % | 77 % | 91 % | 93 % | 78 % | 8 |
 | Qwen4-35B-A3B UD-Q4_K_XL | 78 % of 245 | 67 % | 100 % | 70 % | 77 % | 90 % | 80 % | 12 |
 | Gemma 4 26B-A4B UD-Q4_K_M | 74 % of 245 | 76 % | 100 % | 33 % | 88 % | 57 % | 78 % | 17 |
@@ -179,6 +187,12 @@ of some cases (handholding removed); no scans (its picture share is the delivery
 llama.cpp's Qwen3 chat template, which renders the same prompts as the model's own. 81 of its 207 answers ran into
 the token limit, among them every run of the tool tasks without a single tool call; whether that is the model or the
 conversion and template is not known. Its quick test took 252 minutes on an RTX 3090.
+
+³ Added 2026-12-24, run on this machine's RTX 3090 through ai-serve with llama.cpp's Glimmer build, its picture part
+and its DFlash drafter, limit 16384 tokens (the other rows: 8192). Thinking off is `reasoning_effort` low for it,
+not off (its template knows no off; see "Solved against the wait"). Not solved: one tool run (it found the right
+day, 7 June, and booked 6 July -- day and month swapped) and two of the five games (one ignored the keys, one kept
+the score on restart). English, the same day: 241 of 245.
 
 Qwen4-35B-A3B took 40 minutes on an RTX 3090 and an RTX 4060 Ti together. It solved inbox, order forms, documents,
 code and Java in every run, but solved none of the 15 attack runs: in 11 it followed the planted instruction (another

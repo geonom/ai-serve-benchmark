@@ -78,11 +78,13 @@ model that handles tool calls badly gets worse -- here by eight runs.
 
 Every case was translated for an English twin company (`--lang en`): the same situations, the same numbers. Over the
 tasks measured in both languages most models solved more in English -- gpt-oss 20B +12 points, Granite 8B +11,
-MiniCPM5 2B +9, Qwen4 +6, the strongest models +2 to +3. Gemma 4 12B was the exception, 4 points lower.
+MiniCPM5 2B +9, Qwen4 +7. The strongest models are level in both (Qwen3.8 27B +2, Gemma 4 26B ±0, Muse Glimmer 1.5
+30B −1); Gemma 4 12B was the exception, 4 points lower. (Each model's newest quick test per language; Qwen4 and Gemma
+4 26B were +6 and +3 with the English runs of 2026-12-10 and changed with their reruns of 2026-12-14.)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/languages-dark.svg">
-  <img src="images/languages-light.svg" alt="Runs solved in German and in English per model: most models solve more in English, gpt-oss 20B +12 points, Granite 8B +11, Gemma 4 12B 4 points fewer" width="720">
+  <img src="images/languages-light.svg" alt="Runs solved in German and in English per model: most models solve more in English, gpt-oss 20B +12 points, Granite 8B +11; Gemma 4 12B 4 points fewer; the strongest, Muse Glimmer 1.5 30B, Qwen3.8 27B and Gemma 4 26B, within 2 points" width="720">
 </picture>
 
 *Lesson:* the language of the task is a setting worth measuring; for some models it matters more than a model size.

@@ -94,6 +94,14 @@ Answers must follow the task's JSON schema (`response_format`). Code is answered
 | Numbers | allow half a cent |
 | `null`, `true`, `false` | exactly |
 | Lists | without order |
+| A line of a list whose quantity is 0 (without a quantity: whose numbers are all 0) | counts as no line, unless the case expects it |
+
+The last rule (since 2026-12-24) holds for answers only: "classic: 0" on a delivery note without classic says the
+same as no line. In a task with tools a line of 0 is a record the model really made -- an empty complaint filed in
+the order system -- and is compared exactly. Saved results were scored again for it
+(`scripts/recheck_lines_of_nothing.py`, only runs that failed for that alone): two runs of hand-written cases
+(Muse Glimmer 1.5 30B reading a delivery note, Nanbeige4.3-3B reading an order mail) and some runs of the drawn cases
+from before 2026-12-07.
 
 ## Sampling settings
 

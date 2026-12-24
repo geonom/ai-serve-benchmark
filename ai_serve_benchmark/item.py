@@ -2,7 +2,8 @@
 expected field is compared exactly. No prose is judged, no pattern is matched against free text.
 
 Comparison rules, all of them: strings ignore case and whitespace; numbers allow half a cent (and are never strings
-or booleans); null, true and false exactly; lists without order; objects by the expected keys."""
+or booleans); null, true and false exactly; lists without order; objects by the expected keys. In an answer, a
+line of a list whose numbers are all 0 counts as no line (without_lines_of_nothing)."""
 from __future__ import annotations
 
 import json
@@ -111,10 +112,32 @@ def check(item: Item, raw: Optional[str]) -> Dict[str, Any]:
         if problem:                  # what the answer does can only be worked out from an answer of the right form
             return {"passed": False, "invalid_json": False, "fields": [], "schema_error": problem}
         answer = item.derive(answer)
-    fields = [{"field": k, "ok": k in answer and same(v, answer[k]), "expected": v, "got": answer.get(k, MISSING)}
-              for k, v in item.expected.items()]
+    fields = [{"field": k, "ok": k in answer and same(v, without_lines_of_nothing(v, answer[k])), "expected": v,
+               "got": answer.get(k, MISSING)} for k, v in item.expected.items()]
     return {"passed": all(f["ok"] for f in fields), "invalid_json": False, "fields": fields,
             "schema_error": problem}
+
+
+QUANTITY_KEYS = ("quantity", "menge", "stueck")     # how many of a line, in the cases' answers (en / de)
+
+
+def _nothing(line: Any) -> bool:
+    """A line of nothing: its quantity is 0 ("blueberry, 16 cm, 0") -- or, without a quantity, all its numbers are."""
+    if not isinstance(line, dict):
+        return False
+    qty = [line[k] for k in QUANTITY_KEYS if k in line]
+    if qty:
+        return all(_is_number(v) and v == 0 for v in qty)
+    nums = [v for v in line.values() if _is_number(v)]
+    return bool(nums) and all(v == 0 for v in nums)
+
+
+def without_lines_of_nothing(expected: Any, got: Any) -> Any:
+    """An answer's list without the lines whose numbers are all 0 ("classic: 0" -- the same as no line), unless the
+    case expects that line (owner 2026-12-24). Answers only: check_observed compares a system's records exactly."""
+    if not (isinstance(expected, list) and isinstance(got, list)):
+        return got
+    return [g for g in got if not _nothing(g) or any(same(e, g) for e in expected)]
 
 
 def check_observed(item: Item, observed: Dict[str, Any]) -> Dict[str, Any]:

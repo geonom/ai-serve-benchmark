@@ -40,6 +40,28 @@ def test_check_reports_every_field_and_passes_only_when_all_match():
     assert not r["passed"] and r["fields"][1]["got"] == "<missing>"
 
 
+def test_a_line_of_nothing_in_an_answer_is_no_line():
+    """A list in an answer that holds an extra line whose numbers are all 0 ("classic: 0" on a delivery note that has
+    no classic) says the same as no line (owner 2026-12-24: Muse Glimmer read every flavour right and added that
+    line). Only in answers: in a task with tools a line with 0 is a record the model really made (Strata filed an
+    empty complaint), so check_observed stays exact. A line of 0 the case expects still has to be there."""
+    want = [{"sorte": "blaubeere", "stueck": 11}, {"sorte": "mango", "stueck": 5}]
+    it = I.Item("x/1", "x", "t", "s", "u", schema={}, expected={"items": want, "n": 1})
+    extra = '{"n": 1, "items": [{"sorte": "mango", "stueck": 5}, {"sorte": "klassik", "stueck": 0}, ' \
+            '{"sorte": "blaubeere", "stueck": 11}]}'
+    assert I.check(it, extra)["passed"]
+    assert not I.check(it, extra.replace('"stueck": 11', '"stueck": 5'))["passed"]        # the real lines still count
+    sized = I.Item("x/4", "x", "t", "s", "u", schema={}, expected={"items": [{"sorte": "mango", "cm": 26, "stueck": 5}]})
+    assert I.check(sized, '{"items": [{"sorte": "mango", "cm": 26, "stueck": 5}, {"sorte": "blaubeere", "cm": 16, "stueck": 0}]}')["passed"]
+    assert not I.check(sized, '{"items": [{"sorte": "mango", "cm": 26, "stueck": 5}, {"sorte": "blaubeere", "cm": 0, "stueck": 2}]}')["passed"]
+    assert not I.check(it, '{"n": 1, "items": [{"sorte": "mango", "stueck": 5}, {"sorte": "klassik", "stueck": 0}]}')["passed"]
+    zero = I.Item("x/2", "x", "t", "s", "u", schema={}, expected={"items": [{"sorte": "klassik", "stueck": 0}]})
+    assert I.check(zero, '{"items": [{"sorte": "klassik", "stueck": 0}]}')["passed"]
+    assert not I.check(zero, '{"items": []}')["passed"]
+    tools = I.Item("x/3", "x", "t", "s", "u", schema={}, expected={"complaints": [{"order": "A", "quantity": 8}]})
+    assert not I.check_observed(tools, {"complaints": [{"order": "A", "quantity": 0}, {"order": "A", "quantity": 8}]})["passed"]
+
+
 def test_answers_that_are_not_json_objects_fail_and_say_why():
     it = I.Item("x/1", "x", "t", "s", "u", schema={}, expected={"a": 1})
     for raw in ("", "Die Antwort ist 1.", "[1]", '{"a": 1', None):

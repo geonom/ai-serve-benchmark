@@ -144,7 +144,7 @@ each measured on the same cases: [docs/OPTIMISING.md](docs/OPTIMISING.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/languages-dark.svg">
-  <img src="docs/images/languages-light.svg" alt="Runs solved in German and in English per model: most models solve more in English, gpt-oss 20B +12 points, Granite 8B +11, Gemma 4 12B 4 points fewer" width="720">
+  <img src="docs/images/languages-light.svg" alt="Runs solved in German and in English per model: most models solve more in English, gpt-oss 20B +12 points, Granite 8B +11; Gemma 4 12B 4 points fewer; the strongest, Muse Glimmer 1.5 30B, Qwen3.8 27B and Gemma 4 26B, within 2 points" width="720">
 </picture>
 
 ## Try it
