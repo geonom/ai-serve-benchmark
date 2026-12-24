@@ -153,7 +153,9 @@ def record(dims: List[str]) -> Dict[str, List[Dict[str, Any]]]:
         by_item[msg.split(":")[0]] = list(reqs)
         reqs.clear()
 
+    from ai_serve_benchmark import lang
     saved = {d: d.check for d in ALL if hasattr(d, "check")}
+    before = lang.LANG              # runner.run switches the language for the whole process
     try:
         for d in saved:               # answers are not run: the transport's "{}" is no program
             d.check = lambda it, ans, box=None: {"passed": False}
@@ -165,6 +167,7 @@ def record(dims: List[str]) -> Dict[str, List[Dict[str, Any]]]:
     finally:
         for d, f in saved.items():
             d.check = f
+        lang.use(before)
     return by_item
 
 
