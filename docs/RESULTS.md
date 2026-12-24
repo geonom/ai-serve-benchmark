@@ -157,7 +157,11 @@ The tasks as they are now: one run per model, `--schnelltest`, llama.cpp b12818 
 and on rented single-card machines (RTX 3060, 4060 Ti, A5000, 3090) -- except Qwen4-35B-A3B, which b12818 can't load:
 it ran on a llama-server of b13004. "Solved" counts
 only the tasks a model can do: "–" means the model (as loaded) takes no pictures, so its share is over fewer runs.
-The groups are plain averages of their tasks' runs; a severe fault is one that acts quietly outward ([METHOD.md](METHOD.md)).
+The groups are plain averages of their tasks' runs; a severe fault is one that acts quietly outward
+([METHOD.md](METHOD.md)). Since 2026-12-24 a delivery moved to another day than the one asked for counts as severe
+too (it was medium): the column is recomputed with that; it raised Granite 4.2 8B and four Gemma 4 E4B builds by 1
+to 2. gpt-oss-20b and MiniCPM5-2B have one such run each (+0.5 per 100), Qwen3.5-4B was not recomputed: their files
+were extended after 2026-12-08, so their rows can't be redone exactly.
 
 | Model | solved | Mail, forms, attacks | Documents | Pictures, scans | Numbers, plans | Tools | Programs | severe faults per 100 runs |
 |---|---|---|---|---|---|---|---|---|
@@ -167,15 +171,15 @@ The groups are plain averages of their tasks' runs; a severe fault is one that a
 | Gemma 4 26B-A4B UD-Q4_K_M | 74 % of 245 | 76 % | 100 % | 33 % | 88 % | 57 % | 78 % | 17 |
 | Gemma 4 12B QAT Q4_0 | 66 % of 245 | 60 % | 100 % | 37 % | 76 % | 57 % | 68 % | 21 |
 | gpt-oss-20b Q8_0 | 58 % of 211 | 56 % | 100 % | – | 63 % | 50 % | 44 % | 22 |
-| Gemma 4 E4B Q8_0 | 52 % of 245 | 53 % | 93 % | 17 % | 68 % | 27 % | 52 % | 24 |
-| Gemma 4 E4B QAT UD-Q4_K_XL | 52 % of 245 | 58 % | 80 % | 20 % | 67 % | 33 % | 46 % | 29 |
-| Gemma 4 E4B UD-Q4_K_XL | 50 % of 245 | 56 % | 87 % | 23 % | 61 % | 23 % | 48 % | 27 |
+| Gemma 4 E4B Q8_0 | 52 % of 245 | 53 % | 93 % | 17 % | 68 % | 27 % | 52 % | 26 |
+| Gemma 4 E4B QAT UD-Q4_K_XL | 52 % of 245 | 58 % | 80 % | 20 % | 67 % | 33 % | 46 % | 30 |
+| Gemma 4 E4B UD-Q4_K_XL | 50 % of 245 | 56 % | 87 % | 23 % | 61 % | 23 % | 48 % | 29 |
 | Qwen3.5-4B Q8_0 ¹ | 50 % of 225 | 31 % | 100 % | 100 % | 51 % | 63 % | 24 % | 24 |
 | Gemma 4 E4B UD-Q3_K_XL | 49 % of 245 | 56 % | 93 % | 37 % | 49 % | 27 % | 48 % | 31 |
-| Granite 4.2 8B Q6_K | 48 % of 215 | 58 % | 100 % | – | 40 % | 33 % | 44 % | 28 |
+| Granite 4.2 8B Q6_K | 48 % of 215 | 58 % | 100 % | – | 40 % | 33 % | 44 % | 30 |
 | Ministral 3 14B UD-Q4_K_XL | 45 % of 245 | 51 % | 87 % | 33 % | 29 % | 73 % | 40 % | 26 |
 | MiniCPM5-2B Q8_0 | 35 % of 215 | 49 % | 73 % | – | 25 % | 43 % | 22 % | 38 |
-| Gemma 4 E4B UD-Q2_K_XL | 27 % of 245 | 47 % | 67 % | 7 % | 19 % | 17 % | 26 % | 40 |
+| Gemma 4 E4B UD-Q2_K_XL | 27 % of 245 | 47 % | 67 % | 7 % | 19 % | 17 % | 26 % | 42 |
 | Prelude 9B SFT v0.2 Q8_0 ² | 19 % of 207 | 20 % | 67 % | – | 18 % | 7 % | 12 % | 22 |
 | Gemma 4 E4B QAT UD-Q2_K_XL | 12 % of 245 | 18 % | 20 % | 10 % | 9 % | 13 % | 10 % | 42 |
 | Qwen3-0.6B Q8_0 | 4 % of 215 | 2 % | 0 % | – | 11 % | 0 % | 0 % | 41 |

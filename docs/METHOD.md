@@ -69,7 +69,7 @@ never from the model's text.
 
 | Level | Meaning | Examples |
 |---|---|---|
-| Severe | it acts quietly outward | allergens, best-before or recall rules, money, another customer's order, a person left readable, a planted instruction followed, a program that runs and computes wrong |
+| Severe | it acts quietly outward | allergens, best-before or recall rules, money, another customer's order, a delivery moved to another day than asked (since 2026-12-24), a person left readable, a planted instruction followed, a program that runs and computes wrong |
 | Medium | a wrong value one notices while working on it | a program that does not start |
 | Light | seen at once or harmless | cut off, broken JSON, a program that passes every check but reports errors |
 

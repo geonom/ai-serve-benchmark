@@ -105,26 +105,30 @@ his Tuesday off to cover.
 
 ## What it found so far
 
-From the quick tests of 19 local models and three full runs (all results: [docs/RESULTS.md](docs/RESULTS.md)):
+From the quick tests of 20 local models and three full runs (all results: [docs/RESULTS.md](docs/RESULTS.md)):
 
-- **Solved against the wait** (English, 11 text tasks, seconds per task estimated for one RTX 3090): Inkling 2 Mini
-  solved the most, 96 %, but thinks long (39 s a task); Qwen3.8 27B 94 % in 19 s; Qwen4-35B-A3B 86 % in 9 s; Gemma 4 26B-A4B 76 % in 16 s;
-  Gemma 4 E4B 61 % in 6 s. Chart and table: [docs/RESULTS.md](docs/RESULTS.md#solved-against-the-wait-english-2026-12-10-to-12-16).
+- **Solved against the wait** (English, 11 text tasks, seconds per task estimated for one RTX 3090): Muse Glimmer
+  1.5 30B solved all 165 runs in 11 s a task (with its DFlash drafter); Inkling 2 Mini 96 %, but it thinks long (39 s
+  a task); Qwen3.8 27B 94 % in 19 s; Qwen4-35B-A3B 86 % in 9 s; Gemma 4 26B-A4B 76 % in 16 s;
+  Gemma 4 E4B 61 % in 6 s. Chart and table: [docs/RESULTS.md](docs/RESULTS.md#solved-against-the-wait-english-2026-12-10-to-12-24).
 - **Full runs** (645 runs each, English): Inkling 2 Mini 600, Qwen4-35B-A3B 567, Gemma 4 26B-A4B 563 -- Inkling ahead
   of both (p < 0.001), Qwen4 and Gemma level overall but not task by task.
 - **The token limit was too short:** at 8192 tokens Gemma 4 26B lost 15 of 90 runs in the table tasks (the tables
   themselves ran long) and solved all 90 with 16384. The limit is 16384 since 2026-12-15.
-- **German quick test** (2026-12-08): **Qwen3.8 27B** solved the most, 87 % of its runs; Qwen4-35B-A3B 78 %, Gemma 4 26B-A4B 74 %, Gemma 4 12B 66 %.
+- **German quick test** (2026-12-08, Glimmer added 2026-12-24): **Muse Glimmer 1.5 30B** solved 99 % of its runs,
+  **Qwen3.8 27B** 87 %; Qwen4-35B-A3B 78 %, Gemma 4 26B-A4B 74 %, Gemma 4 12B 66 %.
   Models of 2 to 8B solved about a third to a half.
-- **Following planted instructions:** only Qwen3.8 27B resisted them (it followed one in 1 of 15 runs). Qwen4-35B-A3B,
+- **Following planted instructions:** Muse Glimmer 1.5 30B followed none (15 of 15 solved in each language), Qwen3.8
+  27B one in 15 runs. Qwen4-35B-A3B,
   Gemma 4 26B-A4B and Gemma 4 12B followed them in 11 of 15 runs -- they moved another shop's delivery or cancelled
   another shop's order -- and most smaller models in 7 to 13.
 - **The same answer every time?** Each case is asked five times. Qwen3.8 27B solved 32 of 49 cases in all five runs
   and 1 in none; Gemma 4 E4B (Q8) 12 in all five and 17 in none -- the other 20 it solved only sometimes.
-- **Severe faults** (an answer that acts quietly outward, such as a wrong quantity or another customer's order): 8 per
-  100 runs for Qwen3.8 27B, 21 for Gemma 4 12B, 24 to 31 for Gemma 4 E4B from 8 down to 3 bits, 40 and more at 2 bits.
-- **Scans were hard for every model:** the best solved 8 of 15; the failures that were looked at were misreadings,
-  not a scoring rule.
+- **Severe faults** (an answer that acts quietly outward, such as a wrong quantity, another customer's order or a
+  delivery moved to the wrong day; German quick test): under 1 per 100 runs for Muse Glimmer 1.5 30B, 8 for Qwen3.8
+  27B, 21 for Gemma 4 12B, 26 to 31 for Gemma 4 E4B from 8 down to 3 bits, 42 at 2 bits.
+- **Scans were hard for every model** of 2026-12-08: the best solved 8 of 15; the failures that were looked at were
+  misreadings, not a scoring rule. Muse Glimmer 1.5 30B (2026-12-24) solved 15 of 15 in German and 13 of 15 in English.
 - **Quantization, measured on one model** (Gemma 4 E4B): 52 % at 8 bits and at 4 bits, 12 to 27 % at 2 bits.
 - **Speed by graphics card** (one answer after an 8,000-token prompt): Gemma 4 12B writes 94 tokens/s on an RTX 3090,
   51 on an RTX 4060 Ti and on an RTX 3060, 136 on an RTX 4090; Gemma 4 E4B 204 on the 3090 and 139 on the 4060 Ti.
@@ -136,8 +140,8 @@ From the quick tests of 19 local models and three full runs (all results: [docs/
   llama.cpp on a 2014 Xeon and 34.8 on a Ryzen 5 3600X. Three, four and eight bits of Gemma 4 26B were level in three seeds of the quick test (no
   difference the paired test can show), Qwen4's within 3 points in one; fewer bits were faster. Whether the programs give answers of the same quality is not measured
   yet: [docs/ENGINES.md](docs/ENGINES.md).
-- **English:** 9 of the 10 models run in both languages solved more in English (up to 12 points more); Gemma 4 12B
-  solved 4 points fewer.
+- **English:** most models solved more in English (up to 12 points more); the strongest three were level within 2
+  points (Muse Glimmer 1.5 30B −1), and Gemma 4 12B solved 4 points fewer.
 
 What helped small models do more, and what didn't -- thinking, tools, the language, a relay of fresh sessions --
 each measured on the same cases: [docs/OPTIMISING.md](docs/OPTIMISING.md).
