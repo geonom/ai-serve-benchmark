@@ -193,6 +193,7 @@ option: [docs/RUNNING.md](docs/RUNNING.md).
 |---|---|
 | [Running](docs/RUNNING.md) | the quick, mini and full runs, English, the relay, the front page, every option; texts and pictures judged by a person |
 | [The tasks](docs/TASKS.md) | the company, how cases are written, all 19 tasks and their levels |
+| [Each task on its own page](docs/tasks/README.md) | the complete requests of the quick test's cases (system message, user message, tools, schema), their input files and what counts as solved |
 | [How a run works](docs/METHOD.md) | scoring, severity of mistakes, sampling, statistics, the sandbox |
 | [Results](docs/RESULTS.md) | every model's quick test, what the numbers can say, what is not measured yet |
 | [Making small models do more](docs/OPTIMISING.md) | eight experiments and what they say about testing |
