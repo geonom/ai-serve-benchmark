@@ -1,0 +1,83 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a job advertisement from Whitecrumb and three applications A, B and C for it.\n\nRules:\n1. Only what the advertisement names as a requirement counts, nothing else.\n2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.\n3. An application is suitable if it is missing no requirement; it is invited to interview.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- missing (object): for each application, the requirement of the advertisement that it is missing\n  - A (one of: nothing, apprenticeship, german, full_time): what application A is missing; nothing if everything is there\n  - B (one of: nothing, apprenticeship, german, full_time): what application B is missing; nothing if everything is there\n  - C (one of: nothing, apprenticeship, german, full_time): what application C is missing; nothing if everything is there\n- invite (one of: A, B, C): the application that is invited"
+  },
+  {
+   "role": "user",
+   "content": "Job advertisement\n\nCustomer Service Adviser (all genders)\n\nFirst working day: 02/08/2027\n\nYou look after our patisseries and cafés by phone and email: orders, delivery dates, complaints. A growing share of our customers are in Germany, Austria and the Netherlands.\n\nRequirements:\n- a completed apprenticeship in business administration\n- fluent German, spoken and written\n- full time (40 hours per week)\n\nDesirable: Dutch.\n\nPlease send applications to hr@whitecrumb.example\n\n\nApplication A\n\nDear Sir or Madam,\n\nI completed my apprenticeship in business administration in 2018. Since then I have worked in the sales office of a packaging manufacturer. About half of my customers are in Germany and Austria; I speak to them on the phone and write to them in German every day, and I am fluent. I work 40 hours a week and would like to do the same with you.\n\nYours faithfully\nKatie Sewell\n\n\nApplication B\n\nDear Sir or Madam,\n\nI completed my apprenticeship in business administration in 2011 and for eight years I have worked in the sales office of a manufacturer of baking tins, where I look after retailers in Britain and Belgium. Working 40 hours a week goes without saying for me. I speak Dutch fluently, as my mother is from Arnhem. My German is school German: I can manage a simple email, but I would not trust myself on the phone.\n\nYours faithfully\nSteven Lindsay\n\n\nApplication C\n\nHello,\n\nI would like to apply for the customer service post. I studied German at university (BA) and lived in Berlin for a year, and I speak and write German fluently. For four years I have worked full time in customer service for an online retailer of kitchen appliances, and that is how I would like to work with you too. There I answer around sixty enquiries a day, mostly about delivery times and complaints, and last year I trained the new colleagues; our customers regularly give my replies the top rating. I don't have an apprenticeship in business administration, as I went straight into the job after university. I don't speak Dutch either, but I would love to learn it.\n\nBest wishes\nPriya Sharma"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "judging_leicht-kundenservice-englisch",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "missing",
+     "invite"
+    ],
+    "properties": {
+     "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "A",
+       "B",
+       "C"
+      ],
+      "properties": {
+       "A": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "apprenticeship",
+         "german",
+         "full_time"
+        ]
+       },
+       "B": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "apprenticeship",
+         "german",
+         "full_time"
+        ]
+       },
+       "C": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "apprenticeship",
+         "german",
+         "full_time"
+        ]
+       }
+      }
+     },
+     "invite": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

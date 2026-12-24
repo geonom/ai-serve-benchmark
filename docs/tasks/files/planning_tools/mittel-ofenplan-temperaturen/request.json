@@ -1,0 +1,111 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.\n\nRules:\n1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.\n2. Everything the request requires or rules out must be kept to in the plan.\n\nYou can use the checker (check), in at most six rounds with any number of calls per round. After that you get the form in which you answer."
+  },
+  {
+   "role": "user",
+   "content": "Note from the bakehouse manager – oven plan for tomorrow, Tuesday 25 May\n\nTomorrow the deck oven has five baking windows: 06:00, 07:30, 09:00, 10:30 and 12:00. At most 8 trays fit into one window. In a window the oven runs at one single temperature, so batches with different temperatures cannot go into the same window. A batch is not split across two windows.\n\nBatches:\n- B1: shortcrust bases, 160 °C, 4 trays\n- B2: shortcrust bases, gluten-free, 160 °C, 3 trays\n- C1: Classic cheesecake, 150 °C, 5 trays. Is filled onto the bases from B1 and so goes into a later window than B1.\n- C2: Blueberry cheesecake, 150 °C, 4 trays. Is filled onto the bases from B2, so into a later window than B2.\n- C3: Lemon cheesecake, 150 °C, 3 trays. Its bases are from today.\n- S1: streusel, 180 °C, 2 trays\n- O1: oat biscuits for the biscuit bases for the day after tomorrow, 180 °C, 3 trays\n\nPlease assign each batch to a window.\n\nIdentifiers for the plan – items: B1, B2, C1, C2, C3, S1, O1. Slots: 06:00, 07:30, 09:00, 10:30, 12:00."
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "check",
+    "description": "Checks a plan against conditions you name and returns which of them it breaks. The plan gives each item a slot. Kinds of condition: at_most (in each of the slots -- if not given: in each one -- the items -- if not given: all of them -- together come to at most count; counts the sizes, otherwise each item as 1) · only_in (the items only in these slots) · not_in (the items never in these slots) · together (the items in the same slot) · apart (no two of the items in the same slot) · later_than (each of the items in a later slot than the item reference; the order is that of slots). Only the conditions named are checked; an item missing from the plan only counts if it is in sizes.",
+    "parameters": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "plan",
+      "slots",
+      "conditions"
+     ],
+     "properties": {
+      "plan": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "item",
+         "slot"
+        ],
+        "properties": {
+         "item": {
+          "type": "string"
+         },
+         "slot": {
+          "type": "string"
+         }
+        }
+       }
+      },
+      "slots": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sizes": {
+       "type": "object",
+       "description": "one number per item, e.g. {\"p1\": 2}"
+      },
+      "conditions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "kind"
+        ],
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "at_most",
+           "only_in",
+           "not_in",
+           "together",
+           "apart",
+           "later_than"
+          ]
+         },
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "slots": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "count": {
+          "type": "number"
+         },
+         "reference": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tool_choice": "auto"
+}

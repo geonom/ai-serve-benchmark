@@ -1,0 +1,47 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nColleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.\n\nRules:\n1. Calculate only with the figures in the message.\n2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).\n3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.\n4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.\n5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- working (text): your working in brief notes, before you give the results (not scored)\n- consignments (whole number): the number of the week's consignments that went with the haulier\n- freight_gbp (number): what the haulier charges for these consignments by its tariff, surcharges included, in pounds"
+  },
+  {
+   "role": "user",
+   "content": "Frostway Chilled Haulage tariff 2027, price per consignment\n\n| Weight of consignment | Zone 1 | Zone 2 | Zone 3 |\n|---|---|---|---|\n| up to 50 kg | £24.00 | £31.00 | £39.50 |\n| over 50 up to 100 kg | £36.00 | £46.50 | £58.00 |\n| over 100 up to 200 kg | £52.00 | £67.00 | £84.50 |\n| over 200 up to 400 kg | £78.00 | £99.00 | £126.00 |\n\nSaturday delivery surcharge: £18.00 per consignment\n\nDispatch list week 20 (17/05–22/05/2027)\n\n| Day | Customer | Zone | Weight | Note |\n|---|---|---|---|---|\n| Mon 17/05 | Blossom Sugar Patisserie, Leeds | 2 | 86 kg | |\n| Tue 18/05 | Sugar Arch Café, Derby | 1 | 42 kg | |\n| Tue 18/05 | Compass Rose Cake Studio, Aberdeen | 3 | 134 kg | |\n| Wed 19/05 | Daybreak Bakehouse, Exeter | 3 | 48 kg | |\n| Thu 20/05 | Silver Spoon Patisserie, York | 2 | 215 kg | |\n| Thu 20/05 | Patisserie Lime Court, Bath | 2 | 63 kg | collecting themselves, no haulier |\n| Fri 21/05 | Sandford & Daughters Patisserie, Nottingham | 1 | 118 kg | |\n| Sat 22/05 | Sugar Arch Café, Derby | 1 | 57 kg | Saturday delivery |\n| Total | | | 763 kg | |\n\nQuestion from accounts: How many consignments went with Frostway in week 20, and what freight should their invoice for the week show?"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "tables_mittel-fracht-kw20",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "working",
+     "consignments",
+     "freight_gbp"
+    ],
+    "properties": {
+     "working": {
+      "type": "string"
+     },
+     "consignments": {
+      "type": "integer"
+     },
+     "freight_gbp": {
+      "type": "number"
+     }
+    }
+   }
+  }
+ }
+}

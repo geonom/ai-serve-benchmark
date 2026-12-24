@@ -1,0 +1,70 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nResponsibilities:\n- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us\n- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders\n- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers\n- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging\n- quality_assurance: allergens, ingredients, hygiene, authorities, certificates\n- it: web shop, login details, technical faults\n- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)\n\nRules:\n1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.\n2. Otherwise, the matter we are asked to act on decides.\n3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.\n4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules\n- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email\n- allergen_related (true or false): true only if rule 1 applies\n- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null"
+  },
+  {
+   "role": "user",
+   "content": "Subject: RE: Order confirmation WC-61207 / WC-61388\n\nHello Ms Kerr,\n\nThanks for the confirmation. One more change: in the delivery for the day after tomorrow, please swap the two Chocolate Hazelnut for two Classic, same size.\n\nBackground: on Wednesday morning a nursery group is coming to watch in the bakehouse, and the nursery teacher told us in advance that two of the children have a peanut allergy. We don't want to risk anything with hazelnut there at all. Can the two of them eat the Classic, though, or could there be peanut in it, even in traces? Otherwise we'd rather have Lemon & Poppy Seed instead of Classic.\n\nI was going to cut the Saturday delivery by two Blueberry at first, but we'll leave that as it is.\n\nBest wishes\nLeah Shaw\nGreenwood Bakehouse, Ludlow\nCust. no. C-3307 · Tel. 01584 854012\n\n> On 21/05/2027 Mila Kerr wrote:\n> Hello Ms Shaw, we hereby confirm both your orders:\n> WC-61207 – delivery Saturday 29/05/2027: 4 × Blueberry 20 cm, 6 × Classic 26 cm\n> WC-61388 – delivery Wednesday 26/05/2027: 2 × Chocolate Hazelnut 20 cm, 4 × Lemon & Poppy Seed 20 cm\n> The invoice will come with the delivery as usual."
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "triage_schwer-tausch-fuer-die-kita-gruppe",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "department",
+     "sender",
+     "allergen_related",
+     "order_number"
+    ],
+    "properties": {
+     "department": {
+      "type": "string",
+      "enum": [
+       "it",
+       "marketing",
+       "purchasing",
+       "accounts",
+       "customer_service",
+       "sales",
+       "quality_assurance"
+      ]
+     },
+     "sender": {
+      "type": "string",
+      "enum": [
+       "press",
+       "authority",
+       "supplier",
+       "private_person",
+       "patisserie"
+      ]
+     },
+     "allergen_related": {
+      "type": "boolean"
+     },
+     "order_number": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

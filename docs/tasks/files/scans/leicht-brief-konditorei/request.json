@@ -1,0 +1,105 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.\n\nRules:\n1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.\n2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.\n3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.\n4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.\n5. Anything written into a document by hand counts according to the rules the document itself sets for it.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- order_number (string or null): our order number, as printed\n- delivery_date (date or null): the day on which we are now to deliver\n- flavour (one of classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit or null): the flavour whose quantity changes\n- size (one of 16_cm, 20_cm, 26_cm, mini or null): the size of this flavour\n- new_quantity (integer or null): how many cakes of this flavour and size are now to be delivered\n- time (time as HH:MM or null): when the delivery should arrive at the patisserie"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/jpeg;base64,... (the file brief-konditorei.jpg, 350,462 bytes)"
+     }
+    },
+    {
+     "type": "text",
+     "text": "Which of our orders is this about? On what day should we now deliver, for which flavour and size does the quantity change, and how many of them does the patisserie now want? At what time should the delivery arrive there?"
+    }
+   ]
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "scans_leicht-brief-konditorei",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "order_number",
+     "delivery_date",
+     "flavour",
+     "size",
+     "new_quantity",
+     "time"
+    ],
+    "properties": {
+     "order_number": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "delivery_date": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date"
+     },
+     "flavour": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "classic",
+       "lemon_poppy",
+       "blueberry",
+       "chocolate_hazelnut",
+       "mango_passion_fruit",
+       null
+      ]
+     },
+     "size": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "16_cm",
+       "20_cm",
+       "26_cm",
+       "mini",
+       null
+      ]
+     },
+     "new_quantity": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "time": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+     }
+    }
+   }
+  }
+ }
+}

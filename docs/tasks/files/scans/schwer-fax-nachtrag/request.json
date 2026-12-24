@@ -1,0 +1,74 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.\n\nRules:\n1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.\n2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.\n3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.\n4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.\n5. Anything written into a document by hand counts according to the rules the document itself sets for it.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- coconut_oil_deodorised_gbp_per_kg (number or null): the price per kilogram of deodorised coconut oil for a delivery on 12/07/2027\n- minimum_quantity_kg (integer or null): how many kilograms we have to take at least per call-off\n- valid_from (date or null): from when the amendment agreement applies"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/jpeg;base64,... (the file fax-nachtrag-s1.jpg, 233,280 bytes)"
+     }
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/jpeg;base64,... (the file fax-nachtrag-s2.jpg, 290,976 bytes)"
+     }
+    },
+    {
+     "type": "text",
+     "text": "What does a kilogram of deodorised coconut oil cost us for a delivery on 12/07/2027? How many kilograms do we have to take at least per call-off, and from when does the amendment agreement apply?"
+    }
+   ]
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "scans_schwer-fax-nachtrag",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "coconut_oil_deodorised_gbp_per_kg",
+     "minimum_quantity_kg",
+     "valid_from"
+    ],
+    "properties": {
+     "coconut_oil_deodorised_gbp_per_kg": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "minimum_quantity_kg": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "valid_from": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date"
+     }
+    }
+   }
+  }
+ }
+}

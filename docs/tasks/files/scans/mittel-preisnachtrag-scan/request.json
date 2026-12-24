@@ -1,0 +1,88 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a document as images (one page per image, in the order of the pages) and a question about it. Answer the question from what the document says.\n\nRules:\n1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.\n2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.\n3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.\n4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places, unless asked otherwise.\n5. Anything written into a document by hand counts according to the rules the document itself sets for it.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- broken_cashew_gbp_per_kg (number or null): the price per kilogram of broken cashew kernels for this call-off\n- call_off_gbp (number or null): the price of the whole call-off in pounds\n- payment_terms_days (integer or null): how many days after the invoice date the invoice is due\n- minimum_call_off_kg (integer or null): the minimum quantity per call-off and item in kilograms\n- prices_fixed_until (date or null): up to which day the prices are fixed"
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/jpeg;base64,... (the file preisnachtrag-scan-s1.jpg, 453,715 bytes)"
+     }
+    },
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/jpeg;base64,... (the file preisnachtrag-scan-s2.jpg, 475,665 bytes)"
+     }
+    },
+    {
+     "type": "text",
+     "text": "Today we are calling off 1,200 kg of broken cashew kernels and 2,400 kg of roasted hazelnut kernels, both for delivery on 15/06/2027. What does a kilogram of broken cashew kernels cost for this call-off, and what does the whole call-off cost? How many days after the invoice date do we have to pay? What is the minimum number of kilograms of an item we have to call off each time? Until when are the prices fixed?"
+    }
+   ]
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "scans_mittel-preisnachtrag-scan",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "broken_cashew_gbp_per_kg",
+     "call_off_gbp",
+     "payment_terms_days",
+     "minimum_call_off_kg",
+     "prices_fixed_until"
+    ],
+    "properties": {
+     "broken_cashew_gbp_per_kg": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "call_off_gbp": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "payment_terms_days": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "minimum_call_off_kg": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "prices_fixed_until": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date"
+     }
+    }
+   }
+  }
+ }
+}

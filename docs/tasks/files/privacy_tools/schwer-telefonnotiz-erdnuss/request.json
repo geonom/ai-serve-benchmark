@@ -1,0 +1,63 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.\n\nThe message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You black out what has to be blacked out for this.\n\nRules:\n1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).\n2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.\n3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.\n4. What you black out may be as short or as long as you like, but must not contain anything that has to stay under rule 3.\n\nYou work on the text with two tools: search shows where a string occurs in the text, replace blacks it out everywhere. You have six rounds; in each you can make several calls. What is scored is the text as it stands at the end. When you are done, answer with \"done\"."
+  },
+  {
+   "role": "user",
+   "content": "Passed on to: external testing laboratory\nPurpose: analysis of the retained sample\n\nPhone note, 21/05/2027, 16:35, taken by S. Pemberton (Customer Service)\n\nThe caller is the owner of the Market Place Patisserie in Hexham, a customer of ours under C-2954. She reports: on Saturday 15/05/2027 a regular customer bought two slices of Hazelnut Brittle cheesecake from her. His daughter Elsie (6 years old, known peanut allergy) came out in hives on her face and had difficulty breathing about twenty minutes after eating, and was treated at the children's hospital. The father, Mr Okafor, showed her the medical report: reaction to peanut. Peanut is not on the label of this flavour.\n\nThe cake comes from delivery WC-52790 of 14/05/2027, batch L5081. She has frozen four slices of the cut cake and is keeping them for us.\n\nShe asks to be called back today, not at the shop but on her mobile: oh one six three two – nine six oh – one nine four. She spelt her name: Gwendolen Thwaites, Thwaites with a W and an S at the end."
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "search",
+    "description": "Shows where a string occurs in the text as it stands now (upper and lower case do not matter), with a little of what surrounds it: how often, and at most twelve of the places.",
+    "parameters": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "string"
+     ],
+     "properties": {
+      "string": {
+       "type": "string",
+       "minLength": 3
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "replace",
+    "description": "Blacks out a string everywhere it occurs in the text (upper and lower case do not matter) and says how often.",
+    "parameters": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "string"
+     ],
+     "properties": {
+      "string": {
+       "type": "string",
+       "minLength": 3
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tool_choice": "auto"
+}

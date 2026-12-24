@@ -1,0 +1,55 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.\n\nRead the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.\n\nAnswer only with the JSON object."
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/jpeg;base64,... (the file leicht-datum-unter-stempel.jpg, 36,933 bytes)"
+     }
+    },
+    {
+     "type": "text",
+     "text": "Until when is the certificate valid, and what is the registration number?"
+    }
+   ]
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "vision_leicht-datum-unter-stempel",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "valid_until",
+     "registration_number"
+    ],
+    "properties": {
+     "valid_until": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+     },
+     "registration_number": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

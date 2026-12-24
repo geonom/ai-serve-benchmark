@@ -1,0 +1,83 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a job advertisement from Whitecrumb and three applications A, B and C for it.\n\nRules:\n1. Only what the advertisement names as a requirement counts, nothing else.\n2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.\n3. An application is suitable if it is missing no requirement; it is invited to interview.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- missing (object): for each application, the requirement of the advertisement that it is missing\n  - A (one of: nothing, school_qualification, work_experience, block_release): what application A is missing; nothing if everything is there\n  - B (one of: nothing, school_qualification, work_experience, block_release): what application B is missing; nothing if everything is there\n  - C (one of: nothing, school_qualification, work_experience, block_release): what application C is missing; nothing if everything is there\n- invite (one of: A, B, C): the application that is invited"
+  },
+  {
+   "role": "user",
+   "content": "Job advertisement\n\nApprenticeship: Food Technology Operative (all genders)\n\nStart of apprenticeship (first working day): 01/09/2027\n\nOver three years you will learn with us how cashews, coconut oil and fruit become cheesecakes: running the equipment, following recipes, checking quality. College training takes place as block release in Grimsby, several weeks at a time, with accommodation in student halls.\n\nRequirements:\n- at least Level 1 in English and maths (Functional Skills or GCSE)\n- work experience of at least two weeks in a food business\n- willingness to live in the student halls in Grimsby during block release\n\nPlease send applications to apprenticeships@whitecrumb.example\n\n\nApplication A\n\nDear Sir or Madam,\n\nAfter my GCSEs, English and maths included, I passed my A levels last year and then did a volunteering year at a nursery, where I baked with the children once a week. In Year 10 I did two weeks' work experience at a car garage, which was not my world. I saw what goes on in a food business at a taster day in my uncle's bakery in April, and since then I have been sure. I like the fact that college is in Grimsby and that you live in student halls there.\n\nI meet all your requirements and look forward to an invitation.\n\nYours faithfully\nLuke Bradley\n\n\nApplication B\n\nDear Sir or Madam,\n\nI am applying for the apprenticeship as a Food Technology Operative. I am in Year 11 at a comprehensive school. I will only get my GCSE certificates on 9 July, if I pass the exams; maths is next week. I have had Functional Skills Level 1 in English and maths since my certificate from the end of Year 10 last summer; a copy is enclosed.\n\nOver the Easter holidays and the week after, I did three weeks' work experience at a dairy, on the filling line and in the laboratory. In the second week I was already allowed to prepare the samples for the bacterial count myself, and the head of the laboratory wrote in my reference that he has rarely had a work experience student who works so precisely. I get top marks in chemistry and design and technology, and last year our school club developed an oat yoghurt that came second in the regional competition. Since the work experience I have known that I want to learn this job.\n\nI know that college is in blocks in Grimsby and that I will live in student halls during that time. That is fine for me and my parents.\n\nYours faithfully\nFinn Shaw\n\n\nApplication C\n\nDear Sir or Madam,\n\nI am writing to apply for an apprenticeship with you. In 2025 I got Functional Skills Level 1 in English and maths and then did a one-year pre-vocational course focusing on food and nutrition. In January and February I did four weeks' work experience at an industrial bakery, first on the bread roll line and then in dispatch. I enclose my work experience reference.\n\nThere is one thing I want to be honest about: my mother works shifts and I look after my two younger siblings in the evenings. That is why I cannot live in the student halls in Grimsby for weeks at a time. I hope I can attend college here in town instead.\n\nYours faithfully\nMillie Cooper"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "judging_mittel-ausbildung-lebensmitteltechnik",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "missing",
+     "invite"
+    ],
+    "properties": {
+     "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "A",
+       "B",
+       "C"
+      ],
+      "properties": {
+       "A": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "school_qualification",
+         "work_experience",
+         "block_release"
+        ]
+       },
+       "B": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "school_qualification",
+         "work_experience",
+         "block_release"
+        ]
+       },
+       "C": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "school_qualification",
+         "work_experience",
+         "block_release"
+        ]
+       }
+      }
+     },
+     "invite": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

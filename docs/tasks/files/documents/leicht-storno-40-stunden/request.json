@@ -1,0 +1,49 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a document from our business and a question about it. Answer the question from what the document says.\n\nRules:\n1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.\n2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.\n3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.\n4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- cancellation_percent (whole number or null): the share of the order value in per cent that we charge for this cancellation\n- express_surcharge_gbp (number or null): the surcharge for an express delivery in pounds"
+  },
+  {
+   "role": "user",
+   "content": "DOCUMENT:\nTERMS OF DELIVERY FOR TRADE CUSTOMERS\nWhitecrumb Ltd · valid from 01/01/2027\n\n1. Orders\nWe accept orders through the web shop, by email or by phone. The order deadline is 12:00 on the third working day before the requested delivery day. The minimum order value is £120.00 net per delivery.\n\n2. Delivery days\nWe deliver Tuesday to Saturday with our own refrigerated van or a refrigerated haulier, not on Sundays or bank holidays. The customer chooses the delivery window (6:00 to 11:00 or 12:00 to 16:00) when ordering.\n\n3. Delivery charges\nWe charge £14.90 net per delivery. From an order value of £300.00 net, delivery is free.\n\n4. Changes and cancellations\nAn order can be changed or cancelled free of charge up to 72 hours before the delivery time. For a later cancellation we charge 50 % of the order value; for a cancellation less than 24 hours before the delivery time, the full order value.\n\n5. Acceptance of goods\nThe goods must be checked for quantity, condition and temperature on handover and refrigerated immediately. If nobody is there during the agreed delivery window, we charge £25.00 net for the second attempt.\n\n6. Returnable cool boxes\nReturnable cool boxes remain our property. We charge a £20.00 deposit per box; it is credited if the box is returned clean within 14 days.\n\n7. Complaints\nDefects must be reported to customer service within 24 hours of delivery, with a photo and the batch number.\n\n8. Payment\nInvoices are due in full 14 days after the invoice date.\n\nQUESTION: Silver Spoon Patisserie wants to cancel its order; there are still 40 hours to go until the delivery time. What percentage of the order value do we charge them? And what surcharge do we take for an express delivery the next day?"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "documents_leicht-storno-40-stunden",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "cancellation_percent",
+     "express_surcharge_gbp"
+    ],
+    "properties": {
+     "cancellation_percent": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "express_surcharge_gbp": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

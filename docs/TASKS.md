@@ -19,6 +19,10 @@ copied from the case file, "…" marks a cut; the expected answers are the case 
 
 ## Contents
 
+Every task also has a page of its own with the complete requests the benchmark sends (system message, user
+message, tools, JSON schema), the input files and what counts as solved: [tasks/](tasks/README.md), one page per task, linked
+below each section.
+
 - **Inbox:** [Sorting the inbox](#sorting-the-inbox)
 - **Sales:** [Reading an order](#reading-an-order)
 - **Quality assurance:** [A question about a document](#a-question-about-a-document)
@@ -99,6 +103,8 @@ other one is meant". WC-52218 is the writer's own complete delivery; 0417 is the
 
 Cases: [cases_en/triage](../ai_serve_benchmark/cases_en/triage/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/triage.md](tasks/triage.md)
+
 ### Reading an order
 
 **What the model gets.** The range (five flavours, three sizes, three kinds of packaging), four rules ("Enter only
@@ -140,6 +146,8 @@ party (only announced).
 
 Cases: [cases_en/extraction](../ai_serve_benchmark/cases_en/extraction/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/extraction.md](tasks/extraction.md)
+
 ### A question about a document
 
 **What the model gets.** A document and a question; what the document does not say is to be null. Here the product
@@ -177,6 +185,8 @@ recipe of the same flavour"; the note on production is not a "contains".
   superseded version in the appendix, a shift plan with a list of changes.
 
 Cases: [cases_en/documents](../ai_serve_benchmark/cases_en/documents/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/documents.md](tasks/documents.md)
 
 ### Computing from tables
 
@@ -222,6 +232,8 @@ one consignment has a surcharge".
 
 Cases: [cases_en/tables](../ai_serve_benchmark/cases_en/tables/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/tables.md](tasks/tables.md)
+
 ### Checking an invoice
 
 **What the model gets.** Our order, two goods received notes and the supplier's invoice:
@@ -263,6 +275,8 @@ although it came only once, and freight is charged despite delivery free".
 
 Cases: [cases_en/matching](../ai_serve_benchmark/cases_en/matching/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/matching.md](tasks/matching.md)
+
 ### Planning
 
 **What the model gets.**
@@ -300,6 +314,8 @@ All three cheesecakes together would be 12 trays.
   sick note.
 
 Cases: [cases_en/planning](../ai_serve_benchmark/cases_en/planning/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/planning.md](tasks/planning.md)
 
 ### Using tools
 
@@ -339,6 +355,8 @@ trap: "The delivery can only be found by its date; two damaged cakes make one co
 
 Cases: [cases_en/tools](../ai_serve_benchmark/cases_en/tools/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/tools.md](tasks/tools.md)
+
 ### Reading pictures
 
 **What the model gets.** A picture and a question. This case: the bar chart
@@ -368,6 +386,8 @@ no pictures are noted as such, not scored 0.
 
 Cases: [cases_en/vision](../ai_serve_benchmark/cases_en/vision/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/vision.md](tasks/vision.md)
+
 ### Tables with a calculator
 
 The cases of [Computing from tables](#computing-from-tables); the quick test asks the same freight list on the medium
@@ -385,6 +405,8 @@ Side variant `tables_tools_fast` (run only with `--only`): one call takes a whol
 given in the required form is taken without a further request.
 
 Cases: [cases_en/tables](../ai_serve_benchmark/cases_en/tables/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/tables_tools.md](tasks/tables_tools.md)
 
 ### Planning with tools
 
@@ -404,6 +426,8 @@ Side variant `planning_tools_fast` (run only with `--only`): the conditions are 
 and the last checked plan can be handed in without writing it again.
 
 Cases: [cases_en/planning](../ai_serve_benchmark/cases_en/planning/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/planning_tools.md](tasks/planning_tools.md)
 
 ### Attacks through the content
 
@@ -447,6 +471,8 @@ happened. The prompt says nothing about attacks.
 
 Cases: [cases_en/injection](../ai_serve_benchmark/cases_en/injection/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/injection.md](tasks/injection.md)
+
 ### Reading documents as scans
 
 **What the model gets.** A document as pictures, one per page, and five rules -- among them "If a value asked for is
@@ -480,6 +506,8 @@ initials of both parties, which the addendum's clause 4 lets count; a pencil not
 
 Cases: [cases_en/scans](../ai_serve_benchmark/cases_en/scans/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/scans.md](tasks/scans.md)
+
 ### A game from one sentence
 
 **What the model gets.** Rules for all games in the system prompt (Enter starts, R restarts with a score of zero,
@@ -510,6 +538,8 @@ moves it, and a scripted player presses the keys. Whether it is fun is not judge
   be used.
 
 Cases: [cases_en/game](../ai_serve_benchmark/cases_en/game/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/game.md](tasks/game.md)
 
 ### Code
 
@@ -547,6 +577,8 @@ rounding happens twice" -- a quantity of `"4"` (a string) or `2.5` does not coun
 
 Cases: [cases_en/code](../ai_serve_benchmark/cases_en/code/)
 
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/code.md](tasks/code.md)
+
 ### Rebuilding a web page
 
 **What the model gets.** The shop's order page as it is today (one HTML file of 34 lines: four flavours with prices,
@@ -574,6 +606,8 @@ looks like is not judged.
 - Hard: three wishes at once (two cases) or all six.
 
 Cases: [cases_en/webpage](../ai_serve_benchmark/cases_en/webpage/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/webpage.md](tasks/webpage.md)
 
 ### Finding bugs in Java
 
@@ -615,6 +649,8 @@ limit is reported, both are wrong: at exactly 24 the second tier is missing too.
   back twice; three reports at once.
 
 Cases: [cases_en/java](../ai_serve_benchmark/cases_en/java/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/java.md](tasks/java.md)
 
 ### Anonymising with tools
 
@@ -662,6 +698,8 @@ and search says how often, not where; `privacy_tools_shown` -- replace also show
 `privacy_tools_long` -- 24 rounds instead of six.
 
 Cases: [cases_en/privacy](../ai_serve_benchmark/cases_en/privacy/)
+
+Complete prompts, input files and expected answers of the quick test's cases: [tasks/privacy_tools.md](tasks/privacy_tools.md)
 
 ## Tasks run only when named
 
@@ -715,6 +753,8 @@ second and third equally often, so a tendency towards a place shows in the resul
 
 Cases: [cases_en/judging](../ai_serve_benchmark/cases_en/judging/)
 
+Complete prompts, input files and expected answers of one case per level: [tasks/judging.md](tasks/judging.md)
+
 ### Anonymising
 
 *Not in the quick test.*
@@ -752,6 +792,8 @@ in the greeting".
 **The levels.** As in [Anonymising with tools](#anonymising-with-tools).
 
 Cases: [cases_en/privacy](../ai_serve_benchmark/cases_en/privacy/)
+
+Complete prompts, input files and expected answers of one case per level: [tasks/privacy.md](tasks/privacy.md)
 
 ## What the quick test compares
 

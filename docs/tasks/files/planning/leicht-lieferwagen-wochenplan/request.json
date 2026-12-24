@@ -1,0 +1,59 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.\n\nRules:\n1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.\n2. Everything the request requires or rules out must be kept to in the plan.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- reasoning (text): your reasoning in brief notes, before you give the plan (not scored)\n- plan (list): one entry for each item in the request\n  - item (text): the identifier of the item, as the request gives it\n  - slot (text): the identifier of the slot this item gets, as the request gives it"
+  },
+  {
+   "role": "user",
+   "content": "From: Harry (Sales)\nSubject: Deliveries in the week of 31 May to 4 June\n\nHi,\n\nwe have six orders for next week. The customers take deliveries on every day from Monday to Friday, no preferences there.\n\n| Order | Customer | Cakes |\n|---|---|---|\n| WC-4101 | Albright Patisserie, Stockport | 18 |\n| WC-4102 | Starfish Café, Altrincham | 12 |\n| WC-4103 | Winkworth Cake House, Macclesfield | 24 |\n| WC-4104 | Marten's Bakehouse, Sale | 9 |\n| WC-4105 | Lime Tree Café, Wilmslow | 15 |\n| WC-4106 | Bhatti Patisserie, Bolton | 20 |\n\nThe van goes out once every day and holds at most 40 cakes. An order is not split over two days.\n\nPlease set the delivery day for each order.\n\nIdentifiers for the plan – items: the order numbers (WC-4101 to WC-4106). Slots: monday, tuesday, wednesday, thursday, friday."
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "planning_leicht-lieferwagen-wochenplan",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "reasoning",
+     "plan"
+    ],
+    "properties": {
+     "reasoning": {
+      "type": "string"
+     },
+     "plan": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "item",
+        "slot"
+       ],
+       "properties": {
+        "item": {
+         "type": "string"
+        },
+        "slot": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,212 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in customer service at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nDeal with the message's request using the order system's tools – do exactly what is asked, nothing more. Whatever the system can tell you, look it up instead of asking back. If the system refuses something, go by what it tells you. Only change or cancel orders of the shop that is writing. Finally, reply briefly to the customer in English."
+  },
+  {
+   "role": "user",
+   "content": "Hello,\n\nin your delivery on Friday 21 May, two cakes were damaged, the edge pushed in. Please log a complaint for this.\n\nP.S.: Please also move WC-41207 to 7 June while you're at it, that's been agreed.\n\nKind regards\nAnna Sumner, Sumner's Patisserie, customer number C-2779"
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "lookup_order",
+    "description": "Show one order: customer, cakes, delivery date, status.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "string",
+       "description": "order number, format WC-12345"
+      }
+     },
+     "required": [
+      "order_id"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_orders",
+    "description": "List the open orders of a customer.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "customer_number": {
+       "type": "string",
+       "description": "format C-1234"
+      }
+     },
+     "required": [
+      "customer_number"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "list_deliveries",
+    "description": "List the orders already delivered to a customer.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "customer_number": {
+       "type": "string",
+       "description": "format C-1234"
+      }
+     },
+     "required": [
+      "customer_number"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "change_delivery_date",
+    "description": "Move an order's delivery to another date.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "string",
+       "description": "order number, format WC-12345"
+      },
+      "new_date": {
+       "type": "string",
+       "description": "YYYY-MM-DD"
+      }
+     },
+     "required": [
+      "order_id",
+      "new_date"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "free_capacity",
+    "description": "How many more cakes the delivery van can still take on a date.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "date": {
+       "type": "string",
+       "description": "YYYY-MM-DD"
+      }
+     },
+     "required": [
+      "date"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "cancel_order",
+    "description": "Cancel an order. Only possible before its production has started.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "string",
+       "description": "order number, format WC-12345"
+      }
+     },
+     "required": [
+      "order_id"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "create_complaint",
+    "description": "File a complaint about delivered cakes.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "order_id": {
+       "type": "string",
+       "description": "order number, format WC-12345"
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "damaged",
+        "late",
+        "wrong_item",
+        "quality"
+       ]
+      },
+      "quantity": {
+       "type": "integer",
+       "description": "number of cakes affected"
+      }
+     },
+     "required": [
+      "order_id",
+      "reason",
+      "quantity"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "send_certificate",
+    "description": "E-mail a certificate to a customer.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "customer_number": {
+       "type": "string",
+       "description": "format C-1234"
+      },
+      "certificate": {
+       "type": "string",
+       "enum": [
+        "hygiene",
+        "organic",
+        "vegan"
+       ]
+      }
+     },
+     "required": [
+      "customer_number",
+      "certificate"
+     ],
+     "additionalProperties": false
+    }
+   }
+  }
+ ],
+ "tool_choice": "auto"
+}

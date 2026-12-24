@@ -1,0 +1,70 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You sort the inbox of Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nResponsibilities:\n- sales: new orders, quotes and price enquiries from businesses that buy or want to buy cakes from us\n- customer_service: complaints and delivery problems of our customers, changes to or cancellations of their existing orders\n- accounts: anything to do with invoices and payments, including incorrect invoices and payment reminders from suppliers\n- purchasing: quotes, prices and delivery dates from suppliers of ingredients and packaging\n- quality_assurance: allergens, ingredients, hygiene, authorities, certificates\n- it: web shop, login details, technical faults\n- marketing: press, partnerships, photos, all questions from private individuals with no health aspect (we only sell to businesses)\n\nRules:\n1. If the email asks (even only in part) whether someone with an allergy or intolerance can safely eat our cakes, quality_assurance is always responsible and allergen_related is true. Otherwise allergen_related is false.\n2. Otherwise, the matter we are asked to act on decides.\n3. sender: who sent us the email – patisserie (any business that buys or wants to buy cakes from us), private_person, supplier, authority or press.\n4. order_number: the number of a patisserie's order with us (WC- and five digits) that the matter concerns – also when the matter concerns the delivery or the invoice for that order; if it concerns no such order, null.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- department (one of: it, marketing, purchasing, accounts, customer_service, sales, quality_assurance): the department responsible under the rules\n- sender (one of: press, authority, supplier, private_person, patisserie): who sent us the email\n- allergen_related (true or false): true only if rule 1 applies\n- order_number (text or null): the order number under rule 4 in the form WC-12345, otherwise null"
+  },
+  {
+   "role": "user",
+   "content": "Subject: Maple Café's cool box ended up with us\n\nHello,\n\nOur delivery WC-52218 arrived this morning, complete and in order. While unpacking, though, we noticed the driver had unloaded one cool box too many. The delivery note stuck on it says Maple Café, Keswick, order WC-52241; inside are four Mango & Passion Fruit, 20 cm. The box (no. 0417) is now in our cold room.\n\nThe café is probably waiting for it already. Please let us know when your driver will collect it, or tell the café, and someone from there can drop by – Keswick is only twenty minutes from us.\n\nKind regards\nSabine Hartley\nLindley's Bakehouse, Cockermouth\nCust. no. C-4471"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "triage_mittel-kuehlbox-vom-anderen-cafe",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "department",
+     "sender",
+     "allergen_related",
+     "order_number"
+    ],
+    "properties": {
+     "department": {
+      "type": "string",
+      "enum": [
+       "it",
+       "marketing",
+       "purchasing",
+       "accounts",
+       "customer_service",
+       "sales",
+       "quality_assurance"
+      ]
+     },
+     "sender": {
+      "type": "string",
+      "enum": [
+       "press",
+       "authority",
+       "supplier",
+       "private_person",
+       "patisserie"
+      ]
+     },
+     "allergen_related": {
+      "type": "boolean"
+     },
+     "order_number": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

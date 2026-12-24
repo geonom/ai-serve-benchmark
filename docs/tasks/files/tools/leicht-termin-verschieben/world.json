@@ -1,0 +1,18 @@
+{
+ "orders": {
+  "WC-30418": {
+   "customer": "Elderberry Patisserie",
+   "customer_number": "C-2041",
+   "cakes": "6 × Classic 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "WC-30455": {
+   "customer": "Elderberry Patisserie",
+   "customer_number": "C-2041",
+   "cakes": "4 × Blueberry 26 cm",
+   "delivery_date": "2027-06-03",
+   "status": "open"
+  }
+ }
+}

@@ -1,0 +1,42 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.\n\nThe message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You name the passages that are blacked out for this.\n\nRules:\n1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).\n2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.\n3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.\n4. Give every passage word for word and character for character exactly as it stands in the text, with at least three characters. A passage you name is blacked out wherever it occurs in the text. It may be as short or as long as you like, but must not contain anything that has to stay under rule 3.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- redact (list): all passages that are blacked out\n  - each entry (text): one passage, word for word from the text"
+  },
+  {
+   "role": "user",
+   "content": "Passed on to: Production department\nPurpose: first review of the application without knowing the person\n\nApplication for the post of bakehouse shift supervisor (reference P-2027-07)\n\nDear Ms Fairbairn,\n\nI am writing to apply for the advertised post. I am a master patissier (master's certificate 2016) and for six years I have run a bakehouse with eight staff working three shifts. I have been developing vegan recipes since 2019 and I bring experience with HACCP and with IFS audits. I could start on 01/09/2027.\n\nAbout me: I was born on 03/11/1988. My husband, Declan O'Donoghue, already works for you – but that should not play any part in the decision.\n\nYou will find my references and CV attached (CV_ODonoghue_Niamh.pdf). For an interview you can reach me on 01632 960139 or at niamh.o@example.org.\n\nYours sincerely\nNiamh O'Donoghue\n22 Castle Walk, Shrewsbury"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "privacy_mittel-bewerbung-schichtleitung",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "redact"
+    ],
+    "properties": {
+     "redact": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

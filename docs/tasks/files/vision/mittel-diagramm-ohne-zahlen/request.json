@@ -1,0 +1,61 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in goods-in and quality assurance at Whitecrumb, a bakery making vegan cheesecakes. Today is Monday 24 May 2027.\n\nRead the details asked for from the picture. Dates as YYYY-MM-DD, cake flavours as one of: classic, lemon_poppy, blueberry, chocolate_hazelnut, mango_passion_fruit.\n\nAnswer only with the JSON object."
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "image_url",
+     "image_url": {
+      "url": "data:image/png;base64,... (the file mittel-diagramm-ohne-zahlen.png, 22,496 bytes)"
+     }
+    },
+    {
+     "type": "text",
+     "text": "How many Blueberry cakes were sold, and which flavour sold the least?"
+    }
+   ]
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "vision_mittel-diagramm-ohne-zahlen",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "quantity",
+     "least_sold"
+    ],
+    "properties": {
+     "quantity": {
+      "type": "integer"
+     },
+     "least_sold": {
+      "type": "string",
+      "enum": [
+       "classic",
+       "lemon_poppy",
+       "blueberry",
+       "chocolate_hazelnut",
+       "mango_passion_fruit"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

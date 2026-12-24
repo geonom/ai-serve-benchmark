@@ -1,0 +1,20 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You look after the web shop of Whitecrumb, a bakery making vegan cheesecakes. You are given a page of the shop and a list of wishes. Rebuild the page so that all the wishes are met. Answer only with a single code block (```html … ```): the complete new page as one HTML file. Style and script are in the file; nothing is loaded from elsewhere. No explanation before or after."
+  },
+  {
+   "role": "user",
+   "content": "This is the order page for our patisseries as it is today:\n\n```html\n<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Whitecrumb – Order</title>\n<style>\nbody { font-family: Arial; width: 960px; margin: 0 auto; }\ntable { width: 960px; } td { padding: 6px; }\n.button { background: #888; color: #fff; padding: 8px; width: 220px; cursor: pointer; display: inline-block; }\n</style></head><body>\n<h1>Order for Hollybush Patisserie (C-2041)</h1>\n<table>\n<tr><td>Flavour</td><td>Price each</td><td>Quantity</td></tr>\n<tr><td>Classic</td><td>£21.90</td><td><input type=\"text\" id=\"s0\" size=\"4\"></td></tr>\n<tr><td>Lemon & Poppy Seed</td><td>£24.50</td><td><input type=\"text\" id=\"s1\" size=\"4\"></td></tr>\n<tr><td>Blueberry</td><td>£18.50</td><td><input type=\"text\" id=\"s2\" size=\"4\"></td></tr>\n<tr><td>Mango & Passion Fruit</td><td>£26.50</td><td><input type=\"text\" id=\"s3\" size=\"4\"></td></tr>\n</table>\n<table><tr><td>Delivery day</td><td><input type=\"text\" id=\"day\" placeholder=\"DD/MM/YYYY\"></td></tr></table>\n<p><span class=\"button\" onclick=\"calculate()\">Calculate total</span> Total: £<b id=\"total\">0.00</b></p>\n<p><span class=\"button\" onclick=\"send()\">Send order</span></p>\n<script>\nvar FLAVOURS = [\"Classic\", \"Lemon & Poppy Seed\", \"Blueberry\", \"Mango & Passion Fruit\"];\nvar PRICES = [2190, 2450, 1850, 2650];\nfunction pounds(p) { var s = (p / 100).toFixed(2); return s.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ','); }\nfunction qty(i) { return parseInt(document.getElementById('s' + i).value) || 0; }\nfunction total() { var s = 0; for (var i = 0; i < FLAVOURS.length; i++) s += qty(i) * PRICES[i]; return s; }\nfunction calculate() { document.getElementById('total').innerHTML = pounds(total()); }\nfunction send() {\n  var items = [];\n  for (var i = 0; i < FLAVOURS.length; i++) if (qty(i) > 0) items.push({flavour: FLAVOURS[i], quantity: qty(i)});\n  var d = document.getElementById('day').value.split('/');\n  whitecrumbSend({customer: 'C-2041', delivery_day: d.length == 3 ? d[2] + '-' + d[1] + '-' + d[0] : '',\n                  items: items, total_pence: total()});\n}\n</script>\n</body></html>\n```\n\nThis is what the people who order with it would like:\n- Nothing is sent without a delivery day; afterwards the cursor is in the field for the delivery day.\n\nWhat stays: when the order is sent, the page passes it to whitecrumbSend(order) as before, with the same details in the same form; this function already exists in the shop, the page does not create it itself. The customer, the flavours and the prices stay as they are."
+  }
+ ]
+}

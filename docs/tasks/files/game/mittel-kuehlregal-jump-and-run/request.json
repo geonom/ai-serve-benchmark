@@ -1,0 +1,20 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You develop small browser games for Whitecrumb, a bakery making vegan cheesecakes. Answer only with a single code block (```html … ```): the complete game as one HTML file. Style and script are in the file; nothing is loaded from the internet – files from the folder assets/ may be loaded with a relative address (assets/<name>) if the task offers any. No explanation before or after.\n\nFor all games:\n- The Enter key starts the game. After the end, the R key starts it again, with a score of zero.\n- During the game the score can be seen the whole time.\n- The start screen and the screen after the end advertise Whitecrumb and our vegan cheesecakes with a short, humorous line; the name Whitecrumb can be read there.\n- For our automated tests the page provides the function window.gameState(). It returns an object with score (a number) and state: \"start\" (before the first start), \"running\", \"paused\", \"lost\" or \"won\"."
+  },
+  {
+   "role": "user",
+   "content": "Build me a jump-and-run: a cheesecake runs left and right with the arrow keys and jumps with the space bar – over chiller shelves and gaps in the floor. On the way it collects strawberries, which score points; wasps fly back and forth. If the cake falls into a gap or touches a wasp, the game is lost. At the end of the course the chiller counter is waiting: whoever reaches it has won."
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "orders": {
+  "WC-28833": {
+   "customer": "Sumner's Patisserie",
+   "customer_number": "C-2779",
+   "cakes": "8 × Blueberry 26 cm",
+   "delivery_date": "2027-05-19",
+   "status": "delivered"
+  },
+  "WC-28870": {
+   "customer": "Sumner's Patisserie",
+   "customer_number": "C-2779",
+   "cakes": "6 × Classic 26 cm",
+   "delivery_date": "2027-05-21",
+   "status": "delivered"
+  },
+  "WC-41207": {
+   "customer": "Daybreak Café",
+   "customer_number": "C-3317",
+   "cakes": "8 × Lemon & Poppy Seed 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  }
+ }
+}

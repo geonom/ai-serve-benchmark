@@ -1,0 +1,15 @@
+{
+ "orders": {
+  "WC-14562": {
+   "customer": "Fielding Patisserie",
+   "customer_number": "C-1450",
+   "cakes": "8 × Classic 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  }
+ },
+ "capacity": {
+  "2027-06-04": 5,
+  "2027-06-05": 7
+ }
+}

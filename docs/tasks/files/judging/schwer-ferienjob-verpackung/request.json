@@ -1,0 +1,83 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You support the HR department of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a job advertisement from Whitecrumb and three applications A, B and C for it.\n\nRules:\n1. Only what the advertisement names as a requirement counts, nothing else.\n2. What the application says is decisive. A requirement is met if, according to the application, it is in place by the first working day named in the advertisement at the latest; anything that is only in place later is missing.\n3. An application is suitable if it is missing no requirement; it is invited to interview.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- missing (object): for each application, the requirement of the advertisement that it is missing\n  - A (one of: nothing, minimum_age, period, consent): what application A is missing; nothing if everything is there\n  - B (one of: nothing, minimum_age, period, consent): what application B is missing; nothing if everything is there\n  - C (one of: nothing, minimum_age, period, consent): what application C is missing; nothing if everything is there\n- invite (one of: A, B, C): the application that is invited"
+  },
+  {
+   "role": "user",
+   "content": "Job advertisement\n\nSummer holiday job in packing (all genders)\n\nPeriod: Monday 19/07/2027 (first working day) to Friday 06/08/2027, Monday to Friday from 7:00 to 15:00\n\nYou fold boxes, pack cakes and stick on labels. Pay is £13.50 an hour, and lunch is provided.\n\nRequirements:\n- minimum age 16\n- working on every working day of the period\n- anyone not yet 18: written consent from their parents, enclosed with the application\n\nPlease send applications to hr@whitecrumb.example\n\n\nApplication A\n\nDear Sir or Madam,\n\nI would really love to apply for the holiday job! I am in Year 10 at grammar school and I am saving up for a racing bike, so I really want to work in the summer holidays. I was born on 12/08/2011, so I turn 16 this summer. I am 1.84 m tall, I play water polo and I am a hard worker; most people think I am a lot older. In the spring I already sorted crates at my neighbour's drinks shop, he was very happy with me and would be glad to write to you about it.\n\nI am free on every day from 19 July to 6 August, we only go away after that. My mum has signed the consent form, it is attached. So everything you ask for is in place. I would be over the moon if it works out!\n\nBest wishes\nNoah Pearson\n\n\nApplication B\n\nHello,\n\nI am applying for the holiday job in packing. I am in Year 11 at secondary school and I was born on 03/02/2011. The consent form from my dad is attached as a photo. I am free for the whole summer holidays and I am not going away.\n\nYours faithfully\nIsla Hartley\n\nPS: I've just remembered that my rowing club's training camp is on 5 and 6 August, and I have to go. I could make up the two days the week after.\n\n\nApplication C\n\nHello,\n\nMy name is Aisha Malik, I turned 18 in March and I have just sat my last A-level exams. I would like to earn some money until university starts in October. I can come on every day from 19 July to 6 August; from 9 August I have already accepted another job at an ice-cream parlour. My CV is attached, I have not enclosed anything else.\n\nYours faithfully\nAisha Malik"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "judging_schwer-ferienjob-verpackung",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "missing",
+     "invite"
+    ],
+    "properties": {
+     "missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "A",
+       "B",
+       "C"
+      ],
+      "properties": {
+       "A": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "minimum_age",
+         "period",
+         "consent"
+        ]
+       },
+       "B": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "minimum_age",
+         "period",
+         "consent"
+        ]
+       },
+       "C": {
+        "type": "string",
+        "enum": [
+         "nothing",
+         "minimum_age",
+         "period",
+         "consent"
+        ]
+       }
+      }
+     },
+     "invite": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

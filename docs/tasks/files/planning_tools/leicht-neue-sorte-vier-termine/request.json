@@ -1,0 +1,111 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in planning at Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a request from within the company in which something has to be allocated: for example orders to delivery days, batches to baking windows, shifts to people, pallets to cold rooms or appointments to days. What is allocated is called an item here; what it is allocated to is called a slot. At the end, the request gives the identifiers of the items and of the slots. Draw up the plan.\n\nRules:\n1. Every item gets exactly one slot. Several items may share a slot, and a slot may stay empty, unless the request says otherwise.\n2. Everything the request requires or rules out must be kept to in the plan.\n\nYou can use the checker (check), in at most six rounds with any number of calls per round. After that you get the form in which you answer."
+  },
+  {
+   "role": "user",
+   "content": "Note from Clare (Product Development)\n\nFor the new Poppy Seed & Lemon flavour I need four appointments next week, Monday to Friday:\n\n- Test bake in the development kitchen.\n- Tasting with Sales. The cake has to chill right through overnight, so the tasting is on a later day than the test bake.\n- Photos for the catalogue. For these too the cake has to be chilled through: on a later day than the test bake.\n- Sign-off of the label. That can only happen once the recipe is fixed after the tasting: on a later day than the tasting.\n\n\nIdentifiers for the plan – items: test_bake, tasting, photos, label. Slots: monday, tuesday, wednesday, thursday, friday."
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "check",
+    "description": "Checks a plan against conditions you name and returns which of them it breaks. The plan gives each item a slot. Kinds of condition: at_most (in each of the slots -- if not given: in each one -- the items -- if not given: all of them -- together come to at most count; counts the sizes, otherwise each item as 1) · only_in (the items only in these slots) · not_in (the items never in these slots) · together (the items in the same slot) · apart (no two of the items in the same slot) · later_than (each of the items in a later slot than the item reference; the order is that of slots). Only the conditions named are checked; an item missing from the plan only counts if it is in sizes.",
+    "parameters": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "plan",
+      "slots",
+      "conditions"
+     ],
+     "properties": {
+      "plan": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "item",
+         "slot"
+        ],
+        "properties": {
+         "item": {
+          "type": "string"
+         },
+         "slot": {
+          "type": "string"
+         }
+        }
+       }
+      },
+      "slots": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "sizes": {
+       "type": "object",
+       "description": "one number per item, e.g. {\"p1\": 2}"
+      },
+      "conditions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "kind"
+        ],
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "at_most",
+           "only_in",
+           "not_in",
+           "together",
+           "apart",
+           "later_than"
+          ]
+         },
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "slots": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "count": {
+          "type": "number"
+         },
+         "reference": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tool_choice": "auto"
+}

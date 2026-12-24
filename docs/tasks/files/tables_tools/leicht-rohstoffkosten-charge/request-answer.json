@@ -1,0 +1,55 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nColleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.\n\nRules:\n1. Calculate only with the figures in the message.\n2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).\n3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.\n4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.\n5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).\n\nYou can use the calculator (calculate), in at most six rounds with any number of calls per round. After that you get the form in which you answer."
+  },
+  {
+   "role": "user",
+   "content": "Costing sheet Classic 20 cm – one batch makes 40 cakes\n\n| Ingredient | Quantity per batch | Purchase price |\n|---|---|---|\n| Cashew nuts | 14.0 kg | £8.60 per kg |\n| Coconut oil | 3.5 kg | £4.40 per kg |\n| Agave syrup | 2.5 kg | £5.20 per kg |\n| Lemon juice | 2.0 l | £2.90 per l |\n| Oats (base) | 6.0 kg | £1.90 per kg |\n| Dates (base) | 4.0 kg | £6.50 per kg |\n\nQuestion from financial control: What do the raw materials for one batch cost, and what does that come to per cake?"
+  },
+  {
+   "role": "assistant",
+   "content": "{}"
+  },
+  {
+   "role": "user",
+   "content": "Answer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- working (text): your working in brief notes, before you give the results (not scored)\n- cost_batch_gbp (number): what the raw materials for one batch cost together, in pounds\n- cost_per_cake_gbp (number): the raw material cost per cake in pounds"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "tables_tools_leicht-rohstoffkosten-charge",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "working",
+     "cost_batch_gbp",
+     "cost_per_cake_gbp"
+    ],
+    "properties": {
+     "working": {
+      "type": "string"
+     },
+     "cost_batch_gbp": {
+      "type": "number"
+     },
+     "cost_per_cake_gbp": {
+      "type": "number"
+     }
+    }
+   }
+  }
+ }
+}

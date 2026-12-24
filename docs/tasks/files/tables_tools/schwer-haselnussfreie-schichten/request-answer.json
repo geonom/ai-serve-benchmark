@@ -1,0 +1,70 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nColleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.\n\nRules:\n1. Calculate only with the figures in the message.\n2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).\n3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.\n4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.\n5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).\n\nYou can use the calculator (calculate), in at most six rounds with any number of calls per round. After that you get the form in which you answer."
+  },
+  {
+   "role": "user",
+   "content": "Line plan week 22 (31/05–04/06/2027)\n\n| Day | Line 1 early | Line 1 late | Line 2 early | Line 2 late |\n|---|---|---|---|---|\n| Mon 31/05 | Classic | Blueberry | Chocolate Hazelnut | Chocolate Hazelnut |\n| Tue 01/06 | Lemon & Poppy Seed | Nougat Tartlets | free | Deep clean |\n| Wed 02/06 | free | Chocolate Hazelnut | Almond Brittle | free |\n| Thu 03/06 | Deep clean | free | Mango & Passion Fruit | free |\n| Fri 04/06 | free | Classic | Nougat Tartlets | free |\n\nAt the start of the week line 1 is hazelnut-free, line 2 is not.\nOutput per shift: line 1 120 cakes, line 2 80 cakes.\n\nAllergens according to the product specification\n\n| Product | contains |\n|---|---|\n| Classic | Cashew |\n| Lemon & Poppy Seed | Cashew |\n| Blueberry | Cashew |\n| Mango & Passion Fruit | Cashew |\n| Chocolate Hazelnut | Cashew, Hazelnut |\n| Nougat Tartlets | Cashew, Hazelnut, Soya |\n| Almond Brittle | Cashew, Almond |\n\nAllergen management work instruction (extract):\n- A line is hazelnut-free from a deep clean until a product with hazelnut runs on it again.\n- Orders with the assurance \"without hazelnut\" run only in shifts in which the line is hazelnut-free.\n- A deep clean occupies the line for the whole shift.\n\nQuestion from production planning: Silver Spoon Patisserie would like additional Classic in week 22 with the assurance \"without hazelnut\". How many shifts are still free that week, in how many of them may the order run, on which day is the earliest of these, and how many cakes could we make at most in these shifts?"
+  },
+  {
+   "role": "assistant",
+   "content": "{}"
+  },
+  {
+   "role": "user",
+   "content": "Answer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- working (text): your working in brief notes, before you give the results (not scored)\n- free_shifts (whole number): the number of the week's shifts that are free in the plan, both lines together\n- suitable_shifts (whole number): the number of free shifts in which the order may run\n- first_day (one of: Monday, Tuesday, Wednesday, Thursday, Friday): the weekday of the earliest shift in which the order may run\n- cakes_max (whole number): how many cakes at most can be made in all the shifts in which the order may run, together"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "tables_tools_schwer-haselnussfreie-schichten",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "working",
+     "free_shifts",
+     "suitable_shifts",
+     "first_day",
+     "cakes_max"
+    ],
+    "properties": {
+     "working": {
+      "type": "string"
+     },
+     "free_shifts": {
+      "type": "integer"
+     },
+     "suitable_shifts": {
+      "type": "integer"
+     },
+     "first_day": {
+      "type": "string",
+      "enum": [
+       "Monday",
+       "Tuesday",
+       "Wednesday",
+       "Thursday",
+       "Friday"
+      ]
+     },
+     "cakes_max": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}

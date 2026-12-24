@@ -1,0 +1,63 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": false
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "At Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés, you prepare texts before they are passed on. Today is Monday 24 May 2027.\n\nThe message starts with two lines: who the text is passed on to and what for. After the blank line comes the text. The receiving department should be able to work on the matter without learning which people it is about. You black out what has to be blacked out for this.\n\nRules:\n1. Black out everything from which one can tell which person is meant – for every person who appears in the text, including third parties and our own staff. This includes names in every form in which they appear in the text, address, telephone number, email address, date of birth, bank details, vehicle registration, and numbers that stand for a person (such as a customer number or staff number).\n2. Also black out whatever identifies a person only together with other details in the text. Here it is enough to black out so much that the person can no longer be identified.\n3. Everything the receiving department needs for the matter stays: what happened and when, which goods, flavour and quantity it is about, what is asked for or suggested. Numbers that identify a transaction or goods (such as order, invoice, delivery note, shipment, batch, ticket) and the details of our company (name, service telephone, departments, facilities) do not stand for a person and stay.\n4. What you black out may be as short or as long as you like, but must not contain anything that has to stay under rule 3.\n\nYou work on the text with two tools: search shows where a string occurs in the text, replace blacks it out everywhere. You have six rounds; in each you can make several calls. What is scored is the text as it stands at the end. When you are done, answer with \"done\"."
+  },
+  {
+   "role": "user",
+   "content": "Passed on to: Customer service training team\nPurpose: training material for new staff\n\nChat log, web shop support, ticket T-88213, 14/05/2027\n\n[09:02] Customer: Good morning, I can't get into the shop any more. After logging in it says \"Account locked\".\n[09:03] Support (Jamie): Good morning! I'll have a look at that. Could you tell me your username, please?\n[09:03] Customer: zoe.quinlan\n[09:04] Support (Jamie): Thank you, Ms Quinlan. The account was locked today at 08:47 after five failed log-ins. Have you changed your password recently?\n[09:05] Customer: No, but my apprentice wanted to change order WC-52266 first thing this morning. She must have mistyped.\n[09:06] Support (Jamie): That fits. I'll unlock the account and send a reset link to the address on file, z.quinlan@quinlan-cakes.example.org. Is that still current?\n[09:06] Customer: Yes.\n[09:08] Support (Jamie): Done. The link is valid for 30 minutes. If it doesn't arrive, please ring our service telephone on 01632 960100. You can then make the change to WC-52266 yourself, the order is still open until 12:00.\n[09:09] Customer: Wonderful, thank you very much. If anything's unclear at your end: 01632 960171, Zoë Quinlan.\n[09:09] Support (Jamie): You're welcome, Ms Quinlan. Have a lovely day!"
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "search",
+    "description": "Shows where a string occurs in the text as it stands now (upper and lower case do not matter), with a little of what surrounds it: how often, and at most twelve of the places.",
+    "parameters": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "string"
+     ],
+     "properties": {
+      "string": {
+       "type": "string",
+       "minLength": 3
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "replace",
+    "description": "Blacks out a string everywhere it occurs in the text (upper and lower case do not matter) and says how often.",
+    "parameters": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "string"
+     ],
+     "properties": {
+      "string": {
+       "type": "string",
+       "minLength": 3
+      }
+     }
+    }
+   }
+  }
+ ],
+ "tool_choice": "auto"
+}

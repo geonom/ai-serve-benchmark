@@ -1,0 +1,59 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work in the office of Whitecrumb Ltd, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nColleagues from production, purchasing, the warehouse, dispatch and accounts send you tables from the business with a question about them. Work out what they want to know.\n\nRules:\n1. Calculate only with the figures in the message.\n2. Do not round intermediate results. All prices and amounts of money are net; amounts of money in the answer are in pounds with two decimal places, rounded to the nearest penny (half a penny rounds up).\n3. Containers (sacks, buckets, drums, crates, pallets), batches, oven loads and people only come whole: if a calculation does not come out exactly, the next larger whole number counts.\n4. We order only what is missing: the requirement minus the freely available stock, in the smallest number of whole containers that covers it.\n5. Each field of the answer names its unit; convert figures given in other units (1 kg = 1000 g, 1 hour = 60 minutes).\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- working (text): your working in brief notes, before you give the results (not scored)\n- oven_loads (whole number): the number of oven loads in the plan\n- duration_minutes (whole number): the minutes from the start of the first to the end of the last oven load\n- fits (one of: yes, no): yes if the last oven load is finished no later than the end of the time the oven is available\n- minutes_over (whole number): by how many minutes the plan runs beyond that time; 0 if it fits"
+  },
+  {
+   "role": "user",
+   "content": "Baking plan oven 2, Wednesday 26/05/2027 (as of 20/05)\n\n| Item | Product | Trays | Baking time per oven load | Temperature |\n|---|---|---|---|---|\n| 1 | Bases Classic | 16 | 18 min | 170 °C |\n| 2 | Bases Lemon & Poppy Seed | 10 | 18 min | 170 °C |\n| 3 | Bases Chocolate Hazelnut | 9 | 22 min | 160 °C |\n| 4 | Oat crumble | 5 | 15 min | 180 °C |\n| | Trays total | 40 | | |\n\nNotes on the oven:\n- The oven takes 6 trays per oven load. One oven load holds only one product.\n- Baking follows the order of the items.\n- Between two oven loads there are 8 min changeover; if the temperature changes, it is 20 min instead.\n- Oven 2 is preheated and available for this plan on Wednesday from 06:00 to 10:00. The first oven load starts at 06:00.\n\nAmendment of 24/05: item 2 Bases Lemon & Poppy Seed 14 trays instead of 10 (extra order Compass Rose Cake Studio).\n\nQuestion from production: How many oven loads is that, how long does the plan run, and will we be finished within the time we have the oven?"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "tables_schwer-ofenplan-nachtrag",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "working",
+     "oven_loads",
+     "duration_minutes",
+     "fits",
+     "minutes_over"
+    ],
+    "properties": {
+     "working": {
+      "type": "string"
+     },
+     "oven_loads": {
+      "type": "integer"
+     },
+     "duration_minutes": {
+      "type": "integer"
+     },
+     "fits": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no"
+      ]
+     },
+     "minutes_over": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "orders": {
+  "WC-30418": {
+   "customer": "Elderberry Patisserie",
+   "customer_number": "C-2041",
+   "cakes": "6 × Classic 26 cm",
+   "delivery_date": "2027-06-01",
+   "status": "open"
+  },
+  "WC-30455": {
+   "customer": "Elderberry Patisserie",
+   "customer_number": "C-2041",
+   "cakes": "4 × Blueberry 26 cm",
+   "delivery_date": "2027-06-03",
+   "status": "open"
+  },
+  "WC-26240": {
+   "customer": "Brewer's Patisserie",
+   "customer_number": "C-2615",
+   "cakes": "6 × Lemon & Poppy Seed 26 cm",
+   "delivery_date": "2027-06-02",
+   "status": "open"
+  }
+ }
+}

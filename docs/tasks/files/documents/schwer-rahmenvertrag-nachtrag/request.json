@@ -1,0 +1,63 @@
+{
+ "model": "MODEL",
+ "seed": 1,
+ "max_tokens": 16384,
+ "parallel": 1,
+ "chat_template_kwargs": {
+  "enable_thinking": true
+ },
+ "ctx_size": 24384,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You work at Whitecrumb, a bakery making vegan cheesecakes that supplies patisseries and cafés. Today is Monday 24 May 2027.\n\nYou receive a document from our business and a question about it. Answer the question from what the document says.\n\nRules:\n1. Only what the document says counts. That includes what can be calculated or derived unambiguously from what it says. Nothing is added from your own knowledge.\n2. If a value asked for is not in the document, it is JSON null (no value – not the number 0, not false, not an empty list). Never guess.\n3. Dates as YYYY-MM-DD. A period of days, weeks or months from a given day ends that many days, weeks or months after that day: two weeks from 3 March end on 17 March, three months from 3 March on 3 June.\n4. Amounts of money are net (excluding VAT) in pounds, as a number with two decimal places.\n\nAnswer only with the JSON object.\n\nThe answer is a JSON object with exactly these fields:\n- call_off_gbp (number or null): the price of the whole call-off in pounds\n- payment_terms_days (whole number or null): how many days after the invoice date the invoice is due\n- minimum_purchase_kg (whole number or null): the quantity in kilograms we must purchase at least per contract year\n- penalty_gbp_per_kg (number or null): what we must pay per kilogram not purchased, in pounds"
+  },
+  {
+   "role": "user",
+   "content": "DOCUMENT:\nFRAMEWORK SUPPLY AGREEMENT No. RV-2026-07\n\nbetween\nWhitecrumb Ltd – hereinafter \"Buyer\" –\nand\nNorth Cape Nuts Trading Ltd – hereinafter \"Supplier\" –\n\nClause 1 Subject\nThe Supplier supplies the Buyer with cashew kernels, natural, broken (LWP), in accordance with the Buyer's raw material specification RS-014 in its current version.\n\nClause 2 Term\nThe agreement runs from 01/10/2026 to 30/09/2028. It is extended by twelve months at a time unless terminated in writing with three months' notice to the end of the term. A contract year runs from 01/10 to 30/09.\n\nClause 3 Quantities and call-offs\n(1) The annual quantity is 18,000 kg per contract year.\n(2) The Buyer purchases at least 80 % of the annual quantity per contract year.\n(3) The Buyer calls off in part quantities of at least 500 kg. There are at least ten working days between call-off and delivery date.\n\nClause 4 Prices\n(1) The price is £7.40 per kg net, delivered free, and is fixed until 30/09/2027.\n(2) For call-offs of 2,000 kg or more per delivery the price is £7.25 per kg.\n(3) The parties will agree on the price for the second contract year by 30/06/2027.\n\nClause 5 Payment\nInvoices are due in full 30 days after the invoice date. For payment within 10 days the Supplier grants a 2 % early payment discount.\n\nClause 6 Late delivery\nIf the Supplier delivers later than the confirmed delivery date, it pays the Buyer 0.5 % of the value of the call-off for each working day of delay, at most 5 %.\n\nClause 7 Quality\nEach delivery comes with a certificate of analysis. Goods that do not meet the specification are taken back by the Supplier at its own cost and replaced within ten working days.\n\nClause 8 Final provisions\nChanges and additions to this agreement must be made in writing. The place of jurisdiction is the Buyer's registered office.\n\nSigned on 14/09/2026\nfor the Buyer: Carla Jensen · for the Supplier: Henrik Aalberg\n\n\nADDENDUM No. 1 to framework supply agreement RV-2026-07\n\nBecause of the increased prices of raw goods, the parties agree:\n\n1. Clause 4 paragraphs 1 and 2 are replaced as follows: for call-offs with a delivery date on or after 01/05/2027 the price is £7.90 per kg net, delivered free, and for call-offs of 2,000 kg or more per delivery £7.75 per kg. The prices are fixed until 30/09/2027. For call-offs with an earlier delivery date the previous prices continue to apply.\n2. Clause 5 is replaced as follows: invoices are due in full 21 days after the invoice date.\n3. In clause 3 paragraph 3, 500 kg is replaced by 300 kg.\n4. All other provisions of the agreement continue to apply unchanged.\n\nSigned on 22/03/2027\nfor the Buyer: Carla Jensen · for the Supplier: Henrik Aalberg\n\nQUESTION: Today we are calling off 1,200 kg of cashew kernels for delivery on 15/06/2027. What does this call-off cost? How many days after the invoice date do we have to pay? How many kilograms must we purchase at least in a contract year? And what do we have to pay per kilogram by which we fall short of this minimum quantity?"
+  }
+ ],
+ "response_format": {
+  "type": "json_schema",
+  "json_schema": {
+   "name": "documents_schwer-rahmenvertrag-nachtrag",
+   "strict": true,
+   "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "call_off_gbp",
+     "payment_terms_days",
+     "minimum_purchase_kg",
+     "penalty_gbp_per_kg"
+    ],
+    "properties": {
+     "call_off_gbp": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "payment_terms_days": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "minimum_purchase_kg": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "penalty_gbp_per_kg": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ }
+}
