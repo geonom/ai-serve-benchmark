@@ -5,7 +5,7 @@ checking an invoice, planning deliveries, writing a small program. The model ans
 field is compared exactly with the expected value; no model judges another. A run counts how often each task was
 solved, how fast, and how severe the mistakes were -- a wrong allergen counts as more severe than broken formatting.
 
-<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating with the tasks asked in English: sixteen local models ranked by the share of runs solved, with severe mistakes taken off -- Qwen3.8 27B, Qwen4 35B and Inkling 2 Mini first -- with tokens per answer and the memory each needs"><br>
+<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating with the tasks asked in English: seventeen local models ranked by the share of runs solved, with severe mistakes taken off -- Muse Glimmer 1.5 30B, Qwen3.8 27B and Qwen4 35B first -- with tokens per answer and the memory each needs"><br>
 <sub>The front page (<code>serve</code>): the models ranked by the share of runs solved, with the tasks asked in English
 (the German ones are a click away); the weighting by use and the filter by graphics card are set on the page. A task
 a model was not run on counts as 0 -- the note under the table names them. Behind each task is a page with every case, every run and every
@@ -131,7 +131,8 @@ From the quick tests of 20 local models and three full runs (all results: [docs/
   misreadings, not a scoring rule. Muse Glimmer 1.5 30B (2026-12-24) solved 15 of 15 in German and 13 of 15 in English.
 - **Quantization, measured on one model** (Gemma 4 E4B): 52 % at 8 bits and at 4 bits, 12 to 27 % at 2 bits.
 - **Speed by graphics card** (one answer after an 8,000-token prompt): Gemma 4 12B writes 94 tokens/s on an RTX 3090,
-  51 on an RTX 4060 Ti and on an RTX 3060, 136 on an RTX 4090; Gemma 4 E4B 204 on the 3090 and 139 on the 4060 Ti.
+  51 on an RTX 4060 Ti and on an RTX 3060, 136 on an RTX 4090; Gemma 4 E4B 204 on the 3090 and 139 on the 4060 Ti;
+  Muse Glimmer 1.5 30B 72 on the 3090 with its drafter and 22 on the 4060 Ti, where only a 3-bit file fits.
 - **Coding tools** (Qwen3.8 27B, the three hard Java cases, 6 runs each): asked directly it solved 3, through aider 5
   (28 s a run), opencode 5 (46 s, 14 requests, 93,000 prompt tokens) and kilo 3 (30 s, 174,000 prompt tokens).
   Tables for all three: [docs/RESULTS.md](docs/RESULTS.md#how-robust-the-answers-are).

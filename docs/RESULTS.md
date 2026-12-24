@@ -259,12 +259,19 @@ RTX 4090 Gemma 4 12B without one. Writing follows the card's memory bandwidth mo
 
 | Model | RTX 3090 | RTX 4060 Ti 16 GB | RTX 4060 (rented) | RTX 3060 (rented) | RTX 4090 (rented) |
 |---|---:|---:|---:|---:|---:|
+| Muse Glimmer 1.5 30B ⁴ | 72 / 1,372 | 22 / 939 (3-bit) | -- | -- | -- |
 | Gemma 4 26B-A4B | 110 write / 3,860 read | -- | -- | -- | 136 / 8,737 |
 | Gemma 4 12B | 94 / 2,537 | 51 / 2,006 | -- | 51 / 1,167 | 136 / 6,044 |
 | Qwen3.5-4B | 122 / 6,553 | 51 / 5,616 | 43 / 3,912 | 58 / 3,188 | -- |
 | Gemma 4 E4B | 204 / 9,318 | 139 / 8,350 | 116 / 5,998 | 111 / 4,568 | -- |
 | MiniCPM5 2B | 187 / 10,559 | 85 / 9,261 | 79 / 6,656 | 97 / 5,001 | 218 / 25,652 |
 | Qwen3 0.6B | 292 / 21,197 | 143 / 22,952 | 131 / 15,997 | 148 / 11,712 | -- |
+
+⁴ 2026-12-24, through ai-serve with llama.cpp's Glimmer build (the default b12818 can't load it). RTX 3090:
+UD-Q4_K_XL with its DFlash drafter (106 write at a 2,000-token prompt). RTX 4060 Ti: the 4-bit files with picture part
+and drafter don't fit 16 GB, so ISTA-DASLab's 3-bit GSQ-RCO IQ3_S (13.4 GB), text only, no drafter, 24K context, one
+slot; it writes 22 tokens/s at any prompt length measured (600 to 8,000), about what 288 GB/s allows for 13.4 GB of
+weights read per token. Its answers were not tested (no quick test on that card).
 
 Qwen4-35B-A3B on two rented RTX 4090: 136 write / 8,473 read. "--": not measured. How the speed falls
 as the context fills (600 to 64,000 tokens) is on the result pages' speed page.
