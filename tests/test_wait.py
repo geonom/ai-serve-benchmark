@@ -44,3 +44,11 @@ def test_a_model_without_a_measurement_on_that_card_is_left_out_and_the_later_me
 def test_runs_without_an_answer_do_not_count():
     r = result("a.gguf", [{"tokens": 1000, "passed": True}, {"error": "server gone", "tokens": 0}])
     assert wait.points([r], [speed("a.gguf", 0, 100.0)], "RTX 3090", dims=["triage"])[0][2] == 100.0
+
+
+def test_a_later_measurement_at_long_prompts_only_does_not_replace_one_near_the_quick_tests_prompt():
+    near = speed("a.gguf", 0, 100.0, started="2026-12-01")
+    long_only = dict(speed("a.gguf", 0, 60.0, started="2026-12-15"))
+    long_only["points"] = [p for p in long_only["points"] if p["aimed"] == 8000]
+    assert wait.card_speeds([near, long_only], "RTX 3090")["a"] == (100.0, 0.5)
+    assert wait.card_speeds([long_only, near], "RTX 3090")["a"] == (100.0, 0.5)

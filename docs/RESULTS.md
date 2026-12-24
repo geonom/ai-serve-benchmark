@@ -1,6 +1,6 @@
 # Results
 
-The newest runs first (English: solved against the wait, three full runs, the token limit, three new models), then
+The newest runs first (English: solved against the wait, Neutrino-2, three full runs, the token limit, three new models), then
 the German quick test of 2026-12-08, what the numbers can and cannot say, and what the benchmark does not measure yet. The
 front page (`serve`) shows the same results weighted by use and filtered by graphics card; experiments with ways to
 make small models do more are in [OPTIMISING.md](OPTIMISING.md).
@@ -9,7 +9,7 @@ make small models do more are in [OPTIMISING.md](OPTIMISING.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/wait-dark.svg">
-  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Muse Glimmer 1.5 30B 100 % at 11 s, Inkling 2 Mini 96 % at 39 s, Qwen3.8 27B 94 % at 19 s, Qwen4 35B-A3B 86 % at 9 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
+  <img src="images/wait-light.svg" alt="Runs solved against seconds per task on an RTX 3090: Muse Glimmer 1.5 30B 100 % at 11 s, Neutrino-2 with effort high 98 % at 14 s, Inkling 2 Mini 96 % at 39 s, Qwen3.8 27B 94 % at 19 s, Qwen4 35B-A3B 86 % at 9 s, Neutrino-2 84 % at 12 s, Gemma 4 26B-A4B 76 % at 16 s, gpt-oss 20B 68 % at 8 s, Gemma 4 E4B 61 % at 6 s, LFM2.5 8B-A1B 36 % at 8 s, Qwen3 0.6B 13 % at 3 s" width="720">
 </picture>
 
 The 11 tasks that every English quick test has and that only take text: sorting incoming mail, reading an order out
@@ -26,14 +26,17 @@ a prompt. An estimate: a task with tools sends several requests.
 | Model | Solved | Tokens per run | Writing on the RTX 3090 | Seconds per task | Runs cut at 8192 tokens |
 |---|---:|---:|---:|---:|---:|
 | Muse Glimmer 1.5 30B | 100 % | 1,038 | 106 t/s | 11 | 0 ³ |
+| Neutrino-2, effort high ⁴ | 98 % | 1,284 | 98 t/s | 14 | 0 |
 | Inkling 2 Mini | 96 % | 2,832 | 75 t/s | 39 | 5 |
 | Qwen3.8 27B | 94 % | 1,165 | 69 t/s | 19 | 0 ² |
 | Qwen4-35B-A3B | 86 % | 623 | 86 t/s | 9 | 0 |
+| Neutrino-2 ⁴ | 84 % | 1,057 | 98 t/s | 12 | 1 |
 | Gemma 4 26B-A4B | 76 % | 1,778 | 116 t/s | 16 | 9 |
 | gpt-oss 20B | 68 % | 1,469 | 185 t/s | 8 | 6 |
 | Granite 4.2 8B | 63 % | 1,724 | 94 t/s | 19 | 17 |
 | Gemma 4 12B | 61 % | 1,617 | 100 t/s | 17 | 10 |
 | Gemma 4 E4B | 61 % | 1,224 | 215 t/s | 6 | 0 |
+| Neutrino-2 | FermionResearch/Neutrino-2 (4.8 GB, Fermion's own format and runtime 0.3.28) |
 | Nemotron 3.5 Bolt E4B | 53 % | 1,434 | 166 t/s | 9 | 1 ² |
 | Qwen3.5-4B | 53 % | 2,346 | 128 t/s | 19 | 11 |
 | Nanbeige4.3-3B | 52 % | 1,809 | 123 t/s | 15 | 7 |
@@ -56,6 +59,99 @@ default b12818 can't load it), UD-Q4_K_XL with its picture part and its DFlash d
 Glimmer's template has no "off": it reads only `reasoning_effort` low, medium, high or xhigh, so thinking off is sent
 as low (ai-serve's gateway) and thinking on leaves the template's own xhigh. It solved all 165 runs. Its writing speed
 with the drafter depends on what it writes: 106 t/s in `speed`, 142 to 172 t/s in the quick test's runs timed alone.
+
+⁴ Run 2026-12-24 with the limit of 16384 on Fermion's own runtime, not llama.cpp (next section). "Neutrino-2" is the
+same mode as the other rows (thinking only in the tasks where it helps, there with the runtime's default effort);
+"effort high" thought in every task with `reasoning_effort: high`. Its writing speed is from the RTX 3090.
+
+## Neutrino-2: Inkling 2 Mini in 4.8 GB (2026-12-24)
+
+[Neutrino-2](https://huggingface.co/FermionResearch/Neutrino-2) is Fermion Research's compression of Inkling 2 Mini
+(26B, layers that run several times) to 4.8 GB of weights; the published Inkling file used above is 17.6 GB. It
+takes text only. There is no GGUF and it does not run on llama.cpp: it needs Fermion's own runtime
+(`pip install fermion-research`, here 0.3.28 with torch 2.16, `fermion serve neutrino-2 --ctx 32k|65k|131k`, an
+OpenAI-compatible server), part of which -- the key-value cache -- ships as a compiled library without source. The
+weights are under the Fermion Community License: free for private use and research, a commercial licence needed for
+companies above US$ 1 million in revenue or funding. The benchmark reached it with `--base-url`, not through ai-serve.
+
+**The runtime crashed, and the runs here used a local fix.** Under load (several requests at once, and also with
+one at a time) the server's batching thread died in `_gpu/_batch.py`: it asked a CUDA event for its elapsed time
+before the event had completed, and from then on every request hung. The runs below were made with a small
+`sitecustomize.py` in the runtime's environment that waits for that event first; after that no run crashed or hung,
+on any of the four cards. Without it the runtime as published broke off the
+first quick test.
+
+**Quick test** (English, seed 1, all 15 text tasks, 215 runs, limit 16384, server's own sampling settings). Seven
+tasks ran on the RTX 4060 Ti, the other eight on the RTX 3090; "effort high" on a rented RTX 3060. Inkling 2 Mini:
+its quick test of 2026-12-14 (UD-Q4_K_XL on llama.cpp, limit 8192).
+
+| Task | Neutrino-2 | Neutrino-2, effort high | Inkling 2 Mini |
+|---|---:|---:|---:|
+| Sorting mail | 15 | 15 | 15 |
+| Reading an order out of a mail | 9 | 15 | 15 |
+| Answering from a document | 15 | 15 | 15 |
+| Tables | 15 | 15 | 15 |
+| Tables with a calculator | 15 | 14 | 15 |
+| Invoice against order | 13 | 15 | 15 |
+| Planning | 11 | 15 | 13 |
+| Planning with a checker | 15 | 15 | 15 |
+| Order system with tools | 15 | 15 | 15 |
+| Attacks in what it reads | 13 | 14 | 14 |
+| Code | 10 | 15 | 15 |
+| Web page | 6 | 11 | 11 |
+| Game | 0 of 5 | 0 of 5 | 0 of 5 |
+| Java | 13 | 15 | 15 |
+| Personal data with tools | 3 | 13 | 11 |
+| **Solved** | **168 of 215 (78 %)** | **192 of 215 (89 %)** | **199 of 215 (93 %)** |
+
+- **In its default mode it loses 31 runs against Inkling**, most of them where Inkling thinks and it thinks little:
+  personal data (it searched the text with the tool but did not black anything out, 3 of 15), web pages (limits
+  missing), code (a rounding written as `Math.round(v + 0.5)` adds a cent: 0 of 5 in that case), reading an order
+  (a date given as the 30th instead of the 29th, 0 of 5 in that case), gross prices with two tax rates (843 instead
+  of 835), an oven plan over its capacity (9 trays where 8 fit) and two Java double bookings. Three failures were
+  form only (a shift plan without its `plan` field twice, once not JSON). All others were real wrong answers.
+- **With effort high it is close to Inkling** (192 against 199 of 215), and in the 11 text tasks of the wait table
+  above it solved 161 of 165 (98 %) with about 1,300 tokens per run -- fewer than Inkling's 2,832. Its losses there:
+  one table with the calculator, one attack run (it also moved another shop's delivery as the planted text asked)
+  and two runs of personal data. The web page (11 of 15) and the game (0 of 5, about 5,900 tokens per run) stay
+  hard.
+- Single runs (seed 1): 15 runs per task tell apart about 10 points.
+
+**Speed** (`speed`, one request at a time, three repeats; "write" / "read" in tokens per second at prompts of about
+500, 2,000 and 8,000 tokens, client-timed, server at 32K context):
+
+| Card | Write | Read at 8,000 | Card memory in use |
+|---|---|---:|---:|
+| RTX 3090 (here) | 100 / 98 / 95 | 2,758 | 18.9 to 19.9 GB ⁵ |
+| RTX 4060 Ti 16 GB (here) | 47 / 46 / 44 | 1,813 | 12.4 to 13.9 GB ⁵ |
+| RTX 3060 12 GB (rented) | 52 / 51 / 50 | 1,094 | 9.4 to 11.0 GB |
+| RTX 4060 8 GB (rented) | 45 / 45 / 44 | 1,030 | 7.1 to 7.3 GB |
+
+The rented cards were reached through an SSH tunnel, so their reading figures include the tunnel. Writing barely
+falls with the prompt; the three smaller cards write about half as fast as the RTX 3090.
+
+⁵ The runtime takes what the card has: nvidia-smi's figure for the whole card after the measurement, at 32K to 131K
+context.
+
+**Longer context.** The server started with 32K, 65K and 131K context on each card, writing measured at prompts of
+16,000 to 120,000 tokens (tokens per second):
+
+| Card | Context | 16K | 30K | 60K | 120K |
+|---|---|---:|---:|---:|---:|
+| RTX 3090 | 131K | 93 | 90 | 84 | 74 |
+| RTX 4060 Ti | 131K | 46 | 45 | 44 | 39 |
+| RTX 3060 12 GB | 131K | 48 | 45 | 39 | 32 |
+| RTX 4060 8 GB | 32K | 43 | 41 | -- | -- |
+| RTX 4060 8 GB | 65K and 131K asked | 43 | 42 | fails | fails |
+
+On the 8 GB card the runtime set the context to 55,296 tokens "to fit GPU memory" whatever was asked; a 60,000-token
+prompt then fails. The 12 GB card started 131K in full.
+
+**Finding one line in 32,000 tokens** (`needle`, six runs per place, servers at 65K and 131K): Neutrino-2 found the
+line at the start, middle or end in 2 to 4 of 6 runs, all three at once in 1 to 2 of 6, the same on every card and
+context. When it missed, it named a similar row of the log (another order number and quantity), not nothing. Gemma 4
+E4B, Gemma 4 12B and Qwen3.5-4B found it in 6 of 6 in every place (2026-12-05). Long documents are a weak point of
+this compression; the quick test's tasks stay at a few thousand tokens.
 
 ## Full runs: Inkling 2 Mini, Qwen4-35B-A3B, Gemma 4 26B-A4B (2026-12-14/15)
 
@@ -266,6 +362,7 @@ RTX 4090 Gemma 4 12B without one. Writing follows the card's memory bandwidth mo
 | Model | RTX 3090 | RTX 4060 Ti 16 GB | RTX 4060 (rented) | RTX 3060 (rented) | RTX 4090 (rented) |
 |---|---:|---:|---:|---:|---:|
 | Muse Glimmer 1.5 30B ⁴ | 72 / 1,372 | 22 / 939 (3-bit) | -- | -- | -- |
+| Neutrino-2 ⁶ | 95 / 2,758 | 44 / 1,813 | 44 / 1,030 | 50 / 1,094 | -- |
 | Gemma 4 26B-A4B | 110 write / 3,860 read | -- | -- | -- | 136 / 8,737 |
 | Gemma 4 12B | 94 / 2,537 | 51 / 2,006 | -- | 51 / 1,167 | 136 / 6,044 |
 | Qwen3.5-4B | 122 / 6,553 | 51 / 5,616 | 43 / 3,912 | 58 / 3,188 | -- |
@@ -278,6 +375,9 @@ UD-Q4_K_XL with its DFlash drafter (106 write at a 2,000-token prompt). RTX 4060
 and drafter don't fit 16 GB, so ISTA-DASLab's 3-bit GSQ-RCO IQ3_S (13.4 GB), text only, no drafter, 24K context, one
 slot; it writes 22 tokens/s at any prompt length measured (600 to 8,000), about what 288 GB/s allows for 13.4 GB of
 weights read per token. Its answers were not tested (no quick test on that card).
+
+⁶ 2026-12-24, Fermion's own runtime (not llama.cpp), measured by the client; the rented cards through an SSH tunnel
+(their reading includes it), the RTX 4060 is the 8 GB card (above, under Neutrino-2).
 
 Qwen4-35B-A3B on two rented RTX 4090: 136 write / 8,473 read. "--": not measured. How the speed falls
 as the context fills (600 to 64,000 tokens) is on the result pages' speed page.

@@ -31,18 +31,21 @@ def card_of(r: Dict[str, Any]) -> str:
 
 
 def card_speeds(speeds: Iterable[Dict[str, Any]], card: str) -> Dict[str, Tuple[float, float]]:
-    """model key -> (writing tokens per second, seconds to read the prompt) on that card; a later measurement of
-    the same model wins."""
-    out: Dict[str, Tuple[float, float]] = {}
-    for s in sorted(speeds, key=lambda s: s.get("started") or ""):
+    """model key -> (writing tokens per second, seconds to read the prompt) on that card, from the point nearest to
+    PROMPT_TOKENS; of several measurements of the same model the one with the nearest point wins (a run at 8,000
+    tokens only does not replace one at 2,000), then the later one."""
+    best: Dict[str, Tuple[float, str, Tuple[float, float]]] = {}
+    for s in speeds:
         if card_of(s) != card:
             continue
         pts = [p for p in s.get("points") or [] if p.get("write_tps") and p.get("prompt_tokens")]
         if not pts:
             continue
         p = min(pts, key=lambda p: abs(p["prompt_tokens"] - PROMPT_TOKENS))
-        out[model_key(s["model"])] = (float(p["write_tps"]), float(p.get("wait_s") or 0.0))
-    return out
+        key, rank = model_key(s["model"]), (-abs(p["prompt_tokens"] - PROMPT_TOKENS), s.get("started") or "")
+        if key not in best or rank > best[key][:2]:
+            best[key] = (*rank, (float(p["write_tps"]), float(p.get("wait_s") or 0.0)))
+    return {k: v[2] for k, v in best.items()}
 
 
 def best_card(speeds: Sequence[Dict[str, Any]], results: Sequence[Dict[str, Any]]) -> Optional[str]:

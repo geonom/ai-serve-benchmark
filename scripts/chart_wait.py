@@ -27,7 +27,20 @@ FILES = {"Gemma 4 12B": "results/en/*gemma-4-12b*", "Gemma 4 26B-A4B": "results/
          "Nanbeige4.3 3B": "results/nanbeige43-q4-think-1/*.json", "Qwen3 0.6B": "results/en/*Qwen3-0.6B*",
          "Qwen3.5 4B": "results/en/*Qwen3.5*", "Qwen4 35B-A3B": "results/qwen4-quants/UD-Q4_K_XL/*.json",
          "Nemotron 3.5 Bolt E4B": "results/nemotron-bolt-e4b/*.json", "Qwen3.8 27B": "results/qwen38-27b-en/*.json",
-         "Muse Glimmer 1.5 30B": "results/*Muse-Glimmer-1.5-30B*-targeted-quick1-en.json"}
+         "Muse Glimmer 1.5 30B": "results/*Muse-Glimmer-1.5-30B*-targeted-quick1-en.json",
+         # its quick test ran in three parts (other tasks each): one result made of all of them
+         "Neutrino-2": ("results/neutrino2/*.json",), "Neutrino-2, effort high": "results/neutrino2-high/*.json"}
+
+
+def merged(pat):
+    """One result of the parts in results matching the globs (each part ran other tasks; a later part wins)."""
+    parts = sorted((json.load(open(f)) for g in pat for f in glob.glob(str(ROOT / g))), key=lambda r: r.get("started", ""))
+    if not parts:
+        return []
+    r = dict(parts[-1], dimensions={})
+    for p in parts:
+        r["dimensions"].update(p["dimensions"])
+    return [r]
 
 
 def speeds():
@@ -46,7 +59,7 @@ def rows():
     sp = wait.card_speeds(speeds(), CARD)
     out = []
     for name, pat in FILES.items():
-        cands = [json.load(open(f)) for f in glob.glob(str(ROOT / pat))]
+        cands = merged(pat) if isinstance(pat, tuple) else [json.load(open(f)) for f in glob.glob(str(ROOT / pat))]
         cands = [r for r in cands if isinstance(r, dict) and "dimensions" in r and r.get("lang") == "en"
                  and (r.get("first_seed") or 1) == 1]
         if not cands:
@@ -75,7 +88,7 @@ THEMES = {
                  text=["#5598e7", "#e8743f", "#22b884", "#e0a020", "#e07aa0", "#2fbf2f", "#9085e9", "#e66767", "#c3c2b7"]),
 }
 # one colour per family, in the palette's fixed order; families past the eighth take the neutral ink
-FAMILY = {"Gemma": 0, "Qwen": 1, "Inkling": 2, "gpt-oss": 3, "Granite": 4, "Nanbeige": 5, "Ministral": 6, "MiniCPM": 7}
+FAMILY = {"Gemma": 0, "Qwen": 1, "Inkling": 2, "Neutrino": 2, "gpt-oss": 3, "Granite": 4, "Nanbeige": 5, "Ministral": 6, "MiniCPM": 7}
 
 
 def slot(name):
@@ -84,11 +97,12 @@ def slot(name):
 
 # label offsets in points (dx, dy, ha) where neighbours would collide
 OFF = {"gpt-oss 20B": (7, 4, "left"), "Ministral 3 14B": (7, 2, "left"), "MiniCPM5 2B": (-7, -3, "right"),
-       "LFM2.5 8B-A1B": (7, -3, "left"), "Gemma 4 E4B": (-7, 0, "right"), "Qwen4 35B-A3B": (7, 0, "left"),
+       "LFM2.5 8B-A1B": (7, -3, "left"), "Gemma 4 E4B": (-7, 0, "right"),
        "Gemma 4 12B": (7, -5, "left"), "Granite 4.2 8B": (7, 5, "left"), "Qwen3.5 4B": (7, -4, "left"),
        "Nanbeige4.3 3B": (0, -13, "center"), "Gemma 4 26B-A4B": (7, 0, "left"), "Inkling 2 Mini": (0, -12, "center"),
        "Qwen3.8 27B": (-7, 0, "right"), "Nemotron 3.5 Bolt E4B": (0, 10, "center"), "Qwen3 0.6B": (7, 0, "left"),
-       "Muse Glimmer 1.5 30B": (7, 0, "left")}
+       "Muse Glimmer 1.5 30B": (-7, 0, "right"), "Neutrino-2, effort high": (7, 0, "left"),
+       "Neutrino-2": (7, -6, "left"), "Qwen4 35B-A3B": (-7, 0, "right")}
 
 
 def draw(rs):

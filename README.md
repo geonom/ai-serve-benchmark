@@ -5,7 +5,7 @@ checking an invoice, planning deliveries, writing a small program. The model ans
 field is compared exactly with the expected value; no model judges another. A run counts how often each task was
 solved, how fast, and how severe the mistakes were -- a wrong allergen counts as more severe than broken formatting.
 
-<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating with the tasks asked in English: seventeen local models ranked by the share of runs solved, with severe mistakes taken off -- Muse Glimmer 1.5 30B, Qwen3.8 27B and Qwen4 35B first -- with tokens per answer and the memory each needs"><br>
+<p align="center"><img src="docs/images/front-page-rating.webp" width="760" alt="The front page's overall rating with the tasks asked in English: eighteen local models ranked by the share of runs solved, with severe mistakes taken off -- Muse Glimmer 1.5 30B, Qwen3.8 27B and Qwen4 35B first -- with tokens per answer and the memory each needs"><br>
 <sub>The front page (<code>serve</code>): the models ranked by the share of runs solved, with the tasks asked in English
 (the German ones are a click away); the weighting by use and the filter by graphics card are set on the page. A task
 a model was not run on counts as 0 -- the note under the table names them. Behind each task is a page with every case, every run and every
@@ -105,12 +105,17 @@ his Tuesday off to cover.
 
 ## What it found so far
 
-From the quick tests of 20 local models and three full runs (all results: [docs/RESULTS.md](docs/RESULTS.md)):
+From the quick tests of 21 local models and three full runs (all results: [docs/RESULTS.md](docs/RESULTS.md)):
 
 - **Solved against the wait** (English, 11 text tasks, seconds per task estimated for one RTX 3090): Muse Glimmer
   1.5 30B solved all 165 runs in 11 s a task (with its DFlash drafter); Inkling 2 Mini 96 %, but it thinks long (39 s
   a task); Qwen3.8 27B 94 % in 19 s; Qwen4-35B-A3B 86 % in 9 s; Gemma 4 26B-A4B 76 % in 16 s;
   Gemma 4 E4B 61 % in 6 s. Chart and table: [docs/RESULTS.md](docs/RESULTS.md#solved-against-the-wait-english-2026-12-10-to-12-24).
+- **Neutrino-2** (Inkling 2 Mini compressed to 4.8 GB, Fermion's own runtime, not llama.cpp): 78 % of the quick
+  test's 215 runs against Inkling's 93 %; with effort high 89 %, and 98 % of the 11 text tasks in about 14 s a task
+  on the RTX 3090. It writes 95 tokens/s there and 44 to 50 on 8 to 16 GB cards, but found one line in 32,000 tokens
+  in only about half the runs. The runtime as published crashed under load; the runs used a local fix
+  ([docs/RESULTS.md](docs/RESULTS.md#neutrino-2-inkling-2-mini-in-48-gb-2026-12-24)).
 - **Full runs** (645 runs each, English): Inkling 2 Mini 600, Qwen4-35B-A3B 567, Gemma 4 26B-A4B 563 -- Inkling ahead
   of both (p < 0.001), Qwen4 and Gemma level overall but not task by task.
 - **The token limit was too short:** at 8192 tokens Gemma 4 26B lost 15 of 90 runs in the table tasks (the tables
